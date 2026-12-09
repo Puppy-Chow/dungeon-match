@@ -1,0 +1,24 @@
+{
+  "name": "Dungeon Match \u2014 Elemental Realms",
+  "short_name": "Dungeon Match",
+  "description": "Fantasy match-3 adventure playable offline",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#171221",
+  "theme_color": "#30243e",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
