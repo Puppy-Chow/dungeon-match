@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dungeon Match — Development Lab</title><style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#16101f;color:#f7ebdb;font:15px system-ui;padding:12px}main{max-width:680px;margin:auto}h1{font-size:22px}h2{color:#ffe0a0;font-size:20px}p{line-height:1.5}button,select{font:inherit;background:#483458;color:white;border:1px solid #9375aa;border-radius:8px;padding:10px;cursor:pointer}button:disabled{cursor:default}button:focus-visible{outline:3px solid #ffe081}button.gold{background:#936422}section{background:#2a2036;border:1px solid #6d547e;border-radius:12px;padding:15px;margin:12px 0}nav{display:flex;flex-wrap:wrap;gap:6px}nav button{flex:1 1 120px}nav button[aria-pressed=true]{background:#936422;border-color:#ffe081}.muted{color:#c6b5ce;font-size:13px}.status{background:#1b1524;border-radius:8px;padding:10px;margin:12px 0;min-height:38px}.grid{display:grid;gap:4px;margin:12px auto;max-width:520px}.grid button{min-width:0;aspect-ratio:1;padding:0;display:grid;place-items:center;font-size:clamp(22px,6vw,38px);line-height:1;background:#49375d;touch-action:manipulation}.grid button.revealed{background:#33253f;border:3px solid #e7bd6a}.grid button.hidden{background:linear-gradient(130deg,#624479,#30203e)}.grid button.matched{visibility:hidden}.grid button.locked{opacity:.78;filter:saturate(.85);border-color:#725e87;pointer-events:none}.grid button.locked:disabled{opacity:.78}.lockcol span{display:grid;place-items:center;min-height:0}.lockcol span.open{color:#8af0ad;background:#173c31;border:1px solid #62c995;border-radius:6px;font-weight:800}.lockcol span.closed{color:#d5c5e0;background:#403049;border:1px solid #705b7f;border-radius:6px}.lockcol span.open .lockicon{font-size:18px;display:block;line-height:1}.lockcol span.closed .lockicon{font-size:18px;display:block;line-height:1}.grid button.selected{outline:3px solid #ffe081;outline-offset:-3px}.grid button:disabled:not(.matched):not(.locked){opacity:1}.rowwrap{display:grid;grid-template-columns:minmax(0,1fr) 28px;gap:4px;align-items:center}.lockcol{display:grid;grid-template-rows:repeat(8,1fr);height:100%;align-items:center;text-align:center}.lockcol span{font-size:10px;min-height:32px;display:flex;flex-direction:column;justify-content:center;line-height:1.1}.grid button.hinted{outline:3px solid #77e8b1;outline-offset:-3px;box-shadow:0 0 12px #5cf0a4}.actions{display:flex;flex-wrap:wrap;gap:8px}.meter{height:10px;border-radius:10px;background:#54445f;overflow:hidden}.meter i{display:block;height:100%;background:#f2b95e;width:100%}label{display:inline-flex;align-items:center;gap:7px;margin:6px 0}input[type=checkbox]{width:18px;height:18px}.note{border-left:3px solid #d6aa66;padding-left:12px}.relic{font-size:clamp(21px,5.5vw,35px)}
-</style></head><body><main><h1>⚔️ Dungeon Match — Mini-Game Development Lab</h1><p class="note">Isolated testing environment. Nothing here reads or changes your adventure save, score, trophies, or main combat screen. Experimental rules are not yet approved for release.</p><nav id="tabs" aria-label="Choose development test"><button data-game="memory">🃏 Memory</button><button data-game="clear">🧩 Clear Board</button><button data-game="boss">🐉 Final Boss</button><button data-game="dice">🎲 D20</button><button data-game="rune">🔮 Rune</button><button data-game="vault">🗝️ Vault</button></nav><section><h2 id="heading"></h2><p class="muted" id="description"></p><div id="controls" class="actions"></div><div id="status" class="status" role="status" aria-live="polite"></div><div id="game"></div><div id="actions" class="actions"></div></section><p class="muted">Testing only · Isolated prototype · Adventure progress is unaffected</p></main><script>
+.dice-map{max-width:470px;gap:3px}.dice-map button{font-size:clamp(15px,4vw,29px);border-radius:5px}.dice-map button.fog{background:#14101b;border-color:#262030}.dice-map button.wall{background:#51445c;border-color:#766985}.dice-map button.floor{background:#352a43;border-color:#806995}.dice-map button.hero{background:#86612b;border-color:#ffe081}.dice-map button.completed{background:#294b40;border-color:#69ad89}.dice-map button:disabled{opacity:1}.dice-pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}.dice-pad button{font-size:22px}.rune-board{max-width:470px;gap:3px}.rune-board button{font-size:clamp(15px,4vw,28px);border-radius:5px;opacity:1}.rune-board button.rune-done{background:#295a4b;border-color:#80d6a4}.rune-board button.rune-current{background:#61477d;border:2px solid #eac36e}.rune-board button.rune-future{background:#292436;color:#796b8a}.rune-pad{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;width:100%}.rune-pad button{font-size:25px}</style></head><body><main><h1>⚔️ Dungeon Match — Mini-Game Development Lab</h1><p class="note">Isolated testing environment. Nothing here reads or changes your adventure save, score, trophies, or main combat screen. Experimental rules are not yet approved for release.</p><nav id="tabs" aria-label="Choose development test"><button data-game="memory">🃏 Memory</button><button data-game="clear">🧩 Clear Board</button><button data-game="boss">🐉 Final Boss</button><button data-game="dice">🎲 D20</button><button data-game="rune">🔮 Rune</button><button data-game="vault">🗝️ Vault</button></nav><section><h2 id="heading"></h2><p class="muted" id="description"></p><div id="controls" class="actions"></div><div id="status" class="status" role="status" aria-live="polite"></div><div id="game"></div><div id="actions" class="actions"></div></section><p class="muted">Testing only · Isolated prototype · Adventure progress is unaffected</p></main><script>
 'use strict';const $=id=>document.getElementById(id),symbols=['⚔️','🛡️','🏹','🪄','🔮','💎','🗝️','📜','🧪','👑','🐉','🦇','🕷️','🦉','🔥','❄️','⚡','🌊','🌿','🌙','⭐','☀️','🪙','🪓','🗡️','🏰','🧿','💀','🧙','🦄','🐺','🍄'];let game='',timeout=null,interval=null,epoch=0;function cancel(){epoch++;clearTimeout(timeout);clearInterval(interval);timeout=interval=null}function btn(label,fn,where='actions'){let b=document.createElement('button');b.textContent=label;b.onclick=fn;$(where).append(b);return b}function status(s){$('status').textContent=s}function grid(cols,tiles,click){let g=document.createElement('div');g.className='grid';g.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;tiles.forEach((t,i)=>{let b=document.createElement('button');b.type='button';b.textContent=t.text||'';b.className=t.class||'';b.disabled=!!t.disabled;b.setAttribute('aria-label',t.label||('Tile '+(i+1)));b.onclick=()=>click(i);g.append(b)});return g}function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}function shuffle(a,random=Math.random){for(let i=a.length-1;i>0;i--){let j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}function open(g){cancel();game=g;$('controls').replaceChildren();$('actions').replaceChildren();$('game').replaceChildren();document.querySelectorAll('[data-game]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.game===g?'true':'false'));({memory:memoryStart,clear:clearStart,boss:bossStart,dice:diceStart,rune:runeStart,vault:vaultStart})[g]()}document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>open(b.dataset.game));
 // Memory Match: a turn is every two revealed tiles, whether matched or not.
 let mem={};function memoryStart(){ $('heading').textContent='🃏 Hall of Hidden Relics';$('description').textContent='Optional turn limits. Every two-card selection counts as one attempt. Matching pairs stay bright before disappearing; mismatches stay bright before flipping back.';let sel=document.createElement('select');sel.id='memsize';[['4x4','Apprentice 4×4 · 8 pairs'],['5x6','Adventurer 5×6 · 15 pairs'],['8x8','Archmage 8×8 · 32 pairs']].forEach(([v,t])=>sel.add(new Option(t,v)));$('controls').append(sel);let lab=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.id='memlimit';lab.append(check,document.createTextNode(' Enable attempt limit'));$('controls').append(lab);sel.onchange=memoryNew;check.onchange=()=>{mem.limit=check.checked;memoryDraw()};btn('Restart same board',memoryReset);btn('New shuffled board',memoryNew);memoryNew()}
@@ -135,103 +135,153 @@ function clearTap(i){
 let boss={};function bossStart(){$('heading').textContent='🐉 Dungeon 30 — Timed Boss Prototype';$('description').textContent='Isolated timing experiment only. The real combat grid is unchanged. Countdown resets after each simulated move. Failure adds 2 seconds to the next attempt, without a cap for now.';boss={attempt:0,seconds:10,hp:5,remaining:10,active:false};btn('Start boss attempt',bossBegin);btn('Simulate failed attempt',()=>bossFail('The boss defeated you.'));bossDraw()}function bossDraw(message){status(message||`Time per move: ${boss.seconds}s · Boss hits remaining: ${boss.hp} · Attempts: ${boss.attempt}`);$('game').replaceChildren();const t=document.createElement('h2');t.id='bossclock';t.textContent=boss.active?`⏳ ${(boss.remaining/10).toFixed(1)}s to move`:'🐉 Earth Titan';$('game').append(t);const m=document.createElement('div');m.className='meter';m.innerHTML=`<i id="bossmeter" style="width:${boss.active?100*boss.remaining/(boss.seconds*10):100}%"></i>`;$('game').append(m);if(boss.active){const hit=btn('⚔️ Make a move',bossMove,'game');hit.className='gold'}}function bossBegin(){cancel();boss.attempt++;boss.hp=5;boss.remaining=boss.seconds*10;boss.active=true;bossTick();bossDraw()}function bossTick(){const token=epoch;interval=setInterval(()=>{if(token!==epoch)return;boss.remaining--;if(boss.remaining<=0){bossFail('Time expired.');return}const label=$('bossclock'),meter=$('bossmeter');if(label)label.textContent=`⏳ ${(boss.remaining/10).toFixed(1)}s to move`;if(meter)meter.style.width=(100*boss.remaining/(boss.seconds*10))+'%'},100)}function bossMove(){if(!boss.active)return;boss.hp--;if(!boss.hp){cancel();boss.active=false;bossDraw('🏆 Final boss defeated! In the real campaign, this would unlock Endless Play.');return}boss.remaining=boss.seconds*10;bossDraw('Successful move. Timer reset.')}function bossFail(reason){cancel();boss.active=false;boss.seconds+=2;boss.hp=5;bossDraw(`${reason} Next attempt allows ${boss.seconds} seconds per move.`)}
 // Early playable sketches of the other proposed mini-games, accessible regardless of campaign progress.
 // Standalone dice adventure: local browser save, independent of campaign.
-const diceKey='dungeon-match-lab-dice-adventure-v1';
+
+/* Fog-of-war dice maze: separate save from the main adventure. */
+const diceKey='dungeon-match-lab-dice-maze-v2';
+const diceMap=[
+"#########",
+"#.......#",
+"#.###.#.#",
+"#...#.#.#",
+"###.#...#",
+"#...###.#",
+"#.#.....#",
+"#.......#",
+"#########"
+];
+const diceEvents={'1,3':'gate','3,3':'goblin','5,1':'safe','7,5':'trap','7,7':'treasure'};
 let dice={};
-function diceFresh(){return {stage:0,hp:12,luck:2,monsterHp:9,phase:'choose',log:'The gates of the Forgotten Keep await.',checkpoint:null,rolls:0,finished:false,advantage:false}}
-function diceStore(){try{localStorage.setItem(diceKey,JSON.stringify(dice))}catch(e){status('Browser storage unavailable; progress lasts until this page closes.')}}
-function diceRead(){try{const x=JSON.parse(localStorage.getItem(diceKey));return x&&Number.isInteger(x.stage)&&x.stage>=0&&x.stage<=3&&typeof x.hp==='number'&&typeof x.phase==='string'?x:null}catch(e){return null}}
+function diceFresh(){return {pos:[1,1],hp:12,luck:2,monsterHp:9,phase:'walk',log:'Explore the keep. Dark tiles reveal as you approach.',seen:[],done:[],checkpoint:null,rolls:0,advantage:false,critical:false}}
+function diceSave(){try{localStorage.setItem(diceKey,JSON.stringify(dice))}catch(e){status('Storage unavailable: this session may not persist.')}}
+function diceLoad(){try{const x=JSON.parse(localStorage.getItem(diceKey));return x&&Array.isArray(x.pos)&&Array.isArray(x.seen)&&Array.isArray(x.done)&&typeof x.hp==='number'&&typeof x.phase==='string'?x:null}catch(e){return null}}
+function diceReveal(){for(let r=Math.max(0,dice.pos[0]-1);r<=Math.min(8,dice.pos[0]+1);r++)for(let c=Math.max(0,dice.pos[1]-1);c<=Math.min(8,dice.pos[1]+1);c++){const k=r+','+c;if(!dice.seen.includes(k))dice.seen.push(k)}}
 function diceStart(){
- $('heading').textContent='🎲 Trials of the Forgotten Keep';
- $('description').textContent='Three encounters, two-stage attack rolls, ability checks, Luck rerolls, and a safe-room checkpoint. This adventure saves separately from the main game on this browser.';
- const saved=diceRead();
- dice=saved||diceFresh();
- btn('New adventure',()=>{if(diceRead()&&!confirm('Restart this dice adventure and replace its saved progress?'))return;dice=diceFresh();diceStore();diceDraw()});
- btn('Continue saved adventure',()=>{dice=diceRead()||diceFresh();diceDraw()});
- diceDraw(saved?'Saved adventure restored.':'Begin your adventure!');
+ $('heading').textContent='🎲 Trials of the Forgotten Keep — Maze';
+ $('description').textContent='Explore a 9×9 dungeon with fog of war. Roll D20 checks at doors and traps, fight a goblin, find the safe-room checkpoint, and uncover treasure. Auto-saves on this browser; main-game progress stays untouched.';
+ dice=diceLoad()||diceFresh();diceReveal();diceSave();
+ btn('New maze adventure',()=>{if(diceLoad()&&!confirm('Replace your saved maze adventure?'))return;dice=diceFresh();diceReveal();diceSave();diceDraw() },'controls');
+ btn('Continue saved adventure',()=>{dice=diceLoad()||diceFresh();diceReveal();diceDraw()},'controls');
+ diceDraw();
 }
-function diceRoll(sides=20){dice.rolls++;const first=1+Math.floor(Math.random()*sides);if(sides===20&&dice.advantage){dice.advantage=false;const second=1+Math.floor(Math.random()*sides);return Math.max(first,second)}return first}
-function diceCheck(ability,bonus,target){
- const n=diceRoll(),total=n+bonus,ok=total>=target;
- dice.log=ability+': d20 '+n+' + '+bonus+' = '+total+' vs '+target+(ok?' — success!':' — failed.');
- return ok;
+function diceRoll(sides=20){dice.rolls++;let n=1+Math.floor(Math.random()*sides);if(sides===20&&dice.advantage){dice.advantage=false;n=Math.max(n,1+Math.floor(Math.random()*20))}return n}
+function diceCheck(name,bonus,target){const n=diceRoll();const ok=n+bonus>=target;dice.log=name+': d20 '+n+' + '+bonus+' = '+(n+bonus)+' vs '+target+(ok?' — success!':' — failed.');return ok}
+function diceEvent(){return diceEvents[dice.pos.join(',')]}
+function diceMove(dr,dc){
+ if(dice.phase!=='walk')return;
+ const r=dice.pos[0]+dr,c=dice.pos[1]+dc;
+ if(!diceMap[r]||diceMap[r][c]==='#'||!diceMap[r][c]){dice.log='A stone wall blocks your way.';diceDraw();return}
+ dice.pos=[r,c];diceReveal();
+ const key=dice.pos.join(','),ev=diceEvents[key];
+ if(ev&&!dice.done.includes(key)){dice.phase=ev==='safe'?'walk':ev;dice.log=ev==='gate'?'A sealed gate bars your way. Choose how to open it.':ev==='goblin'?'A goblin leaps from the shadows!':ev==='safe'?'You found the safe room. Checkpoint saved and 3 HP restored.':ev==='trap'?'An ancient trap blocks the corridor!': 'A glittering vault awaits!';if(ev==='safe'){dice.done.push(key);dice.hp=Math.min(12,dice.hp+3);dice.checkpoint={pos:dieCopy(dice.pos),hp:dice.hp,luck:dice.luck,monsterHp:dice.monsterHp,done:dieCopy(dice.done),seen:dieCopy(dice.seen),rolls:dice.rolls,phase:'walk',advantage:false,critical:false};}}
+ else dice.log='You explore the stone corridors.';
+ diceSave();diceDraw()
 }
-function diceAdvance(message){dice.stage++;dice.phase='choose';dice.log=message;diceStore();diceDraw()}
-function diceDamage(amount){dice.hp=Math.max(0,dice.hp-amount);if(dice.hp===0){dice.phase='defeat';dice.log='You fell in the keep. Return to the last checkpoint or restart.'}}
-function diceGate(kind){
- if(dice.phase!=='choose'||dice.stage!==0)return;
- const bonus=kind==='Strength'?3:2,target=kind==='Strength'?15:12;
- const ok=diceCheck(kind,bonus,target);
- if(ok)diceAdvance(dice.log+' You enter the keep.');
- else {diceDamage(2);if(dice.phase!=='defeat')dice.log+=' The gate trap costs 2 health. Try again.';diceStore();diceDraw()}
+function dieCopy(x){return JSON.parse(JSON.stringify(x))}
+function diceHurt(n){dice.hp=Math.max(0,dice.hp-n);if(!dice.hp){dice.phase='defeat';dice.log+=' You have fallen in the keep.'}}
+function diceResolve(ok,damage){
+ const ev=diceEvent(),key=dice.pos.join(',');
+ if(ok){dice.done.push(key);dice.phase=ev==='treasure'?'victory':'walk';dice.log+=' '+(ev==='gate'?'The gate opens.':ev==='trap'?'You pass the trap safely.':'The treasure is yours!')}
+ else{diceHurt(damage);if(dice.phase!=='defeat')dice.log+=' You lose '+damage+' HP. Try again.'}
+ diceSave();diceDraw()
 }
-function diceAttack(){
- if(dice.stage!==1||dice.phase!=='choose')return;
- const n=diceRoll(),total=n+3,hit=n===20||total>=12;
- dice.log='Attack: d20 '+n+' + 3 = '+total+' vs goblin defense 12. ';
- if(hit){dice.phase='damage';dice.log+=n===20?'Critical hit! Roll damage.':'Hit! Roll damage.'}
- else {dice.log+='Miss. The goblin counters.';diceCounter()}
- diceStore();diceDraw()
+function diceAction(kind){
+ if(dice.phase==='gate'){const ok=diceCheck(kind,kind==='Strength'?3:2,kind==='Strength'?15:12);diceResolve(ok,2)}
+ else if(dice.phase==='trap'){const ok=diceCheck(kind,kind==='Dexterity'?2:1,kind==='Dexterity'?14:12);diceResolve(ok,3)}
+ else if(dice.phase==='goblin'&&kind==='attack'){
+  const n=diceRoll();dice.critical=n===20;dice.log='Attack d20 '+n+' +3 = '+(n+3)+' vs defense 12. ';
+  if(n===20||n+3>=12){dice.phase='damage';dice.log+=dice.critical?'Critical! Roll two damage dice.':'Hit! Roll for damage.'}
+  else{dice.log+='Miss. ';diceCounter()}
+  diceSave();diceDraw()
+ }else if(dice.phase==='damage'){
+  const amount=diceRoll(6)+(dice.critical?diceRoll(6):0);dice.critical=false;dice.monsterHp=Math.max(0,dice.monsterHp-amount);
+  dice.log='You deal '+amount+' damage. Goblin HP: '+dice.monsterHp+'/9.';
+  if(dice.monsterHp===0){dice.done.push(dice.pos.join(','));dice.phase='walk';dice.log+=' The goblin is defeated!'}
+  else{dice.phase='goblin';diceCounter()}
+  diceSave();diceDraw()
+ }
 }
-function diceCounter(){
- const n=diceRoll(),hit=n+2>=12;
- if(hit){const damage=diceRoll(4);diceDamage(damage);dice.log+=' Goblin attack '+n+'+2 hits for '+damage+' damage.'}
- else dice.log+=' Goblin attack '+n+'+2 misses.';
-}
-function diceAttackDamage(){
- if(dice.stage!==1||dice.phase!=='damage')return;
- const n=diceRoll(6);dice.monsterHp=Math.max(0,dice.monsterHp-n);
- dice.log='Damage: d6 '+n+'. Goblin has '+dice.monsterHp+' HP remaining.';
- if(dice.monsterHp===0){
-  dice.stage=2;dice.hp=Math.min(12,dice.hp+3);dice.checkpoint={stage:2,hp:dice.hp,luck:dice.luck,monsterHp:0,phase:'choose',rolls:dice.rolls,finished:false};
-  dice.phase='choose';dice.log+=' 🛏️ Safe room reached! Checkpoint saved; recover 3 HP.';
- }else{dice.phase='choose';diceCounter()}
- diceStore();diceDraw()
-}
-function diceTrap(kind){
- if(dice.stage!==2||dice.phase!=='choose')return;
- const ok=diceCheck(kind,kind==='Dexterity'?2:1,kind==='Dexterity'?14:12);
- if(ok){dice.stage=3;dice.phase='done';dice.finished=true;dice.log+=' 🏆 You escaped the trap and completed the prototype adventure!'}
- else{diceDamage(3);if(dice.phase!=='defeat')dice.log+=' Trap deals 3 damage. Try again.'}
- diceStore();diceDraw()
-}
-function diceLuck(){
- if(dice.luck<1||dice.phase!=='choose'||dice.stage===3)return;
- dice.luck--;dice.advantage=true;dice.log='🍀 Luck spent: your next d20 check rolls twice and keeps the higher result.';diceStore();diceDraw()
-}
-function diceRestore(){
- if(!dice.checkpoint)return;
- const cp=JSON.parse(JSON.stringify(dice.checkpoint));dice={...dice,...cp,checkpoint:cp,log:'Returned to the safe-room checkpoint.'};diceStore();diceDraw()
-}
-function diceDraw(message){
- status((message?message+' · ':'')+'HP '+dice.hp+'/12 · Luck '+dice.luck+' · Encounter '+Math.min(dice.stage+1,3)+'/3 · Rolls '+dice.rolls);
+function diceCounter(){const n=diceRoll();if(n+2>=12){const dmg=diceRoll(4);dice.log+=' Goblin hits for '+dmg+' damage.';diceHurt(dmg)}else dice.log+=' Goblin misses.'}
+function diceLuck(){if(dice.luck<1||dice.advantage)return;dice.luck--;dice.advantage=true;dice.log='🍀 Advantage ready: next D20 rolls twice, keeping the higher result.';diceSave();diceDraw()}
+function diceRestore(){if(!dice.checkpoint)return;const cp=dieCopy(dice.checkpoint);dice={...dice,...cp,checkpoint:cp,log:'Returned to the safe room checkpoint.'};diceReveal();diceSave();diceDraw()}
+function diceDraw(){
+ status('❤️ '+dice.hp+'/12 · 🍀 '+dice.luck+' Luck · 🎲 '+dice.rolls+' rolls · '+dice.done.length+'/5 discoveries');
  $('game').replaceChildren();$('actions').replaceChildren();
- const card=document.createElement('div');card.className='dicequest';
- const stages=['🚪 The Castle Gates','👹 The Goblin Guard','🕸️ The Hall of Traps','🏆 Adventure Complete'];
- const h=document.createElement('h3');h.textContent=stages[dice.stage];card.append(h);
- const p=document.createElement('p');p.textContent=dice.log;card.append(p);
- const progress=document.createElement('p');progress.className='muted';progress.textContent='Progress: '+['Gates','Goblin','Safe room','Victory'].map((x,i)=>i<=dice.stage?'✓ '+x:'○ '+x).join(' · ');card.append(progress);
- $('game').append(card);
- if(dice.phase==='defeat'){
-  if(dice.checkpoint)btn('↶ Return to checkpoint',diceRestore);
-  btn('Restart adventure',()=>{dice=diceFresh();diceStore();diceDraw()});return;
+ const board=document.createElement('div');board.className='grid dice-map';board.style.gridTemplateColumns='repeat(9,minmax(0,1fr))';
+ for(let r=0;r<9;r++)for(let c=0;c<9;c++){
+  const key=r+','+c,known=dice.seen.includes(key),here=dice.pos[0]===r&&dice.pos[1]===c,wall=diceMap[r][c]==='#',ev=diceEvents[key],done=dice.done.includes(key);
+  const b=document.createElement('button');b.type='button';b.className=!known?'fog':wall?'wall':here?'hero':done?'completed':'floor';
+  b.textContent=!known?'':here?'🧙':wall?'':ev?(done?'✓':({gate:'🚪',goblin:'👹',safe:'🛏️',trap:'⚠️',treasure:'💎'}[ev])):'';
+  b.disabled=!known||wall||dice.phase!=='walk'||Math.abs(dice.pos[0]-r)+Math.abs(dice.pos[1]-c)!==1;
+  b.setAttribute('aria-label',!known?'Unexplored':wall?'Wall':here?'Your position':ev||'Passage');
+  if(!b.disabled)b.onclick=()=>diceMove(r-dice.pos[0],c-dice.pos[1]);
+  board.append(b)
  }
- if(dice.phase==='done'){btn('Play again',()=>{dice=diceFresh();diceStore();diceDraw()});return}
- if(dice.stage===0){
-  btn('💪 Force gate — STR +3 vs 15',()=>diceGate('Strength'));
-  btn('🏹 Find passage — DEX +2 vs 12',()=>diceGate('Dexterity'));
- }else if(dice.stage===1){
-  if(dice.phase==='damage')btn('🎲 Roll d6 damage',diceAttackDamage);
-  else btn('⚔️ Attack goblin — d20 +3',diceAttack);
-  const m=document.createElement('p');m.className='muted';m.textContent='Goblin HP: '+dice.monsterHp+'/9 · Your attack must reach 12. A natural 20 hits automatically.';card.append(m);
- }else if(dice.stage===2){
-  btn('🏹 Dodge trap — DEX +2 vs 14',()=>diceTrap('Dexterity'));
-  btn('👁️ Spot safe path — WIS +1 vs 12',()=>diceTrap('Wisdom'));
- }
- if(dice.phase==='choose'&&dice.luck>0&&!dice.advantage)btn('🍀 Use Luck: advantage on next d20',diceLuck);
- if(dice.checkpoint&&dice.stage>=2)btn('↶ Restore checkpoint',diceRestore);
- const note=document.createElement('p');note.className='muted';note.textContent='Progress auto-saves on this device. Luck grants advantage on your next d20: roll twice and keep the higher result.';card.append(note);
+ $('game').append(board);
+ const info=document.createElement('p');info.className='note';info.textContent=dice.log;$('game').append(info);
+ if(dice.phase==='walk'){
+  const pad=document.createElement('div');pad.className='dice-pad';$('actions').append(pad);
+  [['↑',-1,0],['←',0,-1],['↓',1,0],['→',0,1]].forEach(([label,dr,dc])=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>diceMove(dr,dc);pad.append(b)});
+  const help=document.createElement('p');help.className='muted';help.textContent='Move using arrows or tap an adjacent floor tile. Explored areas remain visible. Every move is saved.';$('game').append(help)
+ }else if(dice.phase==='gate'){
+  btn('💪 Strength +3 vs 15',()=>diceAction('Strength'));btn('🏹 Dexterity +2 vs 12',()=>diceAction('Dexterity'))
+ }else if(dice.phase==='goblin'){
+  btn('⚔️ Roll D20 attack (+3)',()=>diceAction('attack'));const t=document.createElement('p');t.className='muted';t.textContent='Goblin HP '+dice.monsterHp+'/9 · Defense 12';$('game').append(t)
+ }else if(dice.phase==='damage')btn('🎲 Roll damage '+(dice.critical?'(2d6 critical)':'(d6)'),()=>diceAction('damage'));
+ else if(dice.phase==='trap'){btn('🏹 Dexterity +2 vs 14',()=>diceAction('Dexterity'));btn('👁️ Wisdom +1 vs 12',()=>diceAction('Wisdom'))}
+ else if(dice.phase==='treasure'){btn('💎 Open treasure vault',()=>diceResolve(true,0))}
+ else if(dice.phase==='defeat'){if(dice.checkpoint)btn('↶ Return to checkpoint',diceRestore);btn('Restart maze',()=>{dice=diceFresh();diceReveal();diceSave();diceDraw()})}
+ else if(dice.phase==='victory')btn('🏆 Explore again',()=>{dice=diceFresh();diceReveal();diceSave();diceDraw()});
+ if(['gate','goblin','trap'].includes(dice.phase)&&dice.luck>0&&!dice.advantage)btn('🍀 Spend Luck: advantage on next D20',diceLuck);
+ if(dice.phase==='walk'&&dice.checkpoint)btn('↶ Return to checkpoint',diceRestore);
 }
-let rune={};function runeStart(){$('heading').textContent='🔮 Rune Sequence — Prototype';$('description').textContent='Repeat an increasingly long sequence of four runes. Sequence is displayed briefly, then hidden. No campaign rewards.';rune={sequence:[],input:0,showing:false};btn('Start / Next round',runeNext);status('Start a round to test.')}function runeNext(){cancel();rune.sequence.push(Math.floor(Math.random()*4));rune.input=0;rune.showing=true;runeDraw('Memorize: '+rune.sequence.map(x=>['🔥','❄️','⚡','🌿'][x]).join(' '));const token=epoch;timeout=setTimeout(()=>{if(token!==epoch)return;rune.showing=false;runeDraw('Repeat the sequence.')},1000+650*rune.sequence.length)}function runeDraw(message){status(message);$('game').replaceChildren();['🔥','❄️','⚡','🌿'].forEach((x,i)=>{let b=btn(x,()=>{if(rune.showing)return;if(i!==rune.sequence[rune.input]){rune.sequence=[];runeDraw('Incorrect! Start a new round.');return}rune.input++;if(rune.input===rune.sequence.length){rune.showing=true;runeDraw('✨ Correct sequence! Choose Next round.')}else runeDraw(`Correct ${rune.input}/${rune.sequence.length}.`)},'game');b.disabled=rune.showing})}
+/* Eight rows of memory sequences; completed rows remain illuminated. */
+const runeGlyphs=['🔥','❄️','⚡','🌿','🌙','💎','🔮','⭐'];
+let rune={};
+function runeStart(){
+ $('heading').textContent='🔮 Eight Rune Trials — 8×8 Memory Board';
+ $('description').textContent='Memorize the glowing runes, then repeat them using the rune buttons. Each completed row stays illuminated. Three attempts per row; mistakes never erase earlier rows.';
+ rune={row:0,sequence:[],input:0,attempts:3,showing:false,complete:false,message:'Begin Row 1 to illuminate the board.'};
+ runeDraw();
+}
+function runeNext(){
+ if(rune.row>=8||rune.showing)return;
+ cancel();rune.sequence=Array.from({length:Math.min(8,3+rune.row)},()=>Math.floor(Math.random()*8));rune.input=0;rune.showing=true;rune.message='Memorize the rune sequence!';
+ runeDraw();
+ const token=epoch;
+ timeout=setTimeout(()=>{if(token!==epoch||game!=='rune')return;rune.showing=false;rune.message='Repeat the sequence in order.';runeDraw()},1500+700*rune.sequence.length)
+}
+function runeTap(i){
+ if(rune.showing||!rune.sequence.length||rune.complete)return;
+ if(i!==rune.sequence[rune.input]){
+  rune.attempts--;rune.sequence=[];rune.input=0;
+  rune.message=rune.attempts?'Incorrect rune. '+rune.attempts+' attempts remaining; retry this row.':'Three attempts used. Row resets; previous rows remain complete.';
+  if(!rune.attempts)rune.attempts=3;
+  runeDraw();return
+ }
+ rune.input++;
+ if(rune.input===rune.sequence.length){rune.row++;rune.sequence=[];rune.input=0;rune.attempts=3;rune.complete=rune.row===8;rune.message=rune.complete?'🏆 All eight rows illuminated!':'✨ Row completed! The runes remain illuminated. Begin the next row.'}
+ else rune.message='Correct '+rune.input+'/'+rune.sequence.length+' runes.';
+ runeDraw()
+}
+function runeDraw(){
+ status('🔮 Rows completed '+rune.row+'/8 · '+(rune.complete?'Victory!':'Row '+(rune.row+1)+' · '+rune.attempts+' attempts'));
+ $('game').replaceChildren();$('actions').replaceChildren();
+ const board=document.createElement('div');board.className='grid rune-board';board.style.gridTemplateColumns='repeat(8,minmax(0,1fr))';
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+  const b=document.createElement('button');b.type='button';b.disabled=true;
+  b.className=r<rune.row?'rune-done':r===rune.row?'rune-current':'rune-future';
+  b.textContent=r<rune.row?runeGlyphs[(r*3+c)%8]:r===rune.row?(rune.showing?(c<rune.sequence.length?runeGlyphs[rune.sequence[c]]:'✧'):(c<rune.input?'✓':'✧')):'·';
+  board.append(b)
+ }
+ $('game').append(board);
+ const note=document.createElement('p');note.className='note';note.textContent=rune.message;$('game').append(note);
+ if(rune.complete){btn('Play again',runeStart);return}
+ if(!rune.sequence.length)btn('▶ Begin Row '+(rune.row+1),runeNext);
+ else if(!rune.showing){
+  const pad=document.createElement('div');pad.className='rune-pad';$('actions').append(pad);
+  runeGlyphs.forEach((glyph,i)=>{const b=document.createElement('button');b.textContent=glyph;b.setAttribute('aria-label','Rune '+(i+1));b.onclick=()=>runeTap(i);pad.append(b)})
+ }else{const p=document.createElement('p');p.className='muted';p.textContent='Study the current row. The runes will hide shortly.';$('actions').append(p)}
+}
 function vaultStart(){$('heading').textContent='🗝️ Treasure Vault — Prototype';$('description').textContent='Choose among three chests. One contains treasure, one a trap, and one a key. Unfinished free-play sketch; no campaign rewards.';let tries=0;const play=()=>{const outcomes=shuffle(['💎 Treasure','🕷️ Trap','🗝️ Key']);$('game').replaceChildren();outcomes.forEach((o,i)=>btn('📦 Chest '+(i+1),()=>{tries++;status(`Choice ${tries}: ${o}. Open another set!`);[...$('game').querySelectorAll('button')].forEach(b=>b.disabled=true)},'game'))};btn('New chests',play);status('Pick a chest.');play()}
 open('memory');
 </script></body></html>
