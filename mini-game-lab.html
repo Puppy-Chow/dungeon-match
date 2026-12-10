@@ -134,7 +134,103 @@ function clearTap(i){
 // Final boss sandbox: no changes to actual campaign or combat.
 let boss={};function bossStart(){$('heading').textContent='🐉 Dungeon 30 — Timed Boss Prototype';$('description').textContent='Isolated timing experiment only. The real combat grid is unchanged. Countdown resets after each simulated move. Failure adds 2 seconds to the next attempt, without a cap for now.';boss={attempt:0,seconds:10,hp:5,remaining:10,active:false};btn('Start boss attempt',bossBegin);btn('Simulate failed attempt',()=>bossFail('The boss defeated you.'));bossDraw()}function bossDraw(message){status(message||`Time per move: ${boss.seconds}s · Boss hits remaining: ${boss.hp} · Attempts: ${boss.attempt}`);$('game').replaceChildren();const t=document.createElement('h2');t.id='bossclock';t.textContent=boss.active?`⏳ ${(boss.remaining/10).toFixed(1)}s to move`:'🐉 Earth Titan';$('game').append(t);const m=document.createElement('div');m.className='meter';m.innerHTML=`<i id="bossmeter" style="width:${boss.active?100*boss.remaining/(boss.seconds*10):100}%"></i>`;$('game').append(m);if(boss.active){const hit=btn('⚔️ Make a move',bossMove,'game');hit.className='gold'}}function bossBegin(){cancel();boss.attempt++;boss.hp=5;boss.remaining=boss.seconds*10;boss.active=true;bossTick();bossDraw()}function bossTick(){const token=epoch;interval=setInterval(()=>{if(token!==epoch)return;boss.remaining--;if(boss.remaining<=0){bossFail('Time expired.');return}const label=$('bossclock'),meter=$('bossmeter');if(label)label.textContent=`⏳ ${(boss.remaining/10).toFixed(1)}s to move`;if(meter)meter.style.width=(100*boss.remaining/(boss.seconds*10))+'%'},100)}function bossMove(){if(!boss.active)return;boss.hp--;if(!boss.hp){cancel();boss.active=false;bossDraw('🏆 Final boss defeated! In the real campaign, this would unlock Endless Play.');return}boss.remaining=boss.seconds*10;bossDraw('Successful move. Timer reset.')}function bossFail(reason){cancel();boss.active=false;boss.seconds+=2;boss.hp=5;bossDraw(`${reason} Next attempt allows ${boss.seconds} seconds per move.`)}
 // Early playable sketches of the other proposed mini-games, accessible regardless of campaign progress.
-function diceStart(){$('heading').textContent='🎲 D20 Dice Challenge — Prototype';$('description').textContent='Unfinished free-play sketch. Roll a 20-sided die and try to reach 15 or higher. No campaign rewards.';let rolls=0;status('Roll to begin.');btn('Roll D20',()=>{let n=1+Math.floor(Math.random()*20);rolls++;status(`Roll ${rolls}: ${n} ${n>=15?'🏆 Success!':'Try again.'}`);$('game').textContent='🎲 '+n})}
+// Standalone dice adventure: local browser save, independent of campaign.
+const diceKey='dungeon-match-lab-dice-adventure-v1';
+let dice={};
+function diceFresh(){return {stage:0,hp:12,luck:2,monsterHp:9,phase:'choose',log:'The gates of the Forgotten Keep await.',checkpoint:null,rolls:0,finished:false}}
+function diceStore(){try{localStorage.setItem(diceKey,JSON.stringify(dice))}catch(e){status('Browser storage unavailable; progress lasts until this page closes.')}}
+function diceRead(){try{const x=JSON.parse(localStorage.getItem(diceKey));return x&&Number.isInteger(x.stage)&&x.stage>=0&&x.stage<=3&&typeof x.hp==='number'&&typeof x.phase==='string'?x:null}catch(e){return null}}
+function diceStart(){
+ $('heading').textContent='🎲 Trials of the Forgotten Keep';
+ $('description').textContent='Three encounters, two-stage attack rolls, ability checks, Luck rerolls, and a safe-room checkpoint. This adventure saves separately from the main game on this browser.';
+ const saved=diceRead();
+ dice=saved||diceFresh();
+ btn('New adventure',()=>{if(diceRead()&&!confirm('Restart this dice adventure and replace its saved progress?'))return;dice=diceFresh();diceStore();diceDraw()});
+ btn('Continue saved adventure',()=>{dice=diceRead()||diceFresh();diceDraw()});
+ diceDraw(saved?'Saved adventure restored.':'Begin your adventure!');
+}
+function diceRoll(sides=20){dice.rolls++;return 1+Math.floor(Math.random()*sides)}
+function diceCheck(ability,bonus,target){
+ const n=diceRoll(),total=n+bonus,ok=total>=target;
+ dice.log=ability+': d20 '+n+' + '+bonus+' = '+total+' vs '+target+(ok?' — success!':' — failed.');
+ return ok;
+}
+function diceAdvance(message){dice.stage++;dice.phase='choose';dice.log=message;diceStore();diceDraw()}
+function diceDamage(amount){dice.hp=Math.max(0,dice.hp-amount);if(dice.hp===0){dice.phase='defeat';dice.log='You fell in the keep. Return to the last checkpoint or restart.'}}
+function diceGate(kind){
+ if(dice.phase!=='choose'||dice.stage!==0)return;
+ const bonus=kind==='Strength'?3:2,target=kind==='Strength'?15:12;
+ const ok=diceCheck(kind,bonus,target);
+ if(ok)diceAdvance(dice.log+' You enter the keep.');
+ else {diceDamage(2);if(dice.phase!=='defeat')dice.log+=' The gate trap costs 2 health. Try again.';diceStore();diceDraw()}
+}
+function diceAttack(){
+ if(dice.stage!==1||dice.phase!=='choose')return;
+ const n=diceRoll(),total=n+3,hit=n===20||total>=12;
+ dice.log='Attack: d20 '+n+' + 3 = '+total+' vs goblin defense 12. ';
+ if(hit){dice.phase='damage';dice.log+=n===20?'Critical hit! Roll damage.':'Hit! Roll damage.'}
+ else {dice.log+='Miss. The goblin counters.';diceCounter()}
+ diceStore();diceDraw()
+}
+function diceCounter(){
+ const n=diceRoll(),hit=n+2>=12;
+ if(hit){const damage=diceRoll(4);diceDamage(damage);dice.log+=' Goblin attack '+n+'+2 hits for '+damage+' damage.'}
+ else dice.log+=' Goblin attack '+n+'+2 misses.';
+}
+function diceAttackDamage(){
+ if(dice.stage!==1||dice.phase!=='damage')return;
+ const n=diceRoll(6);dice.monsterHp=Math.max(0,dice.monsterHp-n);
+ dice.log='Damage: d6 '+n+'. Goblin has '+dice.monsterHp+' HP remaining.';
+ if(dice.monsterHp===0){
+  dice.stage=2;dice.hp=Math.min(12,dice.hp+3);dice.checkpoint={stage:2,hp:dice.hp,luck:dice.luck,monsterHp:0,phase:'choose',rolls:dice.rolls,finished:false};
+  dice.phase='choose';dice.log+=' 🛏️ Safe room reached! Checkpoint saved; recover 3 HP.';
+ }else{dice.phase='choose';diceCounter()}
+ diceStore();diceDraw()
+}
+function diceTrap(kind){
+ if(dice.stage!==2||dice.phase!=='choose')return;
+ const ok=diceCheck(kind,kind==='Dexterity'?2:1,kind==='Dexterity'?14:12);
+ if(ok){dice.stage=3;dice.phase='done';dice.finished=true;dice.log+=' 🏆 You escaped the trap and completed the prototype adventure!'}
+ else{diceDamage(3);if(dice.phase!=='defeat')dice.log+=' Trap deals 3 damage. Try again.'}
+ diceStore();diceDraw()
+}
+function diceLuck(){
+ if(dice.luck<1||dice.phase!=='choose'||dice.stage===3)return;
+ dice.luck--;dice.log='🍀 Luck token spent. Choose an action to roll again.';diceStore();diceDraw()
+}
+function diceRestore(){
+ if(!dice.checkpoint)return;
+ const cp=JSON.parse(JSON.stringify(dice.checkpoint));dice={...dice,...cp,checkpoint:cp,log:'Returned to the safe-room checkpoint.'};diceStore();diceDraw()
+}
+function diceDraw(message){
+ status((message?message+' · ':'')+'HP '+dice.hp+'/12 · Luck '+dice.luck+' · Encounter '+Math.min(dice.stage+1,3)+'/3 · Rolls '+dice.rolls);
+ $('game').replaceChildren();$('actions').replaceChildren();
+ const card=document.createElement('div');card.className='dicequest';
+ const stages=['🚪 The Castle Gates','👹 The Goblin Guard','🕸️ The Hall of Traps','🏆 Adventure Complete'];
+ const h=document.createElement('h3');h.textContent=stages[dice.stage];card.append(h);
+ const p=document.createElement('p');p.textContent=dice.log;card.append(p);
+ const progress=document.createElement('p');progress.className='muted';progress.textContent='Progress: '+['Gates','Goblin','Safe room','Victory'].map((x,i)=>i<=dice.stage?'✓ '+x:'○ '+x).join(' · ');card.append(progress);
+ $('game').append(card);
+ if(dice.phase==='defeat'){
+  if(dice.checkpoint)btn('↶ Return to checkpoint',diceRestore);
+  btn('Restart adventure',()=>{dice=diceFresh();diceStore();diceDraw()});return;
+ }
+ if(dice.phase==='done'){btn('Play again',()=>{dice=diceFresh();diceStore();diceDraw()});return}
+ if(dice.stage===0){
+  btn('💪 Force gate — STR +3 vs 15',()=>diceGate('Strength'));
+  btn('🏹 Find passage — DEX +2 vs 12',()=>diceGate('Dexterity'));
+ }else if(dice.stage===1){
+  if(dice.phase==='damage')btn('🎲 Roll d6 damage',diceAttackDamage);
+  else btn('⚔️ Attack goblin — d20 +3',diceAttack);
+  const m=document.createElement('p');m.className='muted';m.textContent='Goblin HP: '+dice.monsterHp+'/9 · Your attack must reach 12. A natural 20 hits automatically.';card.append(m);
+ }else if(dice.stage===2){
+  btn('🏹 Dodge trap — DEX +2 vs 14',()=>diceTrap('Dexterity'));
+  btn('👁️ Spot safe path — WIS +1 vs 12',()=>diceTrap('Wisdom'));
+ }
+ if(dice.phase==='choose'&&dice.luck>0)btn('🍀 Spend Luck token (retry)',diceLuck);
+ if(dice.checkpoint&&dice.stage>=2)btn('↶ Restore checkpoint',diceRestore);
+ const note=document.createElement('p');note.className='muted';note.textContent='Progress auto-saves on this device. Luck tokens are an experimental resource; they do not modify dice probabilities.';card.append(note);
+}
 let rune={};function runeStart(){$('heading').textContent='🔮 Rune Sequence — Prototype';$('description').textContent='Repeat an increasingly long sequence of four runes. Sequence is displayed briefly, then hidden. No campaign rewards.';rune={sequence:[],input:0,showing:false};btn('Start / Next round',runeNext);status('Start a round to test.')}function runeNext(){cancel();rune.sequence.push(Math.floor(Math.random()*4));rune.input=0;rune.showing=true;runeDraw('Memorize: '+rune.sequence.map(x=>['🔥','❄️','⚡','🌿'][x]).join(' '));const token=epoch;timeout=setTimeout(()=>{if(token!==epoch)return;rune.showing=false;runeDraw('Repeat the sequence.')},1000+650*rune.sequence.length)}function runeDraw(message){status(message);$('game').replaceChildren();['🔥','❄️','⚡','🌿'].forEach((x,i)=>{let b=btn(x,()=>{if(rune.showing)return;if(i!==rune.sequence[rune.input]){rune.sequence=[];runeDraw('Incorrect! Start a new round.');return}rune.input++;if(rune.input===rune.sequence.length){rune.showing=true;runeDraw('✨ Correct sequence! Choose Next round.')}else runeDraw(`Correct ${rune.input}/${rune.sequence.length}.`)},'game');b.disabled=rune.showing})}
 function vaultStart(){$('heading').textContent='🗝️ Treasure Vault — Prototype';$('description').textContent='Choose among three chests. One contains treasure, one a trap, and one a key. Unfinished free-play sketch; no campaign rewards.';let tries=0;const play=()=>{const outcomes=shuffle(['💎 Treasure','🕷️ Trap','🗝️ Key']);$('game').replaceChildren();outcomes.forEach((o,i)=>btn('📦 Chest '+(i+1),()=>{tries++;status(`Choice ${tries}: ${o}. Open another set!`);[...$('game').querySelectorAll('button')].forEach(b=>b.disabled=true)},'game'))};btn('New chests',play);status('Pick a chest.');play()}
 open('memory');
