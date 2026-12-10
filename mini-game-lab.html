@@ -1,17 +1,17 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dungeon Match — Development Lab</title><style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#16101f;color:#f7ebdb;font:15px system-ui;padding:12px}main{max-width:680px;margin:auto}h1{font-size:22px}h2{color:#ffe0a0;font-size:20px}p{line-height:1.5}button,select{font:inherit;background:#483458;color:white;border:1px solid #9375aa;border-radius:8px;padding:10px;cursor:pointer}button:disabled{cursor:default}button:focus-visible{outline:3px solid #ffe081}button.gold{background:#936422}section{background:#2a2036;border:1px solid #6d547e;border-radius:12px;padding:15px;margin:12px 0}nav{display:flex;flex-wrap:wrap;gap:6px}nav button{flex:1 1 120px}nav button[aria-pressed=true]{background:#936422;border-color:#ffe081}.muted{color:#c6b5ce;font-size:13px}.status{background:#1b1524;border-radius:8px;padding:10px;margin:12px 0;min-height:38px}.grid{display:grid;gap:4px;margin:12px auto;max-width:520px}.grid button{min-width:0;aspect-ratio:1;padding:0;display:grid;place-items:center;font-size:clamp(22px,6vw,38px);line-height:1;background:#49375d;touch-action:manipulation}.grid button.revealed{background:#33253f;border:3px solid #e7bd6a}.grid button.hidden{background:linear-gradient(130deg,#624479,#30203e)}.grid button.matched{visibility:hidden}.grid button.locked{opacity:.78;filter:saturate(.85);border-color:#725e87;pointer-events:none}.grid button.locked:disabled{opacity:.78}.lockcol span{display:grid;place-items:center;min-height:0}.lockcol span.open{opacity:.9}.lockcol span.closed{opacity:.9}.grid button.selected{outline:3px solid #ffe081;outline-offset:-3px}.grid button:disabled:not(.matched):not(.locked){opacity:1}.rowwrap{display:grid;grid-template-columns:minmax(0,1fr) 28px;gap:4px;align-items:center}.lockcol{display:grid;grid-template-rows:repeat(8,1fr);height:100%;align-items:center;text-align:center}.lockcol span{font-size:14px}.actions{display:flex;flex-wrap:wrap;gap:8px}.meter{height:10px;border-radius:10px;background:#54445f;overflow:hidden}.meter i{display:block;height:100%;background:#f2b95e;width:100%}label{display:inline-flex;align-items:center;gap:7px;margin:6px 0}input[type=checkbox]{width:18px;height:18px}.note{border-left:3px solid #d6aa66;padding-left:12px}.relic{font-size:clamp(21px,5.5vw,35px)}
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#16101f;color:#f7ebdb;font:15px system-ui;padding:12px}main{max-width:680px;margin:auto}h1{font-size:22px}h2{color:#ffe0a0;font-size:20px}p{line-height:1.5}button,select{font:inherit;background:#483458;color:white;border:1px solid #9375aa;border-radius:8px;padding:10px;cursor:pointer}button:disabled{cursor:default}button:focus-visible{outline:3px solid #ffe081}button.gold{background:#936422}section{background:#2a2036;border:1px solid #6d547e;border-radius:12px;padding:15px;margin:12px 0}nav{display:flex;flex-wrap:wrap;gap:6px}nav button{flex:1 1 120px}nav button[aria-pressed=true]{background:#936422;border-color:#ffe081}.muted{color:#c6b5ce;font-size:13px}.status{background:#1b1524;border-radius:8px;padding:10px;margin:12px 0;min-height:38px}.grid{display:grid;gap:4px;margin:12px auto;max-width:520px}.grid button{min-width:0;aspect-ratio:1;padding:0;display:grid;place-items:center;font-size:clamp(22px,6vw,38px);line-height:1;background:#49375d;touch-action:manipulation}.grid button.revealed{background:#33253f;border:3px solid #e7bd6a}.grid button.hidden{background:linear-gradient(130deg,#624479,#30203e)}.grid button.matched{visibility:hidden}.grid button.locked{opacity:.78;filter:saturate(.85);border-color:#725e87;pointer-events:none}.grid button.locked:disabled{opacity:.78}.lockcol span{display:grid;place-items:center;min-height:0}.lockcol span.open{color:#8af0ad;background:#173c31;border:1px solid #62c995;border-radius:6px;font-weight:800}.lockcol span.closed{color:#d5c5e0;background:#403049;border:1px solid #705b7f;border-radius:6px}.lockcol span.open .lockicon{font-size:18px;display:block;line-height:1}.lockcol span.closed .lockicon{font-size:18px;display:block;line-height:1}.grid button.selected{outline:3px solid #ffe081;outline-offset:-3px}.grid button:disabled:not(.matched):not(.locked){opacity:1}.rowwrap{display:grid;grid-template-columns:minmax(0,1fr) 28px;gap:4px;align-items:center}.lockcol{display:grid;grid-template-rows:repeat(8,1fr);height:100%;align-items:center;text-align:center}.lockcol span{font-size:10px;min-height:32px;display:flex;flex-direction:column;justify-content:center;line-height:1.1}.grid button.hinted{outline:3px solid #77e8b1;outline-offset:-3px;box-shadow:0 0 12px #5cf0a4}.actions{display:flex;flex-wrap:wrap;gap:8px}.meter{height:10px;border-radius:10px;background:#54445f;overflow:hidden}.meter i{display:block;height:100%;background:#f2b95e;width:100%}label{display:inline-flex;align-items:center;gap:7px;margin:6px 0}input[type=checkbox]{width:18px;height:18px}.note{border-left:3px solid #d6aa66;padding-left:12px}.relic{font-size:clamp(21px,5.5vw,35px)}
 </style></head><body><main><h1>⚔️ Dungeon Match — Mini-Game Development Lab</h1><p class="note">Isolated testing environment. Nothing here reads or changes your adventure save, score, trophies, or main combat screen. Experimental rules are not yet approved for release.</p><nav id="tabs" aria-label="Choose development test"><button data-game="memory">🃏 Memory</button><button data-game="clear">🧩 Clear Board</button><button data-game="boss">🐉 Final Boss</button><button data-game="dice">🎲 D20</button><button data-game="rune">🔮 Rune</button><button data-game="vault">🗝️ Vault</button></nav><section><h2 id="heading"></h2><p class="muted" id="description"></p><div id="controls" class="actions"></div><div id="status" class="status" role="status" aria-live="polite"></div><div id="game"></div><div id="actions" class="actions"></div></section><p class="muted">Testing only · Isolated prototype · Adventure progress is unaffected</p></main><script>
 'use strict';const $=id=>document.getElementById(id),symbols=['⚔️','🛡️','🏹','🪄','🔮','💎','🗝️','📜','🧪','👑','🐉','🦇','🕷️','🦉','🔥','❄️','⚡','🌊','🌿','🌙','⭐','☀️','🪙','🪓','🗡️','🏰','🧿','💀','🧙','🦄','🐺','🍄'];let game='',timeout=null,interval=null,epoch=0;function cancel(){epoch++;clearTimeout(timeout);clearInterval(interval);timeout=interval=null}function btn(label,fn,where='actions'){let b=document.createElement('button');b.textContent=label;b.onclick=fn;$(where).append(b);return b}function status(s){$('status').textContent=s}function grid(cols,tiles,click){let g=document.createElement('div');g.className='grid';g.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;tiles.forEach((t,i)=>{let b=document.createElement('button');b.type='button';b.textContent=t.text||'';b.className=t.class||'';b.disabled=!!t.disabled;b.setAttribute('aria-label',t.label||('Tile '+(i+1)));b.onclick=()=>click(i);g.append(b)});return g}function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}function shuffle(a,random=Math.random){for(let i=a.length-1;i>0;i--){let j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}function open(g){cancel();game=g;$('controls').replaceChildren();$('actions').replaceChildren();$('game').replaceChildren();document.querySelectorAll('[data-game]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.game===g?'true':'false'));({memory:memoryStart,clear:clearStart,boss:bossStart,dice:diceStart,rune:runeStart,vault:vaultStart})[g]()}document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>open(b.dataset.game));
 // Memory Match: a turn is every two revealed tiles, whether matched or not.
 let mem={};function memoryStart(){ $('heading').textContent='🃏 Hall of Hidden Relics';$('description').textContent='Optional turn limits. Every two-card selection counts as one attempt. Matching pairs stay bright before disappearing; mismatches stay bright before flipping back.';let sel=document.createElement('select');sel.id='memsize';[['4x4','Apprentice 4×4 · 8 pairs'],['5x6','Adventurer 5×6 · 15 pairs'],['8x8','Archmage 8×8 · 32 pairs']].forEach(([v,t])=>sel.add(new Option(t,v)));$('controls').append(sel);let lab=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.id='memlimit';lab.append(check,document.createTextNode(' Enable attempt limit'));$('controls').append(lab);sel.onchange=memoryNew;check.onchange=()=>{mem.limit=check.checked;memoryDraw()};btn('Restart same board',memoryReset);btn('New shuffled board',memoryNew);memoryNew()}
 function memoryNew(){cancel();const [rows,cols]=$('memsize').value.split('x').map(Number),pairs=rows*cols/2;mem={rows,cols,pairs,initial:shuffle(Array.from({length:pairs},(_,i)=>[i,i]).flat()),limit:$('memlimit').checked,max:pairs===8?22:pairs===15?60:160};memoryReset()}function memoryReset(){cancel();mem.tiles=[...mem.initial];mem.flips=[];mem.gone=new Set;mem.turns=0;mem.lock=false;mem.done=false;memoryDraw()}function memoryDraw(message){status(message||`Attempts: ${mem.turns}${mem.limit?' / '+mem.max+' · Remaining '+Math.max(0,mem.max-mem.turns):' · Unlimited'} · Pairs left: ${mem.pairs-mem.gone.size/2}`);$('game').replaceChildren(grid(mem.cols,mem.tiles.map((v,i)=>{const gone=mem.gone.has(i),face=mem.flips.includes(i);return {text:gone?'':face?symbols[v]:'✦',class:gone?'matched':face?'revealed relic':'hidden',disabled:gone||mem.lock||mem.done,label:face?'Revealed '+symbols[v]:'Hidden relic'}}),memoryTap))}function memoryTap(i){if(mem.done||mem.lock||mem.flips.includes(i)||mem.gone.has(i))return;mem.flips.push(i);if(mem.flips.length===1){memoryDraw('Choose another relic.');return}mem.turns++;mem.lock=true;const [a,b]=mem.flips,match=mem.tiles[a]===mem.tiles[b],token=epoch;memoryDraw(match?'✨ Matching pair — enjoy the reveal!':'Look closely: both relics remain at full brightness.');timeout=setTimeout(()=>{if(token!==epoch)return;mem.lock=false;mem.flips=[];if(match){mem.gone.add(a);mem.gone.add(b)}if(mem.gone.size===mem.tiles.length){mem.done=true;memoryDraw(`🏆 Victory in ${mem.turns} attempts!`)}else if(mem.limit&&mem.turns>=mem.max){mem.done=true;memoryDraw('Attempts exhausted. Restart or try another board.')}else memoryDraw()},match?700:1500)}
-// Clear the Board: guaranteed solvability under progressive unlocking.
+// Clear the Board: experimental layouts; solvability under all move sequences is unverified.
 // The bottom 3 rows have 8 pairs and 2 unmatched singles. Each new row reveals the
 // previous singles' counterparts, 1 complete pair and 2 new singles. Top row ends
-// with previous counterparts and 2 complete pairs. Thus every unlock can be reached.
-let clear={};function clearStart(){$('heading').textContent='🧩 Clear the Board — Row Unlock Prototype';$('description').textContent='Eight rows × six columns. Upper rows are visible but locked. Bottom three rows begin open; every six cleared tiles unlocks another row. Matching tiles disappear and all rows respond to gravity. Select two neighboring unlocked tiles to swap; unmatched swaps reverse. Identical neighboring tiles (including diagonals) can be cleared directly. Twelve seeded layouts.';let sel=document.createElement('select');sel.id='layout';for(let i=1;i<=12;i++)sel.add(new Option('Layout '+i,i));$('controls').append(sel);sel.onchange=clearNew;btn('Restart layout',clearNew);btn('Next layout',()=>{sel.value=String(Number(sel.value)%12+1);clearNew()});clearNew()}function clearNew(){cancel();const random=rng(1009+Number($('layout').value)*7919);let rows=Array.from({length:8},()=>[]),id=0;const pair=()=>{const x=id++;return[x,x]};let singles=[];for(let j=0;j<8;j++)rows[7-Math.floor(j/3)].push(...pair()); // 8 pairs distributed in bottom three rows
+// with previous counterparts and 2 complete pairs. These layouts are experimental and not guaranteed winnable with adjacency and gravity.
+let clear={};function clearStart(){$('heading').textContent='🧩 Clear the Board — Row Unlock Prototype';$('description').textContent='Eight rows × six columns. Upper rows are visible but locked. Bottom three rows begin open; every six cleared tiles unlocks another row. Matching tiles disappear and all rows respond to gravity. Select two neighboring unlocked tiles to swap; unmatched swaps reverse. Identical neighboring tiles (including diagonals) can be cleared directly. Twelve experimental seeded layouts; solvability is not guaranteed.';let sel=document.createElement('select');sel.id='layout';for(let i=1;i<=12;i++)sel.add(new Option('Layout '+i,i));$('controls').append(sel);sel.onchange=clearNew;btn('Restart layout',clearNew);btn('Next layout',()=>{sel.value=String(Number(sel.value)%12+1);clearNew()});btn('↶ Undo',clearUndo);btn('💡 Hint',clearHint);clearNew()}function clearNew(){cancel();const random=rng(1009+Number($('layout').value)*7919);let rows=Array.from({length:8},()=>[]),id=0;const pair=()=>{const x=id++;return[x,x]};let singles=[];for(let j=0;j<8;j++)rows[7-Math.floor(j/3)].push(...pair()); // 8 pairs distributed in bottom three rows
 // Rebuild the 18 bottom cells exactly: 8 pairs plus 2 singles, shuffled across rows.
-let bottom=rows.slice(5).flat();rows[5]=[];rows[6]=[];rows[7]=[];let carry=id++;bottom.push(carry);let next=id++;bottom.push(next);shuffle(bottom,random);for(let r=5;r<=7;r++)rows[r]=bottom.splice(0,6);singles=[carry,next];for(let r=4;r>=0;r--){let arr=[...singles];if(r===0){arr.push(...pair(),...pair())}else{arr.push(...pair());singles=[id++,id++];arr.push(...singles)}rows[r]=shuffle(arr,random)}clear={rows,tiles:rows.flat(),cleared:0,selected:-1,unlocked:3,moves:0,busy:false};clearDraw()}
+let bottom=rows.slice(5).flat();rows[5]=[];rows[6]=[];rows[7]=[];let carry=id++;bottom.push(carry);let next=id++;bottom.push(next);shuffle(bottom,random);for(let r=5;r<=7;r++)rows[r]=bottom.splice(0,6);singles=[carry,next];for(let r=4;r>=0;r--){let arr=[...singles];if(r===0){arr.push(...pair(),...pair())}else{arr.push(...pair());singles=[id++,id++];arr.push(...singles)}rows[r]=shuffle(arr,random)}clear={rows,tiles:rows.flat(),cleared:0,selected:-1,unlocked:3,moves:0,busy:false,history:[],hint:null};clearDraw()}
 // Row locks prevent selection only. Gravity applies to all eight rows.
 function clearGravity(){
  for(let c=0;c<6;c++){
@@ -41,6 +41,41 @@ function clearRemove(matches){
  clear.cleared+=matches.size;
  if(matches.size)clearGravity();
 }
+function clearSave(){
+ clear.history.push({tiles:clear.tiles.slice(),cleared:clear.cleared,unlocked:clear.unlocked,moves:clear.moves});
+ if(clear.history.length>100)clear.history.shift();
+ clear.hint=null;
+}
+function clearUndo(){
+ if(clear.busy)return;
+ const old=clear.history.pop();
+ if(!old){clearDraw('Nothing to undo yet.');return}
+ Object.assign(clear,old,{selected:-1,hint:null});
+ clearDraw('↶ Previous move restored.');
+}
+function clearLegalMoves(){
+ const moves=[],minRow=8-clear.unlocked;
+ for(let i=minRow*6;i<48;i++){
+  if(clear.tiles[i]===null)continue;
+  for(let j=i+1;j<48;j++){
+   if(clear.tiles[j]===null)continue;
+   if(clear.tiles[i]===clear.tiles[j]&&clearAdjacent(i,j)){moves.push([i,j,'pair']);continue}
+   if(!clearAdjacent(i,j,false))continue;
+   [clear.tiles[i],clear.tiles[j]]=[clear.tiles[j],clear.tiles[i]];
+   const valid=clearMatchesAt([i,j]).size>0;
+   [clear.tiles[i],clear.tiles[j]]=[clear.tiles[j],clear.tiles[i]];
+   if(valid)moves.push([i,j,'swap']);
+  }
+ }
+ return moves;
+}
+function clearHint(){
+ if(clear.busy)return;
+ const moves=clearLegalMoves();
+ if(!moves.length){clear.hint=null;clearDraw('No legal match or swap found. This position may be stuck; try Undo.');return}
+ const move=moves[0];clear.hint=move.slice(0,2);
+ clearDraw(move[2]==='pair'?'💡 Highlighted tiles are an adjacent matching pair.':'💡 Swap the two highlighted tiles to make a match.');
+}
 function clearDraw(message){
  const n=clear.cleared;
  const newlyUnlocked=Math.min(8,3+Math.floor(n/6));
@@ -49,13 +84,13 @@ function clearDraw(message){
  const wrap=document.createElement('div');wrap.className='rowwrap';
  const tiles=clear.tiles.map((v,i)=>{
   const r=Math.floor(i/6),locked=r<8-clear.unlocked,gone=v===null;
-  return {text:gone?'':symbols[v%symbols.length],class:gone?'matched':locked?'locked':clear.selected===i?'selected':'revealed',disabled:locked||gone,label:gone?'Empty space':locked?`Visible locked relic, row ${r+1}`:`Relic ${v+1}, row ${r+1}`}
+  return {text:gone?'':symbols[v%symbols.length],class:gone?'matched':locked?'locked':clear.hint&&clear.hint.includes(i)?'revealed hinted':clear.selected===i?'selected':'revealed',disabled:locked||gone,label:gone?'Empty space':locked?`Visible locked relic, row ${r+1}`:`Relic ${v+1}, row ${r+1}`}
  });
  wrap.append(grid(6,tiles,clearTap));
  const locks=document.createElement('div');locks.className='lockcol';
  for(let r=0;r<8;r++){
   const x=document.createElement('span'),locked=r<8-clear.unlocked;
-  x.className=locked?'closed':'open';x.textContent=locked?'🔒':'🔓';
+  x.className=locked?'closed':'open';x.innerHTML=locked?'<span class="lockicon">🔒</span>LOCK':'<span class="lockicon">🔓</span>OPEN';
   x.setAttribute('aria-label',locked?`Row ${r+1} locked`:`Row ${r+1} unlocked`);locks.append(x)
  }
  wrap.append(locks);$('game').replaceChildren(wrap)
@@ -66,7 +101,7 @@ function clearTap(i){
  const j=clear.selected;clear.selected=-1;
  if(i===j){clearDraw();return}
  if(clear.tiles[i]===clear.tiles[j]&&clearAdjacent(i,j)){
-  clear.moves++;clearRemove(new Set([i,j]));
+  clearSave();clear.moves++;clearRemove(new Set([i,j]));
   clearDraw(clear.cleared===48?'🏆 All tiles cleared in '+clear.moves+' moves!':'✨ Neighboring pair cleared. Gravity affects every row.');
   return;
  }
@@ -81,13 +116,17 @@ function clearTap(i){
  const after=clearMatchesAt([i,j]);
  const newMatch=after.size>0;
  if(newMatch){
+  // Store the board as it existed before the swap for Undo.
+  [clear.tiles[i],clear.tiles[j]]=[clear.tiles[j],clear.tiles[i]];
+  clearSave();
+  [clear.tiles[i],clear.tiles[j]]=[clear.tiles[j],clear.tiles[i]];
   clearRemove(after);
   clearDraw(clear.cleared===48?'🏆 Board cleared in '+clear.moves+' moves!':'✨ Swap made a neighboring match! Gravity applied.');
  }else{
   clear.busy=true;clearDraw('↔️ No new match — swapping back…');
   setTimeout(()=>{
    [clear.tiles[i],clear.tiles[j]]=[clear.tiles[j],clear.tiles[i]];
-   clear.busy=false;clearDraw('No match. Tiles returned to their original positions.');
+   clear.busy=false;clearDraw('No match — swap reversed.');
   },400);
  }
 }
