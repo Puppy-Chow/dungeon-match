@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dungeon Match — Development Lab</title><style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#16101f;color:#f7ebdb;font:15px system-ui;padding:12px}main{max-width:680px;margin:auto}h1{font-size:22px}h2{color:#ffe0a0;font-size:20px}p{line-height:1.5}button,select{font:inherit;background:#483458;color:white;border:1px solid #9375aa;border-radius:8px;padding:10px;cursor:pointer}button:disabled{cursor:default}button:focus-visible{outline:3px solid #ffe081}button.gold{background:#936422}section{background:#2a2036;border:1px solid #6d547e;border-radius:12px;padding:15px;margin:12px 0}nav{display:flex;flex-wrap:wrap;gap:6px}nav button{flex:1 1 120px}nav button[aria-pressed=true]{background:#936422;border-color:#ffe081}.muted{color:#c6b5ce;font-size:13px}.status{background:#1b1524;border-radius:8px;padding:10px;margin:12px 0;min-height:38px}.grid{display:grid;gap:4px;margin:12px auto;max-width:520px}.grid button{min-width:0;aspect-ratio:1;padding:0;display:grid;place-items:center;font-size:clamp(22px,6vw,38px);line-height:1;background:#49375d;touch-action:manipulation}.grid button.revealed{background:#33253f;border:3px solid #e7bd6a}.grid button.hidden{background:linear-gradient(130deg,#624479,#30203e)}.grid button.matched{visibility:hidden}.grid button.locked{opacity:.78;filter:saturate(.85);border-color:#725e87;pointer-events:none}.grid button.locked:disabled{opacity:.78}.lockcol span{display:grid;place-items:center;min-height:0}.lockcol span.open{color:#8af0ad;background:#173c31;border:1px solid #62c995;border-radius:6px;font-weight:800}.lockcol span.closed{color:#d5c5e0;background:#403049;border:1px solid #705b7f;border-radius:6px}.lockcol span.open .lockicon{font-size:18px;display:block;line-height:1}.lockcol span.closed .lockicon{font-size:18px;display:block;line-height:1}.grid button.selected{outline:3px solid #ffe081;outline-offset:-3px}.grid button:disabled:not(.matched):not(.locked){opacity:1}.rowwrap{display:grid;grid-template-columns:minmax(0,1fr) 28px;gap:4px;align-items:center}.lockcol{display:grid;grid-template-rows:repeat(8,1fr);height:100%;align-items:center;text-align:center}.lockcol span{font-size:10px;min-height:32px;display:flex;flex-direction:column;justify-content:center;line-height:1.1}.grid button.hinted{outline:3px solid #77e8b1;outline-offset:-3px;box-shadow:0 0 12px #5cf0a4}.actions{display:flex;flex-wrap:wrap;gap:8px}.meter{height:10px;border-radius:10px;background:#54445f;overflow:hidden}.meter i{display:block;height:100%;background:#f2b95e;width:100%}label{display:inline-flex;align-items:center;gap:7px;margin:6px 0}input[type=checkbox]{width:18px;height:18px}.note{border-left:3px solid #d6aa66;padding-left:12px}.relic{font-size:clamp(21px,5.5vw,35px)}
-.dice-map{max-width:470px;gap:3px}.dice-map button{font-size:clamp(15px,4vw,29px);border-radius:5px}.dice-map button.fog{background:#14101b;border-color:#262030}.dice-map button.wall{background:#51445c;border-color:#766985}.dice-map button.floor{background:#352a43;border-color:#806995}.dice-map button.hero{background:#86612b;border-color:#ffe081}.dice-map button.completed{background:#294b40;border-color:#69ad89}.dice-map button:disabled{opacity:1}.dice-pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}.dice-pad button{font-size:22px}.rune-board{max-width:470px;gap:3px}.rune-board button{font-size:clamp(15px,4vw,28px);border-radius:5px;opacity:1}.rune-board button.rune-done{background:#295a4b;border-color:#80d6a4}.rune-board button.rune-current{background:#61477d;border:2px solid #eac36e}.rune-board button.rune-future{background:#292436;color:#796b8a}.rune-pad{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;width:100%}.rune-pad button{font-size:25px}</style></head><body><main><h1>⚔️ Dungeon Match — Mini-Game Development Lab</h1><p class="note">Isolated testing environment. Nothing here reads or changes your adventure save, score, trophies, or main combat screen. Experimental rules are not yet approved for release.</p><nav id="tabs" aria-label="Choose development test"><button data-game="memory">🃏 Memory</button><button data-game="clear">🧩 Clear Board</button><button data-game="boss">🐉 Final Boss</button><button data-game="dice">🎲 D20</button><button data-game="rune">🔮 Rune</button><button data-game="vault">🗝️ Vault</button></nav><section><h2 id="heading"></h2><p class="muted" id="description"></p><div id="controls" class="actions"></div><div id="status" class="status" role="status" aria-live="polite"></div><div id="game"></div><div id="actions" class="actions"></div></section><p class="muted">Testing only · Isolated prototype · Adventure progress is unaffected</p></main><script>
+.dice-map{max-width:470px;gap:3px}.dice-map button{font-size:clamp(15px,4vw,29px);border-radius:5px}.dice-map button.fog{background:#14101b;border-color:#262030}.dice-map button.wall{background:#51445c;border-color:#766985}.dice-map button.floor{background:#352a43;border-color:#806995}.dice-map button.hero{background:#86612b;border-color:#ffe081}.dice-map button.completed{background:#294b40;border-color:#69ad89}.dice-map button:disabled{opacity:1}.dice-pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}.dice-pad button{font-size:22px}.rune-board{max-width:470px;gap:3px}.rune-board button{font-size:clamp(15px,4vw,28px);border-radius:5px;opacity:1}.rune-board button.rune-done{background:#295a4b;border-color:#80d6a4}.rune-board button.rune-current{background:#61477d;border:2px solid #eac36e}.rune-board button.rune-future{background:#292436;color:#796b8a}.rune-pad{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;width:100%}.rune-pad button{font-size:25px}.guardian-grid{display:grid;grid-template-columns:repeat(3,64px);gap:6px}.guardian-grid button{width:64px;height:64px;font-size:29px}.guardian-grid button:disabled{opacity:1;background:#423354}</style></head><body><main><h1>⚔️ Dungeon Match — Mini-Game Development Lab</h1><p class="note">Isolated testing environment. Nothing here reads or changes your adventure save, score, trophies, or main combat screen. Experimental rules are not yet approved for release.</p><nav id="tabs" aria-label="Choose development test"><button data-game="memory">🃏 Memory</button><button data-game="clear">🧩 Clear Board</button><button data-game="boss">🐉 Final Boss</button><button data-game="dice">🎲 D20</button><button data-game="rune">🔮 Rune</button><button data-game="vault">🗝️ Vault</button></nav><section><h2 id="heading"></h2><p class="muted" id="description"></p><div id="controls" class="actions"></div><div id="status" class="status" role="status" aria-live="polite"></div><div id="game"></div><div id="actions" class="actions"></div></section><p class="muted">Testing only · Isolated prototype · Adventure progress is unaffected</p></main><script>
 'use strict';const $=id=>document.getElementById(id),symbols=['⚔️','🛡️','🏹','🪄','🔮','💎','🗝️','📜','🧪','👑','🐉','🦇','🕷️','🦉','🔥','❄️','⚡','🌊','🌿','🌙','⭐','☀️','🪙','🪓','🗡️','🏰','🧿','💀','🧙','🦄','🐺','🍄'];let game='',timeout=null,interval=null,epoch=0;function cancel(){epoch++;clearTimeout(timeout);clearInterval(interval);timeout=interval=null}function btn(label,fn,where='actions'){let b=document.createElement('button');b.textContent=label;b.onclick=fn;$(where).append(b);return b}function status(s){$('status').textContent=s}function grid(cols,tiles,click){let g=document.createElement('div');g.className='grid';g.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;tiles.forEach((t,i)=>{let b=document.createElement('button');b.type='button';b.textContent=t.text||'';b.className=t.class||'';b.disabled=!!t.disabled;b.setAttribute('aria-label',t.label||('Tile '+(i+1)));b.onclick=()=>click(i);g.append(b)});return g}function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}function shuffle(a,random=Math.random){for(let i=a.length-1;i>0;i--){let j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}function open(g){cancel();game=g;$('controls').replaceChildren();$('actions').replaceChildren();$('game').replaceChildren();document.querySelectorAll('[data-game]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.game===g?'true':'false'));({memory:memoryStart,clear:clearStart,boss:bossStart,dice:diceStart,rune:runeStart,vault:vaultStart})[g]()}document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>open(b.dataset.game));
 // Memory Match: a turn is every two revealed tiles, whether matched or not.
 let mem={};function memoryStart(){ $('heading').textContent='🃏 Hall of Hidden Relics';$('description').textContent='Optional turn limits. Every two-card selection counts as one attempt. Matching pairs stay bright before disappearing; mismatches stay bright before flipping back.';let sel=document.createElement('select');sel.id='memsize';[['4x4','Apprentice 4×4 · 8 pairs'],['5x6','Adventurer 5×6 · 15 pairs'],['8x8','Archmage 8×8 · 32 pairs']].forEach(([v,t])=>sel.add(new Option(t,v)));$('controls').append(sel);let lab=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.id='memlimit';lab.append(check,document.createTextNode(' Enable attempt limit'));$('controls').append(lab);sel.onchange=memoryNew;check.onchange=()=>{mem.limit=check.checked;memoryDraw()};btn('Restart same board',memoryReset);btn('New shuffled board',memoryNew);memoryNew()}
@@ -9,7 +9,7 @@ function memoryNew(){cancel();const [rows,cols]=$('memsize').value.split('x').ma
 // The bottom 3 rows have 8 pairs and 2 unmatched singles. Each new row reveals the
 // previous singles' counterparts, 1 complete pair and 2 new singles. Top row ends
 // with previous counterparts and 2 complete pairs. These layouts are experimental and not guaranteed winnable with adjacency and gravity.
-let clear={};function clearStart(){$('heading').textContent='🧩 Clear the Board — Row Unlock Prototype';$('description').textContent='Eight rows × six columns. Upper rows are visible but locked. Bottom three rows begin open; every six cleared tiles unlocks another row. Matching tiles disappear and all rows respond to gravity. Select two neighboring unlocked tiles to swap; unmatched swaps reverse. Identical neighboring tiles (including diagonals) can be cleared directly. Twelve experimental seeded layouts; solvability is not guaranteed.';let sel=document.createElement('select');sel.id='layout';for(let i=1;i<=12;i++)sel.add(new Option('Layout '+i,i));$('controls').append(sel);sel.onchange=clearNew;btn('Restart layout',clearNew);btn('Next layout',()=>{sel.value=String(Number(sel.value)%12+1);clearNew()});btn('↶ Undo',clearUndo);btn('💡 Hint',clearHint);clearNew()}function clearNew(){cancel();const random=rng(1009+Number($('layout').value)*7919);let rows=Array.from({length:8},()=>[]),id=0;const pair=()=>{const x=id++;return[x,x]};let singles=[];for(let j=0;j<8;j++)rows[7-Math.floor(j/3)].push(...pair()); // 8 pairs distributed in bottom three rows
+let clear={};function clearStart(){$('heading').textContent='🧩 Clear the Board — Row Unlock Prototype';$('description').textContent='Eight rows × six columns. Upper rows are visible but locked. Bottom three rows begin open; every six cleared tiles unlocks another row. Matching tiles disappear and all rows respond to gravity. Select two neighboring unlocked tiles to swap; unmatched swaps reverse. Identical neighboring tiles (including diagonals) can be cleared directly. Twelve experimental seeded layouts; solvability is not guaranteed. Optional horizontal wraparound connects the first and last columns of each row.';let wrapToggle=document.createElement('label');wrapToggle.innerHTML='<input type="checkbox" id="clear-wrap"> Connect left ↔ right edges';$('controls').append(wrapToggle);wrapToggle.querySelector('input').onchange=()=>{clear.selected=-1;clear.hint=null;clearDraw('Wraparound '+(clearWrap()?'enabled':'disabled')+'.')};let sel=document.createElement('select');sel.id='layout';for(let i=1;i<=12;i++)sel.add(new Option('Layout '+i,i));$('controls').append(sel);sel.onchange=clearNew;btn('Restart layout',clearNew);btn('Next layout',()=>{sel.value=String(Number(sel.value)%12+1);clearNew()});btn('↶ Undo',clearUndo);btn('💡 Hint',clearHint);clearNew()}function clearNew(){cancel();const random=rng(1009+Number($('layout').value)*7919);let rows=Array.from({length:8},()=>[]),id=0;const pair=()=>{const x=id++;return[x,x]};let singles=[];for(let j=0;j<8;j++)rows[7-Math.floor(j/3)].push(...pair()); // 8 pairs distributed in bottom three rows
 // Rebuild the 18 bottom cells exactly: 8 pairs plus 2 singles, shuffled across rows.
 let bottom=rows.slice(5).flat();rows[5]=[];rows[6]=[];rows[7]=[];let carry=id++;bottom.push(carry);let next=id++;bottom.push(next);shuffle(bottom,random);for(let r=5;r<=7;r++)rows[r]=bottom.splice(0,6);singles=[carry,next];for(let r=4;r>=0;r--){let arr=[...singles];if(r===0){arr.push(...pair(),...pair())}else{arr.push(...pair());singles=[id++,id++];arr.push(...singles)}rows[r]=shuffle(arr,random)}clear={rows,tiles:rows.flat(),cleared:0,selected:-1,unlocked:3,moves:0,busy:false,history:[],hint:null};clearDraw()}
 // Row locks prevent selection only. Gravity applies to all eight rows.
@@ -20,9 +20,11 @@ function clearGravity(){
   for(let r=7,k=0;r>=0;r--,k++)clear.tiles[r*6+c]=k<keep.length?keep[k]:null;
  }
 }
-// Adjacent matches include diagonals; swaps are orthogonal only.
+// Wraparound joins opposite columns in the same row; vertical edges never wrap.
+function clearWrap(){return !!($('clear-wrap')&&$('clear-wrap').checked)}
 function clearAdjacent(a,b,diagonal=true){
- const dr=Math.abs(Math.floor(a/6)-Math.floor(b/6)),dc=Math.abs(a%6-b%6);
+ const dr=Math.abs(Math.floor(a/6)-Math.floor(b/6)),raw=Math.abs(a%6-b%6);
+ const dc=clearWrap()?Math.min(raw,6-raw):raw;
  return diagonal?Math.max(dr,dc)===1:dr+dc===1;
 }
 function clearNeighbors(i){
@@ -97,7 +99,7 @@ function clearDraw(message){
 }
 function clearTap(i){
  if(clear.busy||clear.tiles[i]===null||Math.floor(i/6)<8-clear.unlocked)return;
- if(clear.selected<0){clear.selected=i;clearDraw('Select a neighboring matching tile (diagonals count), or an orthogonal neighbor to swap.');return}
+ if(clear.selected<0){clear.selected=i;clearDraw('Select a neighboring matching tile (diagonals count), or an orthogonal neighbor to swap. Opposite edges connect when enabled.');return}
  const j=clear.selected;clear.selected=-1;
  if(i===j){clearDraw();return}
  if(clear.tiles[i]===clear.tiles[j]&&clearAdjacent(i,j)){
@@ -106,7 +108,7 @@ function clearTap(i){
   return;
  }
  if(!clearAdjacent(i,j,false)){
-  clearDraw('Choose an adjacent tile above, below, left or right to swap.');return;
+  clearDraw('Choose an adjacent tile above, below, left or right to swap (including opposite edges if enabled).');return;
  }
  clear.moves++;
  [clear.tiles[i],clear.tiles[j]]=[clear.tiles[j],clear.tiles[i]];
@@ -149,15 +151,15 @@ const diceMap=[
 "#.......#",
 "#########"
 ];
-const diceEvents={'1,3':'gate','3,3':'goblin','5,1':'safe','7,5':'trap','7,7':'treasure'};
+const diceEvents={'1,3':'gate','3,3':'goblin','5,1':'safe','7,5':'trap','7,7':'treasure','1,7':'guardian'};
 let dice={};
-function diceFresh(){return {pos:[1,1],hp:12,luck:2,monsterHp:9,phase:'walk',log:'Explore the keep. Dark tiles reveal as you approach.',seen:[],done:[],checkpoint:null,rolls:0,advantage:false,critical:false}}
+function diceFresh(){return {pos:[1,1],hp:12,luck:2,monsterHp:9,phase:'walk',log:'Explore the keep. Dark tiles reveal as you approach.',seen:[],done:[],checkpoint:null,rolls:0,advantage:false,critical:false,stance:null,enemyStance:null,combatBonus:0,guardianBoard:Array(9).fill(''),guardianTurn:'player'}}
 function diceSave(){try{localStorage.setItem(diceKey,JSON.stringify(dice))}catch(e){status('Storage unavailable: this session may not persist.')}}
 function diceLoad(){try{const x=JSON.parse(localStorage.getItem(diceKey));return x&&Array.isArray(x.pos)&&Array.isArray(x.seen)&&Array.isArray(x.done)&&typeof x.hp==='number'&&typeof x.phase==='string'?x:null}catch(e){return null}}
 function diceReveal(){for(let r=Math.max(0,dice.pos[0]-1);r<=Math.min(8,dice.pos[0]+1);r++)for(let c=Math.max(0,dice.pos[1]-1);c<=Math.min(8,dice.pos[1]+1);c++){const k=r+','+c;if(!dice.seen.includes(k))dice.seen.push(k)}}
 function diceStart(){
  $('heading').textContent='🎲 Trials of the Forgotten Keep — Maze';
- $('description').textContent='Explore a 9×9 dungeon with fog of war. Roll D20 checks at doors and traps, fight a goblin, find the safe-room checkpoint, and uncover treasure. Auto-saves on this browser; main-game progress stays untouched.';
+ $('description').textContent='Explore a 9×9 dungeon with fog of war. Roll D20 checks at doors and traps, outsmart a goblin with combat stances, play a rune guardian in Tic-Tac-Toe, find the safe-room checkpoint, and uncover treasure. Auto-saves on this browser; main-game progress stays untouched.';
  dice=diceLoad()||diceFresh();diceReveal();diceSave();
  btn('New maze adventure',()=>{if(diceLoad()&&!confirm('Replace your saved maze adventure?'))return;dice=diceFresh();diceReveal();diceSave();diceDraw() },'controls');
  btn('Continue saved adventure',()=>{dice=diceLoad()||diceFresh();diceReveal();diceDraw()},'controls');
@@ -172,7 +174,7 @@ function diceMove(dr,dc){
  if(!diceMap[r]||diceMap[r][c]==='#'||!diceMap[r][c]){dice.log='A stone wall blocks your way.';diceDraw();return}
  dice.pos=[r,c];diceReveal();
  const key=dice.pos.join(','),ev=diceEvents[key];
- if(ev&&!dice.done.includes(key)){dice.phase=ev==='safe'?'walk':ev;dice.log=ev==='gate'?'A sealed gate bars your way. Choose how to open it.':ev==='goblin'?'A goblin leaps from the shadows!':ev==='safe'?'You found the safe room. Checkpoint saved and 3 HP restored.':ev==='trap'?'An ancient trap blocks the corridor!': 'A glittering vault awaits!';if(ev==='safe'){dice.done.push(key);dice.hp=Math.min(12,dice.hp+3);dice.checkpoint={pos:dieCopy(dice.pos),hp:dice.hp,luck:dice.luck,monsterHp:dice.monsterHp,done:dieCopy(dice.done),seen:dieCopy(dice.seen),rolls:dice.rolls,phase:'walk',advantage:false,critical:false};}}
+ if(ev&&!dice.done.includes(key)){dice.phase=ev==='safe'?'walk':ev==='goblin'?'stance':ev;dice.log=ev==='gate'?'A sealed gate bars your way. Choose how to open it.':ev==='goblin'?'A goblin leaps from the shadows!':ev==='safe'?'You found the safe room. Checkpoint saved and 3 HP restored.':ev==='trap'?'An ancient trap blocks the corridor!':ev==='guardian'?'A rune guardian challenges you to a three-in-a-row duel!':'A glittering vault awaits!';if(ev==='safe'){dice.done.push(key);dice.hp=Math.min(12,dice.hp+3);dice.checkpoint={pos:dieCopy(dice.pos),hp:dice.hp,luck:dice.luck,monsterHp:dice.monsterHp,done:dieCopy(dice.done),seen:dieCopy(dice.seen),rolls:dice.rolls,phase:'walk',advantage:false,critical:false,stance:null,enemyStance:null,combatBonus:0,guardianBoard:Array(9).fill(''),guardianTurn:'player'};}}
  else dice.log='You explore the stone corridors.';
  diceSave();diceDraw()
 }
@@ -188,29 +190,64 @@ function diceAction(kind){
  if(dice.phase==='gate'){const ok=diceCheck(kind,kind==='Strength'?3:2,kind==='Strength'?15:12);diceResolve(ok,2)}
  else if(dice.phase==='trap'){const ok=diceCheck(kind,kind==='Dexterity'?2:1,kind==='Dexterity'?14:12);diceResolve(ok,3)}
  else if(dice.phase==='goblin'&&kind==='attack'){
-  const n=diceRoll();dice.critical=n===20;dice.log='Attack d20 '+n+' +3 = '+(n+3)+' vs defense 12. ';
-  if(n===20||n+3>=12){dice.phase='damage';dice.log+=dice.critical?'Critical! Roll two damage dice.':'Hit! Roll for damage.'}
-  else{dice.log+='Miss. ';diceCounter()}
+  const n=diceRoll(),bonus=3+(dice.combatBonus||0);dice.combatBonus=0;dice.critical=n===20;dice.log='Attack d20 '+n+' +'+bonus+' = '+(n+bonus)+' vs defense 12. ';
+  if(n===20||n+bonus>=12){dice.phase='damage';dice.log+=dice.critical?'Critical! Roll two damage dice.':'Hit! Roll for damage.'}
+  else{dice.log+='Miss. ';diceCounter();if(dice.phase!=='defeat')dice.phase='stance'}
   diceSave();diceDraw()
  }else if(dice.phase==='damage'){
   const amount=diceRoll(6)+(dice.critical?diceRoll(6):0);dice.critical=false;dice.monsterHp=Math.max(0,dice.monsterHp-amount);
   dice.log='You deal '+amount+' damage. Goblin HP: '+dice.monsterHp+'/9.';
   if(dice.monsterHp===0){dice.done.push(dice.pos.join(','));dice.phase='walk';dice.log+=' The goblin is defeated!'}
-  else{dice.phase='goblin';diceCounter()}
+  else{dice.phase='stance';diceCounter()}
   diceSave();diceDraw()
  }
+}
+const diceStances=['Attack','Defend','Magic'];
+function diceStance(choice){
+ if(dice.phase!=='stance')return;
+ // Goblins favor Attack; this is shown to the player as a tactical clue.
+ const enemy=['Attack','Attack','Defend','Magic'][Math.floor(Math.random()*4)];
+ const beats={Attack:'Magic',Magic:'Defend',Defend:'Attack'};
+ dice.stance=choice;dice.enemyStance=enemy;
+ if(choice===enemy){dice.combatBonus=0;dice.log='Both chose '+choice+'. Standoff: no bonus.'}
+ else if(beats[choice]===enemy){dice.combatBonus=3;dice.log=choice+' counters '+enemy+'! Gain +3 on your next D20 attack.'}
+ else{dice.combatBonus=-2;dice.log='Goblin '+enemy+' counters your '+choice+'. Your next D20 attack takes −2.'}
+ dice.phase='goblin';diceSave();diceDraw()
+}
+function diceGuardianWin(board,mark){
+ const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+ return lines.some(line=>line.every(i=>board[i]===mark))
+}
+function diceGuardianMove(i){
+ if(dice.phase!=='guardian')return;
+ const b=dice.guardianBoard||Array(9).fill('');
+ if(b[i])return;
+ b[i]='✦';
+ if(diceGuardianWin(b,'✦')){dice.done.push(dice.pos.join(','));dice.phase='walk';dice.log='You outmaneuvered the rune guardian! The passage is open.'}
+ else if(b.every(Boolean)){dice.guardianBoard=Array(9).fill('');dice.log='A draw! The guardian resets the board for another duel.'}
+ else{
+  // Guardian blocks immediate wins and takes its own wins; otherwise prefers center/corners.
+  const options=b.map((v,j)=>v?-1:j).filter(j=>j>=0);
+  const winning=(mark)=>options.find(j=>{const trial=b.slice();trial[j]=mark;return diceGuardianWin(trial,mark)});
+  const pick=winning('◈')??winning('✦')??([4,0,2,6,8,1,3,5,7].find(j=>!b[j]));
+  b[pick]='◈';
+  if(diceGuardianWin(b,'◈')){dice.hp=Math.max(0,dice.hp-2);dice.guardianBoard=Array(9).fill('');dice.log='The guardian wins! Lose 2 HP and try again.';if(!dice.hp)dice.phase='defeat'}
+  else if(b.every(Boolean)){dice.guardianBoard=Array(9).fill('');dice.log='Draw! Try another arrangement.'}
+  else dice.log='The guardian placed ◈. Your turn: place ✦ to make three in a row.'
+ }
+ diceSave();diceDraw()
 }
 function diceCounter(){const n=diceRoll();if(n+2>=12){const dmg=diceRoll(4);dice.log+=' Goblin hits for '+dmg+' damage.';diceHurt(dmg)}else dice.log+=' Goblin misses.'}
 function diceLuck(){if(dice.luck<1||dice.advantage)return;dice.luck--;dice.advantage=true;dice.log='🍀 Advantage ready: next D20 rolls twice, keeping the higher result.';diceSave();diceDraw()}
 function diceRestore(){if(!dice.checkpoint)return;const cp=dieCopy(dice.checkpoint);dice={...dice,...cp,checkpoint:cp,log:'Returned to the safe room checkpoint.'};diceReveal();diceSave();diceDraw()}
 function diceDraw(){
- status('❤️ '+dice.hp+'/12 · 🍀 '+dice.luck+' Luck · 🎲 '+dice.rolls+' rolls · '+dice.done.length+'/5 discoveries');
+ status('❤️ '+dice.hp+'/12 · 🍀 '+dice.luck+' Luck · 🎲 '+dice.rolls+' rolls · '+dice.done.length+'/6 discoveries');
  $('game').replaceChildren();$('actions').replaceChildren();
  const board=document.createElement('div');board.className='grid dice-map';board.style.gridTemplateColumns='repeat(9,minmax(0,1fr))';
  for(let r=0;r<9;r++)for(let c=0;c<9;c++){
   const key=r+','+c,known=dice.seen.includes(key),here=dice.pos[0]===r&&dice.pos[1]===c,wall=diceMap[r][c]==='#',ev=diceEvents[key],done=dice.done.includes(key);
   const b=document.createElement('button');b.type='button';b.className=!known?'fog':wall?'wall':here?'hero':done?'completed':'floor';
-  b.textContent=!known?'':here?'🧙':wall?'':ev?(done?'✓':({gate:'🚪',goblin:'👹',safe:'🛏️',trap:'⚠️',treasure:'💎'}[ev])):'';
+  b.textContent=!known?'':here?'🧙':wall?'':ev?(done?'✓':({gate:'🚪',goblin:'👹',safe:'🛏️',trap:'⚠️',treasure:'💎',guardian:'🔮'}[ev])):'';
   b.disabled=!known||wall||dice.phase!=='walk'||Math.abs(dice.pos[0]-r)+Math.abs(dice.pos[1]-c)!==1;
   b.setAttribute('aria-label',!known?'Unexplored':wall?'Wall':here?'Your position':ev||'Passage');
   if(!b.disabled)b.onclick=()=>diceMove(r-dice.pos[0],c-dice.pos[1]);
@@ -224,10 +261,18 @@ function diceDraw(){
   const help=document.createElement('p');help.className='muted';help.textContent='Move using arrows or tap an adjacent floor tile. Explored areas remain visible. Every move is saved.';$('game').append(help)
  }else if(dice.phase==='gate'){
   btn('💪 Strength +3 vs 15',()=>diceAction('Strength'));btn('🏹 Dexterity +2 vs 12',()=>diceAction('Dexterity'))
+ }else if(dice.phase==='stance'){
+  const t=document.createElement('p');t.className='muted';t.textContent='Choose your stance. Attack beats Magic · Magic beats Defend · Defend beats Attack. Goblins favor Attack (50%). Winning grants +3 to your attack; losing gives −2.';$('game').append(t);
+  diceStances.forEach(x=>btn(({Attack:'⚔️ ',Defend:'🛡️ ',Magic:'✨ '})[x]+x,()=>diceStance(x)));
  }else if(dice.phase==='goblin'){
-  btn('⚔️ Roll D20 attack (+3)',()=>diceAction('attack'));const t=document.createElement('p');t.className='muted';t.textContent='Goblin HP '+dice.monsterHp+'/9 · Defense 12';$('game').append(t)
+  btn('🎲 Roll D20 attack ('+(3+(dice.combatBonus||0)>=0?'+':'')+(3+(dice.combatBonus||0))+')',()=>diceAction('attack'));const t=document.createElement('p');t.className='muted';t.textContent='Goblin HP '+dice.monsterHp+'/9 · Defense 12';$('game').append(t)
  }else if(dice.phase==='damage')btn('🎲 Roll damage '+(dice.critical?'(2d6 critical)':'(d6)'),()=>diceAction('damage'));
  else if(dice.phase==='trap'){btn('🏹 Dexterity +2 vs 14',()=>diceAction('Dexterity'));btn('👁️ Wisdom +1 vs 12',()=>diceAction('Wisdom'))}
+ else if(dice.phase==='guardian'){
+  const text=document.createElement('p');text.className='muted';text.textContent='You are ✦, the guardian is ◈. Make three in a row. A loss costs 2 HP; a draw restarts the duel.';$('game').append(text);
+  const gb=document.createElement('div');gb.className='guardian-grid';$('actions').append(gb);
+  (dice.guardianBoard||Array(9).fill('')).forEach((v,i)=>{const b=document.createElement('button');b.textContent=v||'·';b.disabled=!!v;b.onclick=()=>diceGuardianMove(i);gb.append(b)})
+ }
  else if(dice.phase==='treasure'){btn('💎 Open treasure vault',()=>diceResolve(true,0))}
  else if(dice.phase==='defeat'){if(dice.checkpoint)btn('↶ Return to checkpoint',diceRestore);btn('Restart maze',()=>{dice=diceFresh();diceReveal();diceSave();diceDraw()})}
  else if(dice.phase==='victory')btn('🏆 Explore again',()=>{dice=diceFresh();diceReveal();diceSave();diceDraw()});
