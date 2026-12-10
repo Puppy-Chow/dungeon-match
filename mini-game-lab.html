@@ -74,11 +74,12 @@ function clearTap(i){
   clearDraw('Choose an adjacent tile above, below, left or right to swap.');return;
  }
  clear.moves++;
- const before=clearMatchesAt([i,j]);
  [clear.tiles[i],clear.tiles[j]]=[clear.tiles[j],clear.tiles[i]];
+ // A valid swap must create a matching neighbor for one of the moved tiles.
+ // Compare the moved tile's new value with all eight neighbors, including
+ // tiles the player did not select. Do not compare position sets before/after.
  const after=clearMatchesAt([i,j]);
- // Only a newly created pair counts; pre-existing pairs cannot validate a swap.
- const newMatch=[...after].some(k=>!before.has(k));
+ const newMatch=after.size>0;
  if(newMatch){
   clearRemove(after);
   clearDraw(clear.cleared===48?'🏆 Board cleared in '+clear.moves+' moves!':'✨ Swap made a neighboring match! Gravity applied.');
