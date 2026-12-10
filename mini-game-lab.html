@@ -9,9 +9,9 @@ function memoryNew(){cancel();const [rows,cols]=$('memsize').value.split('x').ma
 // The bottom 3 rows have 8 pairs and 2 unmatched singles. Each new row reveals the
 // previous singles' counterparts, 1 complete pair and 2 new singles. Top row ends
 // with previous counterparts and 2 complete pairs. Thus every unlock can be reached.
-let clear={};function clearStart(){$('heading').textContent='🧩 Clear the Board — Row Unlock Prototype';$('description').textContent='Eight rows × six columns. Upper rows are visible but locked. Bottom three rows begin open; every six cleared tiles unlocks another row. Matching tiles disappear and all rows respond to gravity. Select two different unlocked tiles to swap; adjacent matches then disappear. Twelve seeded layouts.';let sel=document.createElement('select');sel.id='layout';for(let i=1;i<=12;i++)sel.add(new Option('Layout '+i,i));$('controls').append(sel);sel.onchange=clearNew;btn('Restart layout',clearNew);btn('Next layout',()=>{sel.value=String(Number(sel.value)%12+1);clearNew()});clearNew()}function clearNew(){cancel();const random=rng(1009+Number($('layout').value)*7919);let rows=Array.from({length:8},()=>[]),id=0;const pair=()=>{const x=id++;return[x,x]};let singles=[];for(let j=0;j<8;j++)rows[7-Math.floor(j/3)].push(...pair()); // 8 pairs distributed in bottom three rows
+let clear={};function clearStart(){$('heading').textContent='🧩 Clear the Board — Row Unlock Prototype';$('description').textContent='Eight rows × six columns. Upper rows are visible but locked. Bottom three rows begin open; every six cleared tiles unlocks another row. Matching tiles disappear and all rows respond to gravity. Select two neighboring unlocked tiles to swap; unmatched swaps reverse. Identical neighboring tiles (including diagonals) can be cleared directly. Twelve seeded layouts.';let sel=document.createElement('select');sel.id='layout';for(let i=1;i<=12;i++)sel.add(new Option('Layout '+i,i));$('controls').append(sel);sel.onchange=clearNew;btn('Restart layout',clearNew);btn('Next layout',()=>{sel.value=String(Number(sel.value)%12+1);clearNew()});clearNew()}function clearNew(){cancel();const random=rng(1009+Number($('layout').value)*7919);let rows=Array.from({length:8},()=>[]),id=0;const pair=()=>{const x=id++;return[x,x]};let singles=[];for(let j=0;j<8;j++)rows[7-Math.floor(j/3)].push(...pair()); // 8 pairs distributed in bottom three rows
 // Rebuild the 18 bottom cells exactly: 8 pairs plus 2 singles, shuffled across rows.
-let bottom=rows.slice(5).flat();rows[5]=[];rows[6]=[];rows[7]=[];let carry=id++;bottom.push(carry);let next=id++;bottom.push(next);shuffle(bottom,random);for(let r=5;r<=7;r++)rows[r]=bottom.splice(0,6);singles=[carry,next];for(let r=4;r>=0;r--){let arr=[...singles];if(r===0){arr.push(...pair(),...pair())}else{arr.push(...pair());singles=[id++,id++];arr.push(...singles)}rows[r]=shuffle(arr,random)}clear={rows,tiles:rows.flat(),cleared:0,selected:-1,unlocked:3,moves:0};clearDraw()}
+let bottom=rows.slice(5).flat();rows[5]=[];rows[6]=[];rows[7]=[];let carry=id++;bottom.push(carry);let next=id++;bottom.push(next);shuffle(bottom,random);for(let r=5;r<=7;r++)rows[r]=bottom.splice(0,6);singles=[carry,next];for(let r=4;r>=0;r--){let arr=[...singles];if(r===0){arr.push(...pair(),...pair())}else{arr.push(...pair());singles=[id++,id++];arr.push(...singles)}rows[r]=shuffle(arr,random)}clear={rows,tiles:rows.flat(),cleared:0,selected:-1,unlocked:3,moves:0,busy:false};clearDraw()}
 // Row locks prevent selection only. Gravity applies to all eight rows.
 function clearGravity(){
  for(let c=0;c<6;c++){
@@ -20,22 +20,26 @@ function clearGravity(){
   for(let r=7,k=0;r>=0;r--,k++)clear.tiles[r*6+c]=k<keep.length?keep[k]:null;
  }
 }
-// A swap can create a horizontal or vertical match beside either moved tile.
-function clearSwapMatches(positions){
- const remove=new Set();
+// Adjacent matches include diagonals; swaps are orthogonal only.
+function clearAdjacent(a,b,diagonal=true){
+ const dr=Math.abs(Math.floor(a/6)-Math.floor(b/6)),dc=Math.abs(a%6-b%6);
+ return diagonal?Math.max(dr,dc)===1:dr+dc===1;
+}
+function clearNeighbors(i){
+ const out=[];for(let j=0;j<48;j++)if(clearAdjacent(i,j))out.push(j);return out;
+}
+function clearMatchesAt(positions){
+ const matched=new Set();
  for(const i of positions){
   const v=clear.tiles[i];if(v===null)continue;
-  const row=Math.floor(i/6),col=i%6,neighbors=[];
-  if(row>0)neighbors.push(i-6);
-  if(row<7)neighbors.push(i+6);
-  if(col>0)neighbors.push(i-1);
-  if(col<5)neighbors.push(i+1);
-  for(const j of neighbors)if(clear.tiles[j]===v){remove.add(i);remove.add(j)}
+  for(const j of clearNeighbors(i))if(clear.tiles[j]===v){matched.add(i);matched.add(j)}
  }
- for(const i of remove)clear.tiles[i]=null;
- clear.cleared+=remove.size;
- if(remove.size)clearGravity();
- return remove.size;
+ return matched;
+}
+function clearRemove(matches){
+ for(const i of matches)clear.tiles[i]=null;
+ clear.cleared+=matches.size;
+ if(matches.size)clearGravity();
 }
 function clearDraw(message){
  const n=clear.cleared;
@@ -57,19 +61,33 @@ function clearDraw(message){
  wrap.append(locks);$('game').replaceChildren(wrap)
 }
 function clearTap(i){
- if(clear.tiles[i]===null||Math.floor(i/6)<8-clear.unlocked)return;
- if(clear.selected<0){clear.selected=i;clearDraw('Select a matching tile to clear both, or a different tile to swap.');return}
+ if(clear.busy||clear.tiles[i]===null||Math.floor(i/6)<8-clear.unlocked)return;
+ if(clear.selected<0){clear.selected=i;clearDraw('Select a neighboring matching tile (diagonals count), or an orthogonal neighbor to swap.');return}
  const j=clear.selected;clear.selected=-1;
  if(i===j){clearDraw();return}
+ if(clear.tiles[i]===clear.tiles[j]&&clearAdjacent(i,j)){
+  clear.moves++;clearRemove(new Set([i,j]));
+  clearDraw(clear.cleared===48?'🏆 All tiles cleared in '+clear.moves+' moves!':'✨ Neighboring pair cleared. Gravity affects every row.');
+  return;
+ }
+ if(!clearAdjacent(i,j,false)){
+  clearDraw('Choose an adjacent tile above, below, left or right to swap.');return;
+ }
  clear.moves++;
- if(clear.tiles[j]!==null&&clear.tiles[i]===clear.tiles[j]){
-  clear.tiles[i]=null;clear.tiles[j]=null;clear.cleared+=2;
-  clearGravity();
-  clearDraw(clear.cleared===48?'🏆 All 48 tiles cleared in '+clear.moves+' moves!':'✨ Pair cleared. Tiles fell from all rows.')
+ const before=clearMatchesAt([i,j]);
+ [clear.tiles[i],clear.tiles[j]]=[clear.tiles[j],clear.tiles[i]];
+ const after=clearMatchesAt([i,j]);
+ // Only a newly created pair counts; pre-existing pairs cannot validate a swap.
+ const newMatch=[...after].some(k=>!before.has(k));
+ if(newMatch){
+  clearRemove(after);
+  clearDraw(clear.cleared===48?'🏆 Board cleared in '+clear.moves+' moves!':'✨ Swap made a neighboring match! Gravity applied.');
  }else{
-  [clear.tiles[i],clear.tiles[j]]=[clear.tiles[j],clear.tiles[i]];
-  const removed=clearSwapMatches([i,j]);
-  clearDraw(clear.cleared===48?'🏆 Board cleared in '+clear.moves+' moves!':removed?'✨ Swapped! '+removed+' adjacent tiles cleared.':'↔️ Tiles swapped. Keep planning!')
+  clear.busy=true;clearDraw('↔️ No new match — swapping back…');
+  setTimeout(()=>{
+   [clear.tiles[i],clear.tiles[j]]=[clear.tiles[j],clear.tiles[i]];
+   clear.busy=false;clearDraw('No match. Tiles returned to their original positions.');
+  },400);
  }
 }
 // Final boss sandbox: no changes to actual campaign or combat.
