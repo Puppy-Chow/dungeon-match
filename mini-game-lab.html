@@ -137,7 +137,7 @@ let boss={};function bossStart(){$('heading').textContent='🐉 Dungeon 30 — T
 // Standalone dice adventure: local browser save, independent of campaign.
 const diceKey='dungeon-match-lab-dice-adventure-v1';
 let dice={};
-function diceFresh(){return {stage:0,hp:12,luck:2,monsterHp:9,phase:'choose',log:'The gates of the Forgotten Keep await.',checkpoint:null,rolls:0,finished:false}}
+function diceFresh(){return {stage:0,hp:12,luck:2,monsterHp:9,phase:'choose',log:'The gates of the Forgotten Keep await.',checkpoint:null,rolls:0,finished:false,advantage:false}}
 function diceStore(){try{localStorage.setItem(diceKey,JSON.stringify(dice))}catch(e){status('Browser storage unavailable; progress lasts until this page closes.')}}
 function diceRead(){try{const x=JSON.parse(localStorage.getItem(diceKey));return x&&Number.isInteger(x.stage)&&x.stage>=0&&x.stage<=3&&typeof x.hp==='number'&&typeof x.phase==='string'?x:null}catch(e){return null}}
 function diceStart(){
@@ -149,7 +149,7 @@ function diceStart(){
  btn('Continue saved adventure',()=>{dice=diceRead()||diceFresh();diceDraw()});
  diceDraw(saved?'Saved adventure restored.':'Begin your adventure!');
 }
-function diceRoll(sides=20){dice.rolls++;return 1+Math.floor(Math.random()*sides)}
+function diceRoll(sides=20){dice.rolls++;const first=1+Math.floor(Math.random()*sides);if(sides===20&&dice.advantage){dice.advantage=false;const second=1+Math.floor(Math.random()*sides);return Math.max(first,second)}return first}
 function diceCheck(ability,bonus,target){
  const n=diceRoll(),total=n+bonus,ok=total>=target;
  dice.log=ability+': d20 '+n+' + '+bonus+' = '+total+' vs '+target+(ok?' — success!':' — failed.');
@@ -196,7 +196,7 @@ function diceTrap(kind){
 }
 function diceLuck(){
  if(dice.luck<1||dice.phase!=='choose'||dice.stage===3)return;
- dice.luck--;dice.log='🍀 Luck token spent. Choose an action to roll again.';diceStore();diceDraw()
+ dice.luck--;dice.advantage=true;dice.log='🍀 Luck spent: your next d20 check rolls twice and keeps the higher result.';diceStore();diceDraw()
 }
 function diceRestore(){
  if(!dice.checkpoint)return;
@@ -227,9 +227,9 @@ function diceDraw(message){
   btn('🏹 Dodge trap — DEX +2 vs 14',()=>diceTrap('Dexterity'));
   btn('👁️ Spot safe path — WIS +1 vs 12',()=>diceTrap('Wisdom'));
  }
- if(dice.phase==='choose'&&dice.luck>0)btn('🍀 Spend Luck token (retry)',diceLuck);
+ if(dice.phase==='choose'&&dice.luck>0&&!dice.advantage)btn('🍀 Use Luck: advantage on next d20',diceLuck);
  if(dice.checkpoint&&dice.stage>=2)btn('↶ Restore checkpoint',diceRestore);
- const note=document.createElement('p');note.className='muted';note.textContent='Progress auto-saves on this device. Luck tokens are an experimental resource; they do not modify dice probabilities.';card.append(note);
+ const note=document.createElement('p');note.className='muted';note.textContent='Progress auto-saves on this device. Luck grants advantage on your next d20: roll twice and keep the higher result.';card.append(note);
 }
 let rune={};function runeStart(){$('heading').textContent='🔮 Rune Sequence — Prototype';$('description').textContent='Repeat an increasingly long sequence of four runes. Sequence is displayed briefly, then hidden. No campaign rewards.';rune={sequence:[],input:0,showing:false};btn('Start / Next round',runeNext);status('Start a round to test.')}function runeNext(){cancel();rune.sequence.push(Math.floor(Math.random()*4));rune.input=0;rune.showing=true;runeDraw('Memorize: '+rune.sequence.map(x=>['🔥','❄️','⚡','🌿'][x]).join(' '));const token=epoch;timeout=setTimeout(()=>{if(token!==epoch)return;rune.showing=false;runeDraw('Repeat the sequence.')},1000+650*rune.sequence.length)}function runeDraw(message){status(message);$('game').replaceChildren();['🔥','❄️','⚡','🌿'].forEach((x,i)=>{let b=btn(x,()=>{if(rune.showing)return;if(i!==rune.sequence[rune.input]){rune.sequence=[];runeDraw('Incorrect! Start a new round.');return}rune.input++;if(rune.input===rune.sequence.length){rune.showing=true;runeDraw('✨ Correct sequence! Choose Next round.')}else runeDraw(`Correct ${rune.input}/${rune.sequence.length}.`)},'game');b.disabled=rune.showing})}
 function vaultStart(){$('heading').textContent='🗝️ Treasure Vault — Prototype';$('description').textContent='Choose among three chests. One contains treasure, one a trap, and one a key. Unfinished free-play sketch; no campaign rewards.';let tries=0;const play=()=>{const outcomes=shuffle(['💎 Treasure','🕷️ Trap','🗝️ Key']);$('game').replaceChildren();outcomes.forEach((o,i)=>btn('📦 Chest '+(i+1),()=>{tries++;status(`Choice ${tries}: ${o}. Open another set!`);[...$('game').querySelectorAll('button')].forEach(b=>b.disabled=true)},'game'))};btn('New chests',play);status('Pick a chest.');play()}
