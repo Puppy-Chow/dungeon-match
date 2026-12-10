@@ -119,6 +119,7 @@ function clearTap(i){
   // Store the board as it existed before the swap for Undo.
   [clear.tiles[i],clear.tiles[j]]=[clear.tiles[j],clear.tiles[i]];
   clearSave();
+  clear.history[clear.history.length-1].moves--;
   [clear.tiles[i],clear.tiles[j]]=[clear.tiles[j],clear.tiles[i]];
   clearRemove(after);
   clearDraw(clear.cleared===48?'🏆 Board cleared in '+clear.moves+' moves!':'✨ Swap made a neighboring match! Gravity applied.');
