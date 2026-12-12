@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dungeon Match — Development Lab</title><style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#16101f;color:#f7ebdb;font:15px system-ui;padding:12px}main{max-width:680px;margin:auto}h1{font-size:22px}h2{color:#ffe0a0;font-size:20px}p{line-height:1.5}button,select{font:inherit;background:#483458;color:white;border:1px solid #9375aa;border-radius:8px;padding:10px;cursor:pointer}button:disabled{cursor:default}button:focus-visible{outline:3px solid #ffe081}button.gold{background:#936422}section{background:#2a2036;border:1px solid #6d547e;border-radius:12px;padding:15px;margin:12px 0}nav{display:flex;flex-wrap:wrap;gap:6px}nav button{flex:1 1 120px}nav button[aria-pressed=true]{background:#936422;border-color:#ffe081}.muted{color:#c6b5ce;font-size:13px}.status{background:#1b1524;border-radius:8px;padding:10px;margin:12px 0;min-height:38px}.grid{display:grid;gap:4px;margin:12px auto;max-width:520px}.grid button{min-width:0;aspect-ratio:1;padding:0;display:grid;place-items:center;font-size:clamp(22px,6vw,38px);line-height:1;background:#49375d;touch-action:manipulation}.grid button.revealed{background:#33253f;border:3px solid #e7bd6a}.grid button.hidden{background:linear-gradient(130deg,#624479,#30203e)}.grid button.matched{visibility:hidden}.grid button.locked{opacity:.78;filter:saturate(.85);border-color:#725e87;pointer-events:none}.grid button.locked:disabled{opacity:.78}.lockcol span{display:grid;place-items:center;min-height:0}.lockcol span.open{color:#8af0ad;background:#173c31;border:1px solid #62c995;border-radius:6px;font-weight:800}.lockcol span.closed{color:#d5c5e0;background:#403049;border:1px solid #705b7f;border-radius:6px}.lockcol span.open .lockicon{font-size:18px;display:block;line-height:1}.lockcol span.closed .lockicon{font-size:18px;display:block;line-height:1}.grid button.selected{outline:3px solid #ffe081;outline-offset:-3px}.grid button:disabled:not(.matched):not(.locked){opacity:1}.rowwrap{display:grid;grid-template-columns:minmax(0,1fr) 28px;gap:4px;align-items:center}.lockcol{display:grid;grid-template-rows:repeat(8,1fr);height:100%;align-items:center;text-align:center}.lockcol span{font-size:10px;min-height:32px;display:flex;flex-direction:column;justify-content:center;line-height:1.1}.grid button.hinted{outline:3px solid #77e8b1;outline-offset:-3px;box-shadow:0 0 12px #5cf0a4}.actions{display:flex;flex-wrap:wrap;gap:8px}.meter{height:10px;border-radius:10px;background:#54445f;overflow:hidden}.meter i{display:block;height:100%;background:#f2b95e;width:100%}label{display:inline-flex;align-items:center;gap:7px;margin:6px 0}input[type=checkbox]{width:18px;height:18px}.note{border-left:3px solid #d6aa66;padding-left:12px}.relic{font-size:clamp(21px,5.5vw,35px)}
-.dice-map{max-width:470px;gap:3px}.dice-map button{font-size:clamp(15px,4vw,29px);border-radius:5px}.dice-map button.fog{background:#14101b;border-color:#262030}.dice-map button.wall{background:#51445c;border-color:#766985}.dice-map button.floor{background:#352a43;border-color:#806995}.dice-map button.hero{background:#86612b;border-color:#ffe081}.dice-map button.completed{background:#294b40;border-color:#69ad89}.dice-map button:disabled{opacity:1}.dice-pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}.dice-pad button{font-size:22px}.rune-board{max-width:470px;gap:3px}.rune-board button{font-size:clamp(15px,4vw,28px);border-radius:5px;opacity:1}.rune-board button.rune-done{background:#295a4b;border-color:#80d6a4}.rune-board button.rune-current{background:#61477d;border:2px solid #eac36e}.rune-board button.rune-future{background:#292436;color:#796b8a}.rune-pad{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;width:100%}.rune-pad button{font-size:25px}.guardian-grid{display:grid;grid-template-columns:repeat(3,64px);gap:6px}.guardian-grid button{width:64px;height:64px;font-size:29px}.guardian-grid button:disabled{opacity:1;background:#423354}.dice-stage{position:relative;isolation:isolate}.dice-stage .dice-map{margin:10px auto}.dice-fight{position:absolute;z-index:2;left:4%;right:4%;top:12%;min-height:60%;padding:12px;border:2px solid #d6aa66;border-radius:14px;background:rgba(29,20,43,.96);box-shadow:0 8px 30px #000a;display:flex;flex-direction:column;justify-content:center;gap:10px;text-align:center;pointer-events:none}.dice-fight-title{font-size:18px;color:#ffe0a0;font-weight:800;letter-spacing:.04em}.dice-duel{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:9px}.dice-duel>span{color:#ffce7a;font-weight:900}.dice-combatant{min-width:0;font-size:13px}.dice-combatant strong{display:block;margin-bottom:7px}.dice-combatant small{font-size:11px;color:#e7d8e8}.dice-health{height:12px;background:#493b54;border-radius:9px;overflow:hidden;margin-bottom:4px}.dice-health i{display:block;height:100%;background:#65d09b;transition:width .35s}.dice-health.enemy i{background:#e37d78}.dice-reveal{font-size:16px;color:#ffe4a1;font-weight:700}.dice-callout{padding:8px;background:#493253;border-radius:8px;font-size:13px;line-height:1.4}.dice-animate{animation:battleAppear .3s ease-out}.dice-animate .dice-reveal{animation:battleFlash .65s ease-out}@keyframes battleAppear{from{opacity:.25;transform:scale(.95)}to{opacity:1;transform:scale(1)}}@keyframes battleFlash{0%{filter:brightness(2.2)}100%{filter:brightness(1)}}@media(prefers-reduced-motion:reduce){.dice-animate,.dice-animate .dice-reveal{animation:none}.dice-health i{transition:none}}.clear-grid{border:2px solid #9b79ac;border-radius:10px;padding:4px;background:#221a2e}.clear-grid button.matched{visibility:visible;background:#241c30;border:1px solid #493953;pointer-events:none}.clear-feedback{height:54px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;color:#e5cda2;overflow:hidden;padding:4px 8px}.memory-summary{margin:12px 0;padding:12px;background:#213c33;border:1px solid #78caa0;border-radius:10px}.memory-summary p{margin:6px 0}.dice-result-splash{font-size:clamp(17px,4vw,27px);font-weight:900;color:#ffe19c;text-shadow:0 2px 8px #000}.dice-animate .dice-result-splash{animation:battleAppear .35s ease-out}.vault-board{background:#21192d;border:2px solid #78598b;border-radius:12px;padding:12px;min-height:300px;display:flex;flex-direction:column;justify-content:center;gap:20px}.vault-header{text-align:center;color:#f0cf8a;letter-spacing:.07em;font-weight:800}.vault-chests{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.vault-chest{padding:8px 3px;min-height:135px;display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;border:2px solid #d8a65b;border-radius:14px;box-shadow:inset 0 -16px 25px #0004}.vault-chest.chest-red{background:linear-gradient(#b84952,#45243f)}.vault-chest.chest-blue{background:linear-gradient(#4078bb,#25264c)}.vault-chest.chest-green{background:linear-gradient(#458767,#203e36)}.vault-lid{font-size:23px;color:#f2c973}.vault-emoji{font-size:clamp(28px,8vw,58px)}.vault-color{font-weight:800;color:#ffe9bb}.vault-clue{font-size:12px;color:#fff4db;min-height:24px}.vault-dim{filter:grayscale(.65);opacity:.7}.vault-result{height:60px;text-align:center;display:grid;place-items:center;background:#33263f;border-radius:8px;padding:5px;font-size:14px}.vault-peek-choices{display:flex;gap:6px;flex-wrap:wrap}@media(prefers-reduced-motion:reduce){.dice-animate .dice-result-splash{animation:none}}</style></head><body><main><h1>⚔️ Dungeon Match — Mini-Game Development Lab</h1><p class="note">Isolated testing environment. Nothing here reads or changes your adventure save, score, trophies, or main combat screen. Experimental rules are not yet approved for release.</p><nav id="tabs" aria-label="Choose development test"><button data-game="memory">🃏 Memory</button><button data-game="clear">🧩 Clear Board</button><button data-game="boss">🐉 Final Boss</button><button data-game="dice">🎲 D20</button><button data-game="rune">🔮 Rune</button><button data-game="vault">🗝️ Vault</button></nav><section><h2 id="heading"></h2><p class="muted" id="description"></p><div id="controls" class="actions"></div><div id="status" class="status" role="status" aria-live="polite"></div><div id="game"></div><div id="actions" class="actions"></div></section><p class="muted">Testing only · Isolated prototype · Adventure progress is unaffected</p></main><script>
+.dice-map{max-width:470px;gap:3px}.dice-map button{font-size:clamp(15px,4vw,29px);border-radius:5px}.dice-map button.fog{background:#14101b;border-color:#262030}.dice-map button.wall{background:#51445c;border-color:#766985}.dice-map button.floor{background:#352a43;border-color:#806995}.dice-map button.hero{background:#86612b;border-color:#ffe081}.dice-map button.completed{background:#294b40;border-color:#69ad89}.dice-map button:disabled{opacity:1}.dice-pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}.dice-pad button{font-size:22px}.rune-board{max-width:470px;gap:3px}.rune-board button{font-size:clamp(15px,4vw,28px);border-radius:5px;opacity:1}.rune-board button.rune-done{background:#295a4b;border-color:#80d6a4}.rune-board button.rune-current{background:#61477d;border:2px solid #eac36e}.rune-board button.rune-future{background:#292436;color:#796b8a}.rune-pad{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;width:100%}.rune-pad button{font-size:25px}.guardian-grid{display:grid;grid-template-columns:repeat(3,64px);gap:6px}.guardian-grid button{width:64px;height:64px;font-size:29px}.guardian-grid button:disabled{opacity:1;background:#423354}.dice-stage{position:relative;isolation:isolate}.dice-stage .dice-map{margin:10px auto}.dice-fight{position:absolute;z-index:2;left:4%;right:4%;top:12%;min-height:60%;padding:12px;border:2px solid #d6aa66;border-radius:14px;background:rgba(29,20,43,.96);box-shadow:0 8px 30px #000a;display:flex;flex-direction:column;justify-content:center;gap:10px;text-align:center;pointer-events:none}.dice-fight-title{font-size:18px;color:#ffe0a0;font-weight:800;letter-spacing:.04em}.dice-duel{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:9px}.dice-duel>span{color:#ffce7a;font-weight:900}.dice-combatant{min-width:0;font-size:13px}.dice-combatant strong{display:block;margin-bottom:7px}.dice-combatant small{font-size:11px;color:#e7d8e8}.dice-health{height:12px;background:#493b54;border-radius:9px;overflow:hidden;margin-bottom:4px}.dice-health i{display:block;height:100%;background:#65d09b;transition:width .35s}.dice-health.enemy i{background:#e37d78}.dice-reveal{font-size:16px;color:#ffe4a1;font-weight:700}.dice-callout{padding:8px;background:#493253;border-radius:8px;font-size:13px;line-height:1.4}.dice-animate{animation:battleAppear .3s ease-out}.dice-animate .dice-reveal{animation:battleFlash .65s ease-out}@keyframes battleAppear{from{opacity:.25;transform:scale(.95)}to{opacity:1;transform:scale(1)}}@keyframes battleFlash{0%{filter:brightness(2.2)}100%{filter:brightness(1)}}@media(prefers-reduced-motion:reduce){.dice-animate,.dice-animate .dice-reveal{animation:none}.dice-health i{transition:none}}.clear-grid{border:2px solid #9b79ac;border-radius:10px;padding:4px;background:#221a2e}.clear-grid button.matched{visibility:visible;background:#241c30;border:1px solid #493953;pointer-events:none}.clear-feedback{height:54px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;color:#e5cda2;overflow:hidden;padding:4px 8px}.memory-summary{margin:12px 0;padding:12px;background:#213c33;border:1px solid #78caa0;border-radius:10px}.memory-summary p{margin:6px 0}.dice-result-splash{font-size:clamp(17px,4vw,27px);font-weight:900;color:#ffe19c;text-shadow:0 2px 8px #000}.dice-animate .dice-result-splash{animation:battleAppear .35s ease-out}.vault-board{background:#21192d;border:2px solid #78598b;border-radius:12px;padding:12px;min-height:300px;display:flex;flex-direction:column;justify-content:center;gap:20px}.vault-header{text-align:center;color:#f0cf8a;letter-spacing:.07em;font-weight:800}.vault-chests{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.vault-chest{padding:8px 3px;min-height:135px;display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;border:2px solid #d8a65b;border-radius:14px;box-shadow:inset 0 -16px 25px #0004}.vault-chest.chest-red{background:linear-gradient(#b84952,#45243f)}.vault-chest.chest-blue{background:linear-gradient(#4078bb,#25264c)}.vault-chest.chest-green{background:linear-gradient(#458767,#203e36)}.vault-lid{font-size:23px;color:#f2c973}.vault-emoji{font-size:clamp(28px,8vw,58px)}.vault-color{font-weight:800;color:#ffe9bb}.vault-clue{font-size:12px;color:#fff4db;min-height:24px}.vault-dim{filter:grayscale(.65);opacity:.7}.vault-result{height:60px;text-align:center;display:grid;place-items:center;background:#33263f;border-radius:8px;padding:5px;font-size:14px}.vault-peek-choices{display:flex;gap:6px;flex-wrap:wrap}@media(prefers-reduced-motion:reduce){.dice-animate .dice-result-splash{animation:none}}.rune-board button.rune-done{filter:grayscale(1);opacity:.72!important;background:#413a4d;border-color:#655b70}.rune-board button.rune-future{color:transparent;background:#2c2935;border-color:#453e4d}.guardian-grid{margin:10px auto;justify-content:center;grid-template-columns:repeat(3,minmax(0,65px))}.dice-fight:has(.guardian-grid){min-height:75%;top:4%;padding:7px;gap:5px}.dice-fight .guardian-grid button{height:56px;width:auto}.vault-chest.vault-picked{outline:3px solid #ffe082;outline-offset:1px}.vault-chest small{display:block;font-size:12px;color:#f8e6c0}.boss-encounter{padding:12px;text-align:center;border:1px solid #73558b;border-radius:12px;background:#211a2c}.boss-titan{font-size:64px}.boss-alert{padding:10px;background:#493150;color:#ffe3a6;border-radius:9px;min-height:50px}</style></head><body><main><h1>⚔️ Dungeon Match — Mini-Game Development Lab</h1><p class="note">Isolated testing environment. Nothing here reads or changes your adventure save, score, trophies, or main combat screen. Experimental rules are not yet approved for release.</p><nav id="tabs" aria-label="Choose development test"><button data-game="memory">🃏 Memory</button><button data-game="clear">🧩 Clear Board</button><button data-game="boss">🐉 Final Boss</button><button data-game="dice">🎲 D20</button><button data-game="rune">🔮 Rune</button><button data-game="vault">🗝️ Vault</button></nav><section><h2 id="heading"></h2><p class="muted" id="description"></p><div id="controls" class="actions"></div><div id="status" class="status" role="status" aria-live="polite"></div><div id="game"></div><div id="actions" class="actions"></div></section><p class="muted">Testing only · Isolated prototype · Adventure progress is unaffected</p></main><script>
 'use strict';const $=id=>document.getElementById(id),symbols=['⚔️','🛡️','🏹','🪄','🔮','💎','🗝️','📜','🧪','👑','🐉','🦇','🕷️','🦉','🔥','❄️','⚡','🌊','🌿','🌙','⭐','☀️','🪙','🪓','🗡️','🏰','🧿','💀','🧙','🦄','🐺','🍄'];let game='',timeout=null,interval=null,epoch=0;function cancel(){epoch++;clearTimeout(timeout);clearInterval(interval);timeout=interval=null}function btn(label,fn,where='actions'){let b=document.createElement('button');b.textContent=label;b.onclick=fn;$(where).append(b);return b}function status(s){$('status').textContent=s}function grid(cols,tiles,click){let g=document.createElement('div');g.className='grid';g.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;tiles.forEach((t,i)=>{let b=document.createElement('button');b.type='button';b.textContent=t.text||'';b.className=t.class||'';b.disabled=!!t.disabled;b.setAttribute('aria-label',t.label||('Tile '+(i+1)));b.onclick=()=>click(i);g.append(b)});return g}function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}function shuffle(a,random=Math.random){for(let i=a.length-1;i>0;i--){let j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}function open(g){cancel();game=g;$('controls').replaceChildren();$('actions').replaceChildren();$('game').replaceChildren();document.querySelectorAll('[data-game]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.game===g?'true':'false'));({memory:memoryStart,clear:clearStart,boss:bossStart,dice:diceStart,rune:runeStart,vault:vaultStart})[g]()}document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>open(b.dataset.game));
 // Memory Match: a turn is every two revealed tiles, whether matched or not.
 let mem={};function memoryStart(){ $('heading').textContent='🃏 Hall of Hidden Relics';$('description').textContent='Optional turn limits. Every two-card selection counts as one attempt. Matching pairs stay bright before disappearing; mismatches stay bright before flipping back.';let sel=document.createElement('select');sel.id='memsize';[['4x4','Apprentice 4×4 · 8 pairs'],['5x6','Adventurer 5×6 · 15 pairs'],['8x8','Archmage 8×8 · 32 pairs']].forEach(([v,t])=>sel.add(new Option(t,v)));$('controls').append(sel);let lab=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.id='memlimit';lab.append(check,document.createTextNode(' Enable attempt limit'));$('controls').append(lab);sel.onchange=memoryNew;check.onchange=()=>{mem.limit=check.checked;memoryDraw()};btn('Restart same board',memoryReset);btn('New shuffled board',memoryNew);memoryNew()}
@@ -145,7 +145,49 @@ function clearTap(i){
  }
 }
 // Final boss sandbox: no changes to actual campaign or combat.
-let boss={};function bossStart(){$('heading').textContent='🐉 Dungeon 30 — Timed Boss Prototype';$('description').textContent='Isolated timing experiment only. The real combat grid is unchanged. Countdown resets after each simulated move. Failure adds 2 seconds to the next attempt, without a cap for now.';boss={attempt:0,seconds:10,hp:5,remaining:10,active:false};btn('Start boss attempt',bossBegin);btn('Simulate failed attempt',()=>bossFail('The boss defeated you.'));bossDraw()}function bossDraw(message){status(message||`Time per move: ${boss.seconds}s · Boss hits remaining: ${boss.hp} · Attempts: ${boss.attempt}`);$('game').replaceChildren();const t=document.createElement('h2');t.id='bossclock';t.textContent=boss.active?`⏳ ${(boss.remaining/10).toFixed(1)}s to move`:'🐉 Earth Titan';$('game').append(t);const m=document.createElement('div');m.className='meter';m.innerHTML=`<i id="bossmeter" style="width:${boss.active?100*boss.remaining/(boss.seconds*10):100}%"></i>`;$('game').append(m);if(boss.active){const hit=btn('⚔️ Make a move',bossMove,'game');hit.className='gold'}}function bossBegin(){cancel();boss.attempt++;boss.hp=5;boss.remaining=boss.seconds*10;boss.active=true;bossTick();bossDraw()}function bossTick(){const token=epoch;interval=setInterval(()=>{if(token!==epoch)return;boss.remaining--;if(boss.remaining<=0){bossFail('Time expired.');return}const label=$('bossclock'),meter=$('bossmeter');if(label)label.textContent=`⏳ ${(boss.remaining/10).toFixed(1)}s to move`;if(meter)meter.style.width=(100*boss.remaining/(boss.seconds*10))+'%'},100)}function bossMove(){if(!boss.active)return;boss.hp--;if(!boss.hp){cancel();boss.active=false;bossDraw('🏆 Final boss defeated! In the real campaign, this would unlock Endless Play.');return}boss.remaining=boss.seconds*10;bossDraw('Successful move. Timer reset.')}function bossFail(reason){cancel();boss.active=false;boss.seconds+=2;boss.hp=5;bossDraw(`${reason} Next attempt allows ${boss.seconds} seconds per move.`)}
+let boss={};
+function bossStart(){
+ $('heading').textContent='🐉 Dungeon 30 — Timed Boss Prototype';
+ $('description').textContent='A timeout costs 15 HP instead of ending the attempt. Beat the Titan in five hits. The clock updates once per second and uses elapsed time for accuracy.';
+ boss={attempt:0,seconds:10,hp:100,enemyHits:5,remaining:10,active:false,deadline:0};
+ btn('Start / Restart',bossBegin);bossDraw()
+}
+function bossDraw(message){
+ status('❤️ '+boss.hp+'/100 HP · 🐉 '+boss.enemyHits+' hits left · '+boss.seconds+'s per turn');
+ $('game').replaceChildren();
+ const pane=document.createElement('div');pane.className='boss-encounter';
+ const icon=document.createElement('div');icon.className='boss-titan';icon.textContent='🐉';pane.append(icon);
+ const time=document.createElement('h2');time.id='bossclock';time.textContent=boss.active?'⏳ '+boss.remaining+'s remaining':'Earth Titan';pane.append(time);
+ const bar=document.createElement('div');bar.className='meter';bar.innerHTML='<i id="bossmeter"></i>';bar.querySelector('i').style.width=(boss.active?boss.remaining/boss.seconds*100:100)+'%';pane.append(bar);
+ const health=document.createElement('p');health.textContent='❤️ '+boss.hp+'/100 · Titan '+boss.enemyHits+'/5 hits';pane.append(health);
+ const feedback=document.createElement('div');feedback.className='boss-alert';feedback.textContent=message||'The Titan awaits.';pane.append(feedback);$('game').append(pane);
+ if(boss.active){const hit=btn('⚔️ Make a move',bossMove,'game');hit.className='gold'}
+}
+function bossBegin(){
+ cancel();boss.attempt++;boss.hp=100;boss.enemyHits=5;boss.active=true;boss.remaining=boss.seconds;boss.deadline=Date.now()+boss.seconds*1000;bossDraw('Battle begins!');bossTick()
+}
+function bossTick(){
+ const token=epoch;
+ interval=setInterval(()=>{
+  if(token!==epoch||!boss.active)return;
+  boss.remaining=Math.max(0,Math.ceil((boss.deadline-Date.now())/1000));
+  if(!boss.remaining){bossTimeout();return}
+  const el=$('bossclock'),meter=$('bossmeter');if(el)el.textContent='⏳ '+boss.remaining+'s remaining';if(meter)meter.style.width=boss.remaining/boss.seconds*100+'%'
+ },1000)
+}
+function bossMove(){
+ if(!boss.active)return;
+ if(Date.now()>=boss.deadline){bossTimeout();return}
+ boss.enemyHits--;
+ if(!boss.enemyHits){cancel();boss.active=false;bossDraw('🏆 Earth Titan defeated!');return}
+ boss.remaining=boss.seconds;boss.deadline=Date.now()+boss.seconds*1000;bossDraw('⚔️ Direct hit! Countdown restarted.')
+}
+function bossTimeout(){
+ if(!boss.active)return;
+ boss.hp=Math.max(0,boss.hp-15);
+ if(!boss.hp){cancel();boss.active=false;boss.seconds+=2;bossDraw('💀 Defeat! Next attempt gains 2 extra seconds per move.');return}
+ boss.remaining=boss.seconds;boss.deadline=Date.now()+boss.seconds*1000;bossDraw('💥 TIME EXPIRED! −15 HP; keep fighting!')
+}
 // Early playable sketches of the other proposed mini-games, accessible regardless of campaign progress.
 // Standalone dice adventure: local browser save, independent of campaign.
 
@@ -306,7 +348,7 @@ function diceDraw(){
  else if(dice.phase==='trap'){btn('🏹 Dexterity +2 vs 14',()=>diceAction('Dexterity'));btn('👁️ Wisdom +1 vs 12',()=>diceAction('Wisdom'))}
  else if(dice.phase==='guardian'){
   const text=document.createElement('p');text.className='muted';text.textContent='You are ✦, the guardian is ◈. Make three in a row. A loss costs 2 HP; a draw restarts the duel.';$('game').append(text);
-  const gb=document.createElement('div');gb.className='guardian-grid';$('actions').append(gb);
+  const gb=document.createElement('div');gb.className='guardian-grid';const overlay=$('game').querySelector('.dice-fight');if(overlay){overlay.style.pointerEvents='auto';overlay.append(gb)}else $('actions').append(gb);
   (dice.guardianBoard||Array(9).fill('')).forEach((v,i)=>{const b=document.createElement('button');b.textContent=v||'·';b.disabled=!!v;b.onclick=()=>diceGuardianMove(i);gb.append(b)})
  }
  else if(dice.phase==='treasure'){btn('💎 Open treasure vault',()=>diceResolve(true,0))}
@@ -320,8 +362,8 @@ const runeGlyphs=['🔥','❄️','⚡','🌿','🌙','💎','🔮','⭐'];
 let rune={};
 function runeStart(){
  $('heading').textContent='🔮 Eight Rune Trials — 8×8 Memory Board';
- $('description').textContent='Memorize the glowing runes, then repeat them using the rune buttons. Each completed row stays illuminated. Three attempts per row; mistakes never erase earlier rows.';
- rune={row:0,sequence:[],input:0,attempts:3,showing:false,complete:false,message:'Begin Row 1 to illuminate the board.'};
+ $('description').textContent='Memorize the glowing runes, then repeat them using the rune buttons. Completed rows retain their rune icons greyed out. Unused cells stay blank. Three attempts per row; mistakes never erase completed rows.';
+ rune={row:0,sequence:[],history:[],input:0,attempts:3,showing:false,complete:false,message:'Begin Row 1 to illuminate the board.'};
  runeDraw();
 }
 function runeNext(){
@@ -340,7 +382,7 @@ function runeTap(i){
   runeDraw();return
  }
  rune.input++;
- if(rune.input===rune.sequence.length){rune.row++;rune.sequence=[];rune.input=0;rune.attempts=3;rune.complete=rune.row===8;rune.message=rune.complete?'🏆 All eight rows illuminated!':'✨ Row completed! The runes remain illuminated. Begin the next row.'}
+ if(rune.input===rune.sequence.length){rune.history.push(rune.sequence.slice());rune.row++;rune.sequence=[];rune.input=0;rune.attempts=3;rune.complete=rune.row===8;rune.message=rune.complete?'🏆 All eight rows illuminated!':'✨ Row completed! The runes remain illuminated. Begin the next row.'}
  else rune.message='Correct '+rune.input+'/'+rune.sequence.length+' runes.';
  runeDraw()
 }
@@ -350,8 +392,8 @@ function runeDraw(){
  const board=document.createElement('div');board.className='grid rune-board';board.style.gridTemplateColumns='repeat(8,minmax(0,1fr))';
  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
   const b=document.createElement('button');b.type='button';b.disabled=true;
-  b.className=r<rune.row?'rune-done':r===rune.row?'rune-current':'rune-future';
-  b.textContent=r<rune.row?runeGlyphs[(r*3+c)%8]:r===rune.row?(rune.showing?(c<rune.sequence.length?runeGlyphs[rune.sequence[c]]:'✧'):(c<rune.input?'✓':'✧')):'·';
+  b.className=r<rune.row?(c<rune.history[r].length?'rune-done':'rune-future'):r===rune.row&&c<Math.min(8,3+r)?'rune-current':'rune-future';
+  b.textContent=r<rune.row?(c<rune.history[r].length?runeGlyphs[rune.history[r][c]]:''):r===rune.row?(rune.showing?(c<rune.sequence.length?runeGlyphs[rune.sequence[c]]:''):(c<rune.sequence.length?(c<rune.input?'✓':'✧'):'')):'';
   board.append(b)
  }
  $('game').append(board);
@@ -366,60 +408,47 @@ function runeDraw(){
 
 let vault={};
 const vaultColors=['Red','Blue','Green'];
-const vaultOutcomes=['💎 Gems','🗝️ Key','❤️ Healing','⚔️ Battle','🕷️ Trap','⭐ Bonus'];
+const vaultPrizes=[{name:'💎 Treasure',value:100},{name:'🗝️ Golden key',value:65},{name:'🕷️ Trap',value:-65}];
 function vaultStart(){
- $('heading').textContent='🗝️ Treasure Vault — Three Colored Chests';
- $('description').textContent='Five rounds of risk and reward. The red, blue and green chests sit in the middle of the board. Clues are useful but never guaranteed. Peek once per vault, shuffle if you dare; no main-game rewards.';
+ $('heading').textContent='🗝️ Treasure Vault — Make a Deal';
+ $('description').textContent='Choose a chest, see the host reveal another, then keep or switch. Bank your winnings or risk another round. Five rounds maximum. Free-play points only.';
  btn('New vault',vaultNew);vaultNew()
 }
-function vaultNew(){
- vault={round:1,score:0,opened:false,peek:1,revealed:-1,log:'Choose a chest, or spend your one Peek to inspect its contents.',history:[]};vaultRound()
+function vaultNew(){vault={round:1,bank:0,selected:-1,reveal:-1,phase:'choose',prizes:[],log:'Pick a colored chest. The host may reveal a trap and offer a trade.'};vaultRound()}
+function vaultRound(){vault.prizes=shuffle(vaultPrizes.slice());vault.selected=-1;vault.reveal=-1;vault.phase='choose';vaultDraw()}
+function vaultPick(i){
+ if(vault.phase!=='choose')return;
+ vault.selected=i;const others=[0,1,2].filter(j=>j!==i);
+ const traps=others.filter(j=>vault.prizes[j].value<0);
+ vault.reveal=traps.length?traps[0]:others[Math.floor(Math.random()*others.length)];
+ vault.phase='deal';vault.log='🎩 The host reveals '+vaultColors[vault.reveal]+': '+vault.prizes[vault.reveal].name+'. Keep '+vaultColors[i]+' or switch?';vaultDraw()
 }
-function vaultRound(){
- const kinds=['💎 Gems','🗝️ Key','🕷️ Trap'];
- // The three rewards are shuffled each round; no choice is secretly preferred by color.
- vault.contents=shuffle(kinds.slice());vault.revealed=-1;vault.opened=false;vaultDraw()
+function vaultClaim(switchChest){
+ if(vault.phase!=='deal')return;
+ const i=switchChest?[0,1,2].find(j=>j!==vault.selected&&j!==vault.reveal):vault.selected;
+ vault.selected=i;const prize=vault.prizes[i];vault.bank=Math.max(0,vault.bank+prize.value);vault.phase='result';
+ vault.log=(prize.value>0?'✨ ':'⚠️ ')+(switchChest?'You switched! ':'You stayed! ')+vaultColors[i]+' contained '+prize.name+' ('+(prize.value>0?'+':'')+prize.value+').';vaultDraw()
 }
-function vaultPeek(i){
- if(vault.opened||vault.peek<1)return;vault.peek--;vault.revealed=i;
- vault.log='🔍 Peek: '+vaultColors[i]+' chest holds '+vault.contents[i]+'.';vaultDraw()
-}
-function vaultOpen(i){
- if(vault.opened)return;
- vault.opened=true;vault.revealed=i;
- const v=vault.contents[i];const change=v.includes('Gems')?100:v.includes('Key')?60:-50;
- vault.score+=change;vault.history.push(change);vault.log=(change>0?'✨ ':'⚠️ ')+vaultColors[i]+' chest reveals '+v+' · '+(change>0?'+':'')+change+' points.';
- vaultDraw()
-}
-function vaultShuffle(){
- if(vault.opened)return;
- vault.contents=shuffle(vault.contents.slice());vault.revealed=-1;
- vault.log='🔀 Chests shuffled! Any previous Peek information is no longer reliable.';vaultDraw()
-}
+function vaultExit(){vault.phase='end';vault.log='🏆 You banked '+vault.bank+' treasure points across '+vault.round+' round(s).';vaultDraw()}
 function vaultDraw(){
- status('Treasure Vault · Round '+vault.round+'/5 · Score '+vault.score+' · Peeks '+vault.peek);
+ status('🗝️ Treasure Vault · Round '+vault.round+'/5 · Bank '+vault.bank);
  $('game').replaceChildren();$('actions').replaceChildren();
  const frame=document.createElement('div');frame.className='vault-board';
- const header=document.createElement('div');header.className='vault-header';header.textContent='🗝️ CHOOSE YOUR CHEST';frame.append(header);
+ const header=document.createElement('div');header.className='vault-header';header.textContent='🎩 THE HOST OFFERS A DEAL';frame.append(header);
  const chests=document.createElement('div');chests.className='vault-chests';
- vaultColors.forEach((color,i)=>{
-  const cell=document.createElement('button');cell.type='button';cell.className='vault-chest chest-'+color.toLowerCase();
-  cell.innerHTML='<span class="vault-lid">▰</span><span class="vault-emoji">🧰</span><span class="vault-color"></span><span class="vault-clue"></span>';
-  cell.querySelector('.vault-color').textContent=color;
-  cell.querySelector('.vault-clue').textContent=vault.revealed===i?vault.contents[i]:vault.opened?'Closed':'?';
-  if(vault.opened&&vault.revealed!==i)cell.classList.add('vault-dim');
-  cell.disabled=vault.opened;cell.setAttribute('aria-label',color+' chest');cell.onclick=()=>vaultOpen(i);chests.append(cell)
+ vaultColors.forEach((name,i)=>{
+  const button=document.createElement('button');button.type='button';button.className='vault-chest chest-'+name.toLowerCase();
+  if(i===vault.selected)button.classList.add('vault-picked');
+  const seen=i===vault.reveal||vault.phase==='result'&&i===vault.selected;
+  const image=document.createElement('span');image.className='vault-emoji';image.textContent=seen?'🎁':'🧰';
+  const title=document.createElement('strong');title.textContent=name;
+  const clue=document.createElement('small');clue.textContent=seen?vault.prizes[i].name:(i===vault.selected?'YOUR PICK':'?');
+  button.append(image,title,clue);button.disabled=vault.phase!=='choose';button.onclick=()=>vaultPick(i);chests.append(button)
  });
- frame.append(chests);
- const notice=document.createElement('div');notice.className='vault-result';notice.textContent=vault.log;frame.append(notice);
- $('game').append(frame);
- if(!vault.opened){
-  vaultColors.forEach((color,i)=>btn('Open '+color,()=>vaultOpen(i)));
-  if(vault.peek)btn('🔍 Peek at one chest',()=>{const prompt=document.createElement('div');prompt.className='vault-peek-choices';$('actions').append(prompt);vaultColors.forEach((c,i)=>{const b=document.createElement('button');b.textContent='Peek '+c;b.onclick=()=>vaultPeek(i);prompt.append(b)})});
-  btn('🔀 Shuffle',vaultShuffle)
- }else if(vault.round<5)btn('Next round →',()=>{vault.round++;vaultRound()});
- else{const fin=document.createElement('p');fin.className='memory-summary';fin.textContent='🏆 Vault complete! Total '+vault.score+' points across five choices.';$('game').append(fin);btn('Play again',vaultNew)}
+ frame.append(chests);const result=document.createElement('div');result.className='vault-result';result.textContent=vault.log;frame.append(result);$('game').append(frame);
+ if(vault.phase==='deal'){btn('🎁 Keep '+vaultColors[vault.selected],()=>vaultClaim(false));btn('🔄 Switch',()=>vaultClaim(true))}
+ else if(vault.phase==='result'){btn('🏦 Bank and leave',vaultExit);if(vault.round<5)btn('🎲 Risk another round',()=>{vault.round++;vaultRound()});else btn('🏆 Finish',vaultExit)}
+ else if(vault.phase==='end')btn('Play again',vaultNew)
 }
-
 open('memory');
 </script></body></html>
