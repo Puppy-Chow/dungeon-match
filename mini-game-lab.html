@@ -156,7 +156,7 @@ function clearDraw(message){
   x.setAttribute('aria-label',locked?`Row ${r+1} locked`:`Row ${r+1} unlocked`);locks.append(x)
  }
  wrap.append(locks);const feedback=document.createElement('div');feedback.className='clear-feedback';feedback.textContent=message||'Match pairs or swap adjacent tiles; the board stays in place.';if(clear.lastDiscovery){feedback.textContent=clear.lastDiscovery;clear.lastDiscovery=''}
- $('game').replaceChildren(clearCollectionPanel(),wrap,feedback)
+ $('game').replaceChildren(wrap,feedback,clearCollectionPanel())
 }
 function clearTap(i){
  if(clear.busy||clear.tiles[i]===null||Math.floor(i/6)<8-clear.unlocked)return;
