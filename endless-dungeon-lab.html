@@ -23,7 +23,7 @@ button.gold{background:#845a28;border-color:#edc888}.muted{color:#cabed1;font-si
 #choices{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
 #choices button{flex:1 1 120px}
 .track{height:8px;background:#4c3b56;border-radius:10px;overflow:hidden;margin:7px 0}.track i{display:block;background:#79cda8;height:100%}
-.footer{font-size:12px;color:#bdb0c4}
+.satchel-note{margin:4px 0 9px}.potion-card{border:1px solid #6b547e;border-radius:10px;padding:10px;background:#241b32;display:grid;gap:7px}.potion-top{display:flex;justify-content:space-between;align-items:center;gap:6px}.potion-title{font-weight:750;color:#f4d7a2}.potion-count{font-weight:750;font-variant-numeric:tabular-nums}.potion-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.potion-slot{height:14px;background:#3c3148;border:1px solid #62526c;border-radius:4px}.potion-slot.filled{background:linear-gradient(90deg,#8c67b4,#ccaddf);border-color:#c7a3e1}.potion-card button{width:100%}.potion-card small{color:#cbbbd4;line-height:1.3}.potion-offer{border:1px solid #d2a562;background:#3b2b37;padding:11px;border-radius:10px;margin-top:8px}.potion-offer strong{color:#ffdf9c}.footer{font-size:12px;color:#bdb0c4}
 @media(max-width:620px){.layout{grid-template-columns:1fr}.rooms{max-width:100%}body{padding:8px}.panel{padding:10px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style></head><body><main>
@@ -33,7 +33,7 @@ button.gold{background:#845a28;border-color:#edc888}.muted{color:#cabed1;font-si
 <section class="panel"><div class="stats" id="stats"></div><div class="track"><i id="hpbar"></i></div><div id="log" aria-live="polite"></div></section>
 <div class="layout">
 <section class="panel"><h2 id="roomtitle">Forgotten Keep</h2><div class="rooms" id="rooms"></div><div class="event" id="event"></div><div id="choices"></div></section>
-<section class="panel"><h2>🎒 Adventurer Inventory</h2><div class="items" id="items"></div><h2>🧪 Consumables</h2><div class="items" id="potions"></div><h2>🏅 Collection</h2><div id="collection" class="muted"></div></section>
+<section class="panel"><h2>🎒 Adventurer Inventory</h2><div class="items" id="items"></div><h2>🧪 Potion Satchel</h2><p class="muted satchel-note">Three of each potion · nine total slots. Treasure and merchant rewards cannot exceed this limit.</p><div class="items" id="potions"></div><h2>🏅 Collection</h2><div id="collection" class="muted"></div></section>
 </div><p class="footer">Standalone prototype · Room layouts are generated with a guaranteed entrance-to-exit route. Exploration progress saves on this device. The battle system is an early sandbox and is not yet the main match-3 combat.</p>
 </main>
 <script>
@@ -47,8 +47,28 @@ const loot=[
  {id:'iron-sword',name:'⚔️ Iron Sword',type:'weapon',detail:'Gain +2 attack damage.',rarity:'Common'}
 ];
 const max=()=>Math.max(1,state.maxHp);
-const fresh=()=>({dungeon:1,maxHp:30,hp:30,coins:0,room:0,rooms:[],inventory:[],equipped:{},potions:{heal:1,shield:0,mana:0},mana:0,shield:0,collection:[],fight:null,log:'Welcome to the Forgotten Keep. Explore the rooms to discover the exit.'});
-let state=load()||fresh();
+const POTION_MAX=3;
+const potionInfo={heal:{name:'Healing',icon:'❤️',effect:'Restores up to 12 HP.'},shield:{name:'Protection',icon:'🛡️',effect:'Adds 4 defense against the next enemy hit.'},mana:{name:'Mana',icon:'🔮',effect:'Adds 10 mana for future spellcasting.'}};
+function normalizePotions(){state.potions=state.potions||{};for(const t of Object.keys(potionInfo)){state.potions[t]=Math.min(POTION_MAX,Math.max(0,Math.floor(Number(state.potions[t])||0)))}}
+function gainPotion(type,source){
+ if(!potionInfo[type])return false;
+ normalizePotions();
+ if(state.potions[type]<POTION_MAX){state.potions[type]++;say('🎁 '+source+': '+potionInfo[type].name+' Potion collected ('+state.potions[type]+'/'+POTION_MAX+').');return true}
+ state.pendingPotion={type,source};say('🎁 '+source+': You found a '+potionInfo[type].name+' Potion, but your satchel is full (3/3). Use one now to make room, or leave this potion behind.');return false
+}
+function decidePotion(action){
+ const p=state.pendingPotion;if(!p)return;
+ const type=p.type;state.pendingPotion=null;
+ if(action==='use'){
+  if(state.potions[type]!==POTION_MAX){gainPotion(type,p.source);render();return}
+  usePotion(type,false);
+  state.potions[type]=Math.min(POTION_MAX,state.potions[type]+1);
+  say('🧪 You used one '+potionInfo[type].name+' Potion and collected the found potion. Satchel: '+state.potions[type]+'/'+POTION_MAX+'.')
+ }else say('↶ You left the '+potionInfo[type].name+' Potion behind. Your satchel remains unchanged.');
+ render()
+}
+const fresh=()=>({dungeon:1,maxHp:30,hp:30,coins:0,room:0,rooms:[],inventory:[],equipped:{},potions:{heal:1,shield:0,mana:0},mana:0,shield:0,collection:[],fight:null,pendingPotion:null,log:'Welcome to the Forgotten Keep. Explore the rooms to discover the exit.'});
+let state=load()||fresh();normalizePotions();
 function load(){try{const x=JSON.parse(localStorage.getItem(key));return x&&Array.isArray(x.rooms)&&Array.isArray(x.inventory)?x:null}catch(e){return null}}
 function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch(e){$('log').textContent='Your browser could not save this run.'}}
 function rand(n){return Math.floor(Math.random()*n)}
@@ -62,14 +82,14 @@ function generate(){
  while(connected.size<count){const frontier=chosen.filter(i=>!connected.has(i)&&neighbors(i).some(n=>connected.has(n)));const i=frontier[rand(frontier.length)];const parent=neighbors(i).filter(n=>connected.has(n));const j=parent[rand(parent.length)];rooms[i].links.push(j);rooms[j].links.push(i);connected.add(i)}
  for(const i of chosen){rooms[i].kind=kinds[rand(kinds.length)]}
  rooms[12].kind='entrance';const exits=chosen.filter(i=>i!==12);const farthest=exits.sort((a,b)=>distance(12,b,rooms)-distance(12,a,rooms))[0];rooms[farthest].kind='exit';
- state.rooms=rooms;state.room=12;state.rooms[12].seen=true;state.rooms[12].cleared=true;state.fight=null;
+ state.rooms=rooms;state.room=12;state.rooms[12].seen=true;state.rooms[12].cleared=true;state.fight=null;state.pendingPotion=null;
  say('A new dungeon opens. Find the golden exit. Collect treasures and equip what you discover.');render()
 }
 function distance(a,b,rooms){const q=[[a,0]],seen=new Set([a]);while(q.length){const [i,d]=q.shift();if(i===b)return d;for(const j of rooms[i].links)if(!seen.has(j)){seen.add(j);q.push([j,d+1])}}return 0}
 function say(msg){state.log=msg;save()}
 function button(label,action,container='choices'){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;$(container).append(b);return b}
 function presentRoom(i){
- if(state.fight)return;
+ if(state.fight||state.pendingPotion)return;
  const old=state.room;
  if(!state.rooms[old].links.includes(i))return;
  state.room=i;state.rooms[i].seen=true;const room=state.rooms[i];
@@ -80,13 +100,13 @@ function enter(room){
  else if(room.kind==='trap'){const dmg=Math.max(1,6-defense());state.hp=Math.max(1,state.hp-dmg);room.cleared=true;say('⚠️ A trap springs! You take '+dmg+' damage. You survive and can continue.')}
  else if(room.kind==='shrine'){state.hp=Math.min(state.maxHp,state.hp+10);room.cleared=true;say('🌿 A sanctuary restores up to 10 HP.')}
  else if(room.kind==='chest'){room.cleared=true;award();return}
- else if(room.kind==='merchant'){room.cleared=true;state.potions.heal++;say('🧙 The wandering merchant gives you a Healing Potion for this prototype.')}
+ else if(room.kind==='merchant'){room.cleared=true;gainPotion('heal','Wandering merchant')}
  else if(room.kind==='exit'){room.cleared=true;say('🏁 You found the exit! Finish this dungeon or explore remaining rooms.')}
  else {room.cleared=true;say('The chamber is quiet.')}
 }
 function award(){
  const roll=rand(5);if(roll<3){const item=loot[rand(loot.length)];state.inventory.push({id:item.id,serial:Date.now()+rand(100000)});if(!state.collection.includes(item.id))state.collection.push(item.id);say('🎁 Chest opened: '+item.name+'! It is now in your inventory.')}
- else{const p=['heal','shield','mana'][rand(3)];state.potions[p]++;say('🎁 Chest opened: '+p+' potion added to your inventory!')}
+ else{const p=['heal','shield','mana'][rand(3)];gainPotion(p,'Treasure chest')}
  render()
 }
 function defense(){return (state.equipped.armor==='ward-armor'?2:0)+(state.equipped.ring==='moon-ring'?2:0)}
@@ -99,37 +119,55 @@ function attack(){
  else say('⚔️ You strike for '+damage+' damage; the enemy hits for '+incoming+'.');render()
 }
 function flee(){if(!state.fight)return;state.fight=null;const path=state.rooms[state.room].links;state.room=path[0]??12;state.rooms[state.room].seen=true;say('↶ You retreat to an adjoining room. Your belongings are safe.');render()}
-function potion(type){
- if(!state.potions[type])return;state.potions[type]--;
+function usePotion(type,redraw=true){
+ if(!potionInfo[type]||!state.potions[type])return;state.potions[type]--;
  if(type==='heal'){state.hp=Math.min(state.maxHp,state.hp+12);say('❤️ Healing potion restores up to 12 HP.')}
  if(type==='shield'){state.shield+=4;say('🛡️ Protection potion adds 4 defense for the next enemy hit.')}
  if(type==='mana'){state.mana+=10;say('🔮 Mana potion adds 10 mana (reserved for future spells).')}
- render()
+ if(redraw)render()
 }
+function potion(type){if(state.pendingPotion)return;usePotion(type,true)}
 function equip(item){const def=loot.find(x=>x.id===item.id);state.equipped[def.type]=item.id;say(def.name+' equipped in '+def.type+' slot.');render()}
 function render(){
- if(!state.rooms.some(x=>x.exists))generate();
+ normalizePotions();if(!state.rooms.some(x=>x.exists))generate();
  $('stats').replaceChildren();['Dungeon '+state.dungeon,'❤️ '+state.hp+'/'+state.maxHp+' HP','🛡️ '+(defense()+state.shield)+' DEF','⚔️ '+power()+' ATK','💰 '+state.coins+' coins'].forEach(x=>{const e=document.createElement('span');e.textContent=x;$('stats').append(e)});
  $('hpbar').style.width=state.hp/state.maxHp*100+'%';$('log').textContent=state.log;
  const room=state.rooms[state.room];$('roomtitle').textContent='🗺️ '+(room.kind==='entrance'?'Entrance':room.kind==='exit'?'Dungeon Exit':'Chamber '+(state.room+1));
  $('rooms').replaceChildren();
  for(const r of state.rooms){const e=document.createElement('div');e.className='room '+(!r.exists?'empty':r.seen?'discovered':'')+(r.i===state.room?' current':'');
- if(r.exists&&(r.seen||room.links.includes(r.i))){const b=document.createElement('button');b.textContent=r.i===state.room?'🧙':r.seen?(r.kind==='exit'?'🏁':r.cleared?'✓':({'goblin':'👹','rune':'🔮'}[r.kind]||'▫️')):'?';b.title=r.i===state.room?'You are here':r.seen?r.kind:'Unexplored passage';b.disabled=r.i===state.room||!room.links.includes(r.i)||!!state.fight;b.onclick=()=>presentRoom(r.i);e.append(b)}else e.textContent=r.exists?'◼':'';
+ if(r.exists&&(r.seen||room.links.includes(r.i))){const b=document.createElement('button');b.textContent=r.i===state.room?'🧙':r.seen?(r.kind==='exit'?'🏁':r.cleared?'✓':({'goblin':'👹','rune':'🔮'}[r.kind]||'▫️')):'?';b.title=r.i===state.room?'You are here':r.seen?r.kind:'Unexplored passage';b.disabled=r.i===state.room||!room.links.includes(r.i)||!!state.fight||!!state.pendingPotion;b.onclick=()=>presentRoom(r.i);e.append(b)}else e.textContent=r.exists?'◼':'';
  $('rooms').append(e)}
  $('choices').replaceChildren();$('event').replaceChildren();
  const summary=document.createElement('p');summary.textContent=state.fight?('⚔️ '+state.fight.kind+' · Opponent '+state.fight.hp+' HP · Your HP '+state.hp):room.kind==='exit'?'🏁 Exit discovered. Finish, or explore other connected rooms.':room.kind==='entrance'?'🚪 Start here. Select a connected ? room to explore.':room.cleared?'✅ This room has been explored. Use connected room buttons to travel.':'Explore this chamber.';$('event').append(summary);
- if(state.fight){button('⚔️ Attack',attack);button('↶ Retreat',flee)}
+ if(state.pendingPotion){
+  const p=state.pendingPotion;const note=document.createElement('div');note.className='potion-offer';
+  const title=document.createElement('strong');title.textContent='🎁 Your satchel is full: '+potionInfo[p.type].name+' Potion (3/3)';
+  const body=document.createElement('p');body.textContent='Use one you are carrying and collect this find, or leave it behind. The choice cannot exceed three potions.';
+  note.append(title,body);$('event').append(note);
+  button('🧪 Use one and collect',()=>decidePotion('use'));button('↶ Leave potion behind',()=>decidePotion('leave'))
+ }
+ else if(state.fight){button('⚔️ Attack',attack);button('↶ Retreat',flee)}
  else if(room.kind==='exit')button('🏁 Complete dungeon',()=>{state.dungeon++;state.hp=Math.min(state.maxHp,state.hp+8);generate()});
  const info=document.createElement('p');info.className='muted';info.textContent='Rooms discovered: '+state.rooms.filter(x=>x.exists&&x.seen).length+' / '+state.rooms.filter(x=>x.exists).length+' · Generated exits are reachable.';$('event').append(info);
  $('items').replaceChildren();
  for(const item of state.inventory){const def=loot.find(x=>x.id===item.id);if(!def)continue;const e=document.createElement('div');e.className='item';const heading=document.createElement('strong');heading.textContent=def.name+' · '+def.rarity;e.append(heading);const detail=document.createElement('small');detail.textContent=def.detail;e.append(detail);const b=document.createElement('button');b.textContent=state.equipped[def.type]===item.id?'✓ Equipped':'Equip';b.disabled=state.equipped[def.type]===item.id;b.onclick=()=>equip(item);e.append(b);$('items').append(e)}
  if(!state.inventory.length)$('items').textContent='No equipment yet. Explore chests to find gear.';
  $('potions').replaceChildren();
- for(const [type,label] of [['heal','❤️ Healing'],['shield','🛡️ Protection'],['mana','🔮 Mana']]){const b=document.createElement('button');b.textContent=label+' ×'+state.potions[type];b.disabled=!state.potions[type];b.onclick=()=>potion(type);$('potions').append(b)}
+ for(const type of ['heal','shield','mana']){
+  const info=potionInfo[type],number=state.potions[type],card=document.createElement('div');card.className='potion-card';
+  const top=document.createElement('div');top.className='potion-top';
+  const name=document.createElement('span');name.className='potion-title';name.textContent=info.icon+' '+info.name;
+  const count=document.createElement('span');count.className='potion-count';count.textContent=number+'/'+POTION_MAX;top.append(name,count);
+  const slots=document.createElement('div');slots.className='potion-slots';slots.setAttribute('aria-label',number+' of '+POTION_MAX+' '+info.name+' potions');
+  for(let i=0;i<POTION_MAX;i++){const slot=document.createElement('span');slot.className='potion-slot'+(i<number?' filled':'');slots.append(slot)}
+  const details=document.createElement('small');details.textContent=info.effect;
+  const use=document.createElement('button');use.textContent='Use '+info.name+' Potion';use.disabled=number===0||!!state.pendingPotion;use.onclick=()=>potion(type);
+  card.append(top,slots,details,use);$('potions').append(card)
+ }
  $('collection').textContent=state.collection.length+' / '+loot.length+' item types discovered · '+state.rooms.filter(x=>x.exists&&x.cleared).length+' rooms cleared this dungeon';
  save()
 }
-$('new').onclick=()=>{if(state.rooms.length&&!confirm('Generate a new dungeon? Your existing inventory and equipment stay.'))return;state.dungeon++;generate()};
+$('new').onclick=()=>{if(state.pendingPotion){alert('Choose what to do with the found potion before generating a new dungeon.');return}if(state.rooms.length&&!confirm('Generate a new dungeon? Your existing inventory and equipment stay.'))return;state.dungeon++;generate()};
 $('reset').onclick=()=>{if(!confirm('Reset ONLY the separate dungeon prototype inventory and progress?'))return;state=fresh();generate()};
 $('lab').onclick=()=>{location.href='./mini-game-lab.html'};
 if(!state.rooms.length)generate();else render();
