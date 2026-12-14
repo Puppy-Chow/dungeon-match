@@ -29,8 +29,8 @@ main{max-width:1050px;margin:auto;padding:8px 18px 100px}.mock{max-width:520px;p
 @media(max-width:620px){main{padding:6px 9px 120px}header{padding:14px 10px}.mock{max-width:none;padding:9px}.tile{font-size:clamp(14px,4vw,20px)}.window{width:calc(100vw - 20px)!important;min-width:0;max-height:calc(100dvh - 95px);resize:none;left:10px!important;top:auto!important;bottom:calc(87px + env(safe-area-inset-bottom))!important}.dock{right:8px;bottom:calc(8px + env(safe-area-inset-bottom));padding:5px}.dock .dockbtn{min-width:62px}.window .handle{touch-action:auto;cursor:default}.dock .grip{touch-action:none}}
 </style></head><body>
 <header><h1>🎒 Floating Possessions Lab</h1>
-<div class="small">Dungeon Match · Standalone interface experiment. Sample items only. This page does not access or change your main game, Side Quest lab, trophies, or saved adventure.</div>
-<div class="controls"><button class="action primary" id="group" aria-pressed="true">◈ Grouped dock</button><button class="action" id="separate" aria-pressed="false">▣ Separate windows</button><label class="orient-label" for="orientation">Dock shape <select id="orientation"><option value="horizontal">↔ Horizontal</option><option value="vertical">↕ Vertical</option><option value="diagonal">↘ Diagonal</option></select></label><label class="orient-label" for="compacticon">Compact icon <select id="compacticon"><option value="trophy">🏆 Trophy</option><option value="case">💎 Diamond</option><option value="bag">🎒 Bag</option></select></label><label class="orient-label" for="autohide"><input id="autohide" type="checkbox"> Auto-hide</label><label class="orient-label" for="hoverexpand"><input id="hoverexpand" type="checkbox"> Expand on hover (desktop)</label><button class="action" id="expanddock">Expanded</button><button class="action" id="compactdock">Compact</button><button class="action" id="hidedock">Hidden tab</button><button class="action" id="openall">Open all</button><button class="action" id="closeall">Minimize all</button><button class="action" id="reset">Reset layout</button></div></header>
+<div class="small">Dungeon Match · Standalone interface experiment. The Trophy Room now reads real campaign achievements on this browser without changing them. Collections and the Bag remain sample-only. Your adventure save is never modified by this page.</div>
+<div class="controls"><button class="action primary" id="group" aria-pressed="true">◈ Grouped dock</button><button class="action" id="separate" aria-pressed="false">▣ Separate windows</button><label class="orient-label" for="orientation">Dock shape <select id="orientation"><option value="horizontal">↔ Horizontal</option><option value="vertical">↕ Vertical</option><option value="diagonal">↘ Diagonal</option></select></label><label class="orient-label" for="compacticon">Compact icon <select id="compacticon"><option value="trophy">🏆 Trophy</option><option value="case">💎 Diamond</option><option value="bag">🎒 Bag</option></select></label><label class="orient-label" for="autohide"><input id="autohide" type="checkbox"> Auto-hide</label><label class="orient-label" for="hoverexpand"><input id="hoverexpand" type="checkbox"> Expand on hover (desktop)</label><button class="action" id="expanddock">Expanded</button><button class="action" id="compactdock">Compact</button><button class="action" id="hidedock">Hidden tab</button><button class="action" id="openall">Open all</button><button class="action" id="closeall">Minimize all</button><button class="action" id="refreshrewards">↻ Refresh campaign rewards</button><button class="action" id="reset">Reset layout</button></div></header>
 <main><section class="mock" aria-label="Non-interactive sample combat board"><div class="stats"><strong>⚔️ DUNGEON MATCH · PREVIEW</strong><span>Dungeon 11</span></div><div class="enemy"><span>🐲 Thunder Dragon</span><span>HP 400 / 500</span></div><div id="tiles" class="tiles" aria-hidden="true"></div><div class="meters"><span>❤️ 85</span><span>🛡️ 20</span><span>🔮 15</span><span>🎲 35%</span></div><div class="small" style="text-align:center">Sample board — gameplay disabled</div></section>
 <p class="warning">Try opening the 🏆 Trophy, 💎 Display Case, and 🎒 Bag. In <b>Grouped dock</b> mode they begin minimized together; choose horizontal, vertical, or diagonal arrangement, then drag the dock by ⠿ to move it. In <b>Separate windows</b> mode each panel can be dragged by its heading and resized from its lower-right corner on desktop. Mobile uses compact overlays so the play board keeps its size.</p><p id="notice" class="small" aria-live="polite"></p></main>
 <div id="dock" class="dock" aria-label="Possessions dock"><button class="grip" id="dockgrip" title="Drag the dock" aria-label="Drag grouped dock">⠿</button><button class="dockbtn" data-open="trophy"><strong>🏆</strong>Trophies<span class="dot">1</span></button><button class="dockbtn" data-open="case"><strong>💎</strong>Case<span class="dot">6</span></button><button class="dockbtn" data-open="bag"><strong>🎒</strong>Bag<span class="dot">4</span></button><button class="collapse-trigger" id="collapse-dock" aria-label="Collapse dock">«</button><button class="compact-trigger" id="expand-compact" aria-label="Expand possessions dock">🎒</button><button class="hidden-trigger" id="expand-hidden" aria-label="Show possessions dock">❮</button></div>
@@ -78,8 +78,53 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{$('#no
 const el=(tag,cl,txt)=>{let n=document.createElement(tag);if(cl)n.className=cl;if(txt!==undefined)n.textContent=txt;return n};
 function note(s){$('#notice').textContent=s}
 function itemRow(item,extra=''){const r=el('div','item'),ico=el('span','emoji',item.icon),body=el('div');body.style.flex='1';body.append(el('strong','',item.name),el('p','',extra||item.desc));r.append(ico,body);return r}
-function trophyView(){const v=$('#view-trophy');v.replaceChildren(el('div','note','Trophy definitions come from a shared registry. Mastery tiers below are sample ownership records, not your real campaign.'));
- for(const item of getItems('trophy')){const tier=Number(state.ownership.trophies[item.id]||0),r=itemRow(item,tier?item.desc:'Locked · '+item.desc);const p=el('div','pillars');for(let i=1;i<=(item.maxTier||3);i++)p.append(el('i','pip'+(i<=tier?' active':'')));r.lastChild.append(p);v.append(r)}
+// READ-ONLY bridge to main Dungeon Match saves on the SAME browser/origin.
+// Never call put, delete, clear or setItem for any campaign save key.
+const CAMPAIGN_KEYS=['dungeon-match-save','dungeon-match-save-backup','dungeon-match-5.2-save'];
+const CLARITY_BONUSES=[0,5,10,15],CLARITY_REQUIREMENTS=[8,15,32];
+let liveRewards={status:'loading',tier:0,source:null,stage:null,age:null};
+function validCampaignState(v){return v&&Array.isArray(v.b)&&v.b.length===56&&v.b.every(n=>Number.isInteger(n)&&n>=0&&n<=11)&&Number.isInteger(v.stage)&&v.stage>=1&&Number.isFinite(v.score)&&Number.isFinite(v.hp)&&Number.isFinite(v.enemy)&&Number.isFinite(v.maxenemy)&&v.maxenemy>0&&v.checkpoint&&Number.isFinite(v.checkpoint.score)}
+function readRecoveryBackups(){return new Promise(resolve=>{
+ if(!('indexedDB' in window))return resolve([]);
+ let request;try{request=indexedDB.open('dungeon-match-recovery')}catch(e){return resolve([])}
+ request.onupgradeneeded=()=>{request.transaction.abort()}; // Never create or modify the game's backup database.
+ request.onerror=()=>resolve([]);
+ request.onsuccess=()=>{const db=request.result;if(!db.objectStoreNames.contains('saves')){db.close();return resolve([])}
+  const records=[];let tx;try{tx=db.transaction('saves','readonly');tx.objectStore('saves').getAll().onsuccess=e=>{for(const x of e.target.result||[])records.push(x)}}catch(e){db.close();return resolve([])}
+  tx.oncomplete=()=>{db.close();resolve(records)};tx.onerror=()=>{db.close();resolve([])};tx.onabort=()=>{db.close();resolve([])}
+ }
+})}
+function campaignTier(trophy){if(!trophy||typeof trophy!=='object')return 0;if(Number.isInteger(trophy.clarityTier))return Math.max(0,Math.min(3,trophy.clarityTier));return trophy.clarity===true?1:0}
+async function refreshRewards(){
+ liveRewards={status:'loading',tier:0,source:null,stage:null,age:null};trophyView();$('#refreshrewards').disabled=true;
+ try{
+  const candidates=[];
+  for(const key of CAMPAIGN_KEYS){try{const data=JSON.parse(localStorage.getItem(key)||'null');if(validCampaignState(data?.state))candidates.push({data,source:key})}catch(e){}}
+  const backups=await readRecoveryBackups();for(const data of backups)if(validCampaignState(data?.state))candidates.push({data,source:'IndexedDB recovery'});
+  if(!candidates.length){liveRewards={status:'not-found',tier:0,source:null,stage:null,age:null};trophyView();note('No compatible Dungeon Match campaign save found here. Your existing adventure has not been changed.');return}
+  candidates.sort((a,b)=>(Number(b.data.savedAt)||0)-(Number(a.data.savedAt)||0));
+  const latest=candidates[0],save=latest.data,achievements=save.state.trophies||save.trophies||{};
+  liveRewards={status:'ready',tier:campaignTier(achievements),source:latest.source,stage:save.state.stage,age:Number(save.savedAt)||null};
+  trophyView();note('Read-only campaign rewards loaded: Crystal of Clarity Tier '+liveRewards.tier+'.');
+ }catch(e){liveRewards={status:'error',tier:0,source:null,stage:null,age:null};trophyView();note('Unable to read campaign rewards on this browser.')}
+ finally{$('#refreshrewards').disabled=false}
+}
+function trophyView(){
+ const v=$('#view-trophy');v.replaceChildren();
+ const label=liveRewards.status==='ready'?'✓ Connected to actual campaign save · Dungeon '+liveRewards.stage:
+ liveRewards.status==='not-found'?'No compatible campaign save found on this browser or site. Open the main game here, then return and refresh.':
+ liveRewards.status==='loading'?'Reading campaign rewards…':'Campaign rewards could not be read.';
+ const intro=el('div','note',label);v.append(intro);
+ if(liveRewards.status==='ready'){intro.append(el('p','small','Source: '+liveRewards.source+(liveRewards.age?' · Saved '+new Date(liveRewards.age).toLocaleString():'')));v.append(el('p','small','Read-only connection · no achievements are awarded or changed here.'))}
+ else v.append(el('p','small','Other trophies are not yet linked. No sample trophy is presented as earned.'));
+ for(const item of getItems('trophy')){
+  const tier=item.id==='crystal-clarity'&&liveRewards.status==='ready'?liveRewards.tier:0;
+  const bonus=CLARITY_BONUSES[tier];
+  const detail=item.id==='crystal-clarity'?(liveRewards.status!=='ready'?'Campaign achievement status unknown.':tier===3?'Tier III mastered · +15 starting mana':tier===0?'Not yet earned · Next challenge: 8 pairs for +5 mana':'Tier '+tier+' · +'+bonus+' starting mana · Next: '+CLARITY_REQUIREMENTS[tier]+' pairs for +'+CLARITY_BONUSES[tier+1]+' mana'):'Coming later · reward not yet connected to campaign';
+  const row=itemRow(item,detail),p=el('div','pillars');
+  for(let i=1;i<=(item.maxTier||3);i++)p.append(el('i','pip'+(i<=tier?' active':'')));
+  row.lastChild.append(p);v.append(row)
+ }
 }
 function collectionView(){const v=$('#view-case'),entries=getItems('collection'),found=new Set(state.ownership.collections);v.replaceChildren(el('div','note','Registry-driven display case. This illustrative collection is separate from Shattered Sigil Testing Lab progress.'));
  v.append(el('p','small','💎 Shattered Sigil · '+entries.filter(item=>found.has(item.id)).length+'/'+entries.length+' unique relic pairs'));
@@ -134,6 +179,7 @@ $('#expand-hidden').onclick=()=>setVisibility('expanded');
 const hoverable=matchMedia('(hover:hover) and (pointer:fine)');
 $('#dock').addEventListener('mouseenter',()=>{if(hoverable.matches&&state.hoverExpand&&state.mode==='group'&&state.visibility==='compact'){state.visibility='expanded';sync()}});
 $('#dock').addEventListener('mouseleave',()=>{if(hoverable.matches&&state.hoverExpand&&state.autoHide&&state.mode==='group'&&state.visibility==='expanded'&&!names.some(id=>state.open[id])){state.visibility='compact';sync()}});
+$('#refreshrewards').onclick=refreshRewards;
 $('#group').onclick=()=>mode('group');$('#separate').onclick=()=>mode('separate');$('#openall').onclick=()=>{for(const id of names)state.open[id]=true;sync();note('Opened all panels (one at a time on phones).')};$('#closeall').onclick=()=>{for(const id of names)state.open[id]=false;if(state.mode==='group'&&state.autoHide)state.visibility='compact';sync();note('All panels minimized.')};
 $('#reset').onclick=()=>{state=initial();view();sync();note('Prototype layout and sample satchel reset. No game saves were touched.')};
 document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>state.open[b.dataset.open]?hidePanel(b.dataset.open):openPanel(b.dataset.open));
@@ -142,5 +188,5 @@ for(const id of names){const panel=$('#panel-'+id);drag(panel.querySelector('.ha
 drag($('#dockgrip'),$('#dock'),'dock');
 const tiles=['🎲','⚔️','🪓','🛡️','🏹','🔮','🧪','📖'];for(let i=0;i<56;i++)$('#tiles').append(el('div','tile',tiles[(i*17+Math.floor(i/8)*3)%tiles.length]));
 window.addEventListener('resize',()=>{if(matchMedia('(max-width:620px)').matches){sync();return}for(const id of names){const panel=$('#panel-'+id);if(!panel.hidden){const p=clampPanel(panel);state.positions[id].x=p.x;state.positions[id].y=p.y}}sync()});
-view();sync();note('Prototype ready. Try Auto-hide, Expanded, Compact and Hidden tab.');
+view();sync();refreshRewards();
 </script></body></html>
