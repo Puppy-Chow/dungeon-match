@@ -48,7 +48,7 @@ function clearCheckpoint(){
  if(!clear||!Array.isArray(clear.tiles)||clear.busy||clear.selected>=0)return;
  const current={tiles:clear.tiles.slice(),cleared:clear.cleared,unlocked:clear.unlocked,moves:clear.moves};
  if(!clearValidSnapshot(current))return;
- const history=(clear.history||[]).filter(clearValidSnapshot).slice(-100).map(h=>({...h,tiles:h.tiles.slice(),collected:Array.isArray(h.collected)?h.collected.filter(n=>Number.isInteger(n)&&n>=0&&n<24):[],ledger:Array.isArray(h.ledger)&&h.ledger.length===24?h.ledger.map(n=>Number.isInteger(n)?Math.max(0,Math.min(5,n)):0):null}));
+ const history=(clear.history||[]).filter(clearValidSnapshot).slice(-100).map(h=>({...h,tiles:h.tiles.slice(),collected:Array.isArray(h.collected)?h.collected.filter(n=>Number.isInteger(n)&&n>=0&&n<24):[],ledger:Array.isArray(h.ledger)&&h.ledger.length===24?h.ledger.map(n=>Number.isInteger(n)?Math.max(0,Math.min(5,n)):0):null,visitIndex:Number.isInteger(h.visitIndex)?h.visitIndex:null,visitPhase:h.visitPhase,visitCounts:Array.isArray(h.visitCounts)&&h.visitCounts.length===24?h.visitCounts.map(n=>Number.isInteger(n)?Math.max(0,Math.min(5,n)):0):null}));
  try{localStorage.setItem(CLEAR_SESSION_KEY,JSON.stringify({version:1,layout:$('layout')?.value,current,history,updated:Date.now()}))}catch(e){console.warn('Shattered Sigil checkpoint unavailable',e)}
 }
 function clearResumeCheckpoint(){
@@ -105,9 +105,9 @@ function clearTierReady(target){return clearLedger.every(n=>n>=target)}
 const SIGIL_VISIT_KEY='dungeon-match-lab-sigil-visits-v1';
 const SIGIL_TIER_REQUIREMENTS=[0,1,3,5];
 const SIGIL_TIER_DAMAGE=[0,2,4,5];
-function sigilInitialVisits(){return {version:1,index:0,phase:'available',tier:0,history:[]}}
+function sigilInitialVisits(){return {version:2,index:0,phase:'available',tier:0,counts:Array(24).fill(0),history:[]}}
 function sigilValidVisits(s){
- return s&&s.version===1&&Number.isInteger(s.index)&&s.index>=0&&s.index<=1000&&
+ return s&&s.version===2&&Array.isArray(s.counts)&&s.counts.length===24&&s.counts.every(n=>Number.isInteger(n)&&n>=0&&n<=5)&&Number.isInteger(s.index)&&s.index>=0&&s.index<=1000&&
  ['available','active','claimed','skipped'].includes(s.phase)&&Number.isInteger(s.tier)&&s.tier>=0&&s.tier<=3&&
  Array.isArray(s.history)&&s.history.length<=1001&&s.history.every(h=>h&&Number.isInteger(h.stage)&&h.stage>=10&&(h.stage-10)%30===0&&['claimed','skipped'].includes(h.result)&&Number.isInteger(h.tier)&&h.tier>=0&&h.tier<=3);
 }
@@ -119,30 +119,30 @@ let sigilVisits=sigilLoadVisits();
 function sigilStoreVisits(){try{localStorage.setItem(SIGIL_VISIT_KEY,JSON.stringify(sigilVisits))}catch(e){console.warn('Sigil simulated visit save unavailable',e)}}
 function sigilVisitStage(){return 10+sigilVisits.index*30}
 function sigilNextTier(){return Math.min(3,sigilVisits.tier+1)}
-function sigilVisitReady(){const next=sigilNextTier();return next<=3&&sigilVisits.tier<3&&clearTierReady(SIGIL_TIER_REQUIREMENTS[next])}
+function sigilVisitReady(){const next=sigilNextTier();return next<=3&&sigilVisits.tier<3&&sigilVisits.counts.every(n=>n>=SIGIL_TIER_REQUIREMENTS[next])}
 function sigilStartVisit(){
  if(sigilVisits.phase!=='available'||sigilVisits.tier===3)return;
- sigilVisits.phase='active';sigilStoreVisits();clearDraw('💎 Eligible realm visit opened. Practice collection is available for reward simulation.')
+ sigilVisits.phase='active';clear.history=[];sigilStoreVisits();clearDraw('💎 Eligible realm visit opened. Practice collection is available for reward simulation.')
 }
 function sigilClaimVisit(){
  if(sigilVisits.phase!=='active'||!sigilVisitReady())return;
- const next=sigilNextTier();sigilVisits.tier=next;sigilVisits.phase='claimed';
+ const next=sigilNextTier();sigilVisits.tier=next;sigilVisits.phase='claimed';clear.history=[];
  sigilVisits.history.push({stage:sigilVisitStage(),result:'claimed',tier:next});
  sigilStoreVisits();clearDraw('🏆 Simulated Tier '+['','I','II','III'][next]+' granted. This visit cannot grant another tier.')
 }
 function sigilLeaveVisit(){
  if(sigilVisits.phase!=='active'&&sigilVisits.phase!=='available')return;
- sigilVisits.phase='skipped';sigilVisits.history.push({stage:sigilVisitStage(),result:'skipped',tier:sigilVisits.tier});
+ sigilVisits.phase='skipped';clear.history=[];sigilVisits.history.push({stage:sigilVisitStage(),result:'skipped',tier:sigilVisits.tier});
  sigilStoreVisits();clearDraw('Expedition opportunity passed. Your practice collection remains intact for a later eligible visit.')
 }
 function sigilNextVisit(){
  if(!['claimed','skipped'].includes(sigilVisits.phase)||sigilVisits.tier===3)return;
- sigilVisits.index++;sigilVisits.phase='available';sigilStoreVisits();
+ sigilVisits.index++;sigilVisits.phase='available';clear.history=[];sigilStoreVisits();
  clearDraw('Next eligible realm transition loaded. Tier history and relic counts persisted.')
 }
 function sigilResetVisits(){
  if(!confirm('Restart only the simulated Shattered Sigil realm visits? Your practice relic quantities, boards, and campaign saves will stay intact.'))return;
- sigilVisits=sigilInitialVisits();sigilStoreVisits();clearDraw('Simulated visit history reset to Dungeon 10 → 11.')
+ sigilVisits=sigilInitialVisits();clear.history=[];sigilStoreVisits();clearDraw('Simulated visit history reset to Dungeon 10 → 11.')
 }
 function sigilVisitPanel(){
  const pane=document.createElement('section');pane.className='clear-collection sigil-visit-panel';
@@ -154,13 +154,13 @@ function sigilVisitPanel(){
  const phaseText=document.createElement('p');phaseText.className='clear-collection-note';
  if(tier===3)phaseText.textContent='All three simulated mastery tiers obtained. No additional tier awards.';
  else if(phase==='available')phaseText.textContent='Visit available. Opening it permits testing the next tier; skipping leaves current mastery unchanged.';
- else if(phase==='active')phaseText.textContent='Visit active. One tier maximum. Practice relic quantities are used solely to test readiness.';
+ else if(phase==='active')phaseText.textContent='Visit active. Matched pairs now add to this visit simulator’s own relic counts, independently of practice.';
  else if(phase==='claimed')phaseText.textContent='Tier claimed during this visit. A second claim is blocked; advance to the next eligible visit.';
  else phaseText.textContent='Visit skipped or left without a reward. Your relic counts carry forward.';
  pane.append(phaseText);
  if(tier<3){
-  const target=SIGIL_TIER_REQUIREMENTS[next],progress=clearTierProgress(target),total=target*24;
-  const goal=document.createElement('div');goal.className='sigil-visit-goal';goal.textContent='Next: Tier '+['','I','II','III'][next]+' · '+progress+'/'+total+' copies toward '+target+' of each relic · '+(sigilVisitReady()?'Ready to claim when active':'Not yet ready');pane.append(goal);
+  const target=SIGIL_TIER_REQUIREMENTS[next],progress=sigilVisits.counts.reduce((sum,n)=>sum+Math.min(target,n),0),total=target*24;
+  const goal=document.createElement('div');goal.className='sigil-visit-goal';goal.textContent='Next: Tier '+['','I','II','III'][next]+' · '+progress+'/'+total+' simulated copies toward '+target+' of each relic · '+(sigilVisitReady()?'Ready to claim when active':'Not yet ready');pane.append(goal);
  }
  const buttons=document.createElement('div');buttons.className='sigil-expedition-actions';
  const add=(text,callback,disabled=false)=>{const b=document.createElement('button');b.textContent=text;b.disabled=disabled;b.onclick=callback;buttons.append(b)};
@@ -171,7 +171,7 @@ function sigilVisitPanel(){
  pane.append(buttons);
  const last=sigilVisits.history.slice(-3);
  if(last.length){const recent=document.createElement('div');recent.className='clear-collection-note';recent.textContent='Visit history: '+last.map(h=>'D'+h.stage+' '+h.result+(h.result==='claimed'?' Tier '+['','I','II','III'][h.tier]:'')).join(' · ');pane.append(recent)}
- const note=document.createElement('p');note.className='clear-collection-note';note.textContent='This is a simulated visit state machine. It reads the practice ledger for eligibility; it does not change campaign stage, grant damage, or convert lab relics into campaign relics.';pane.append(note);
+ const note=document.createElement('p');note.className='clear-collection-note';note.textContent='This simulator has its own relic counts. Only pairs matched during an active visit add to those counts. Practice collections work separately and never award campaign trophies or damage. Visit rewards are hypothetical.';pane.append(note);
  return pane
 }
 
@@ -253,6 +253,10 @@ function clearRemove(matches){
  for(const i of matches){const v=clear.tiles[i];if(Number.isInteger(v))ids.set(v,(ids.get(v)||0)+1)}
  const found=[...ids].filter(([id,n])=>n===2).map(([id])=>id);
  for(const id of found)clearLedger[id]=Math.min(5,clearLedger[id]+1);
+ if(found.length&&sigilVisits.phase==='active'){
+  for(const id of found)sigilVisits.counts[id]=Math.min(5,sigilVisits.counts[id]+1);
+  sigilStoreVisits();
+ }
  if(found.length){clearStoreCollection();clear.lastDiscovery='✨ Recovered '+found.map(id=>symbols[id]+' '+clearNames[id]+' ('+clearLedger[id]+'/5)').join(', ')+'!'}
  else clear.lastDiscovery='';
  for(const i of matches)clear.tiles[i]=null;
@@ -260,7 +264,7 @@ function clearRemove(matches){
  if(matches.size)clearGravity();
 }
 function clearSave(){
- clear.history.push({tiles:clear.tiles.slice(),cleared:clear.cleared,unlocked:clear.unlocked,moves:clear.moves,collected:[...clearCollected],ledger:clearLedger.slice()});
+ clear.history.push({tiles:clear.tiles.slice(),cleared:clear.cleared,unlocked:clear.unlocked,moves:clear.moves,collected:[...clearCollected],ledger:clearLedger.slice(),visitIndex:sigilVisits.index,visitPhase:sigilVisits.phase,visitCounts:sigilVisits.counts.slice()});
  if(clear.history.length>100)clear.history.shift();
  clear.hint=null;
 }
@@ -270,6 +274,9 @@ function clearUndo(){
  if(!old){clearDraw('Nothing to undo yet.');return}
  Object.assign(clear,old,{selected:-1,hint:null});
  if(Array.isArray(old.ledger)&&old.ledger.length===24){clearLedger=old.ledger.slice();clearStoreCollection()}
+ if(old.visitPhase==='active'&&sigilVisits.phase==='active'&&old.visitIndex===sigilVisits.index&&Array.isArray(old.visitCounts)&&old.visitCounts.length===24){
+  sigilVisits.counts=old.visitCounts.slice();sigilStoreVisits()
+ }
  else if(Array.isArray(old.collected)){// Old checkpoints lack quantity history. Never erase migrated quantities.
   clearStoreCollection()
  }
