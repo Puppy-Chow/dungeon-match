@@ -8,6 +8,7 @@
 .sigil-expedition-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin-top:16px}
 .sigil-expedition-actions button{min-height:44px}
 @media(prefers-reduced-motion:no-preference){.sigil-expedition-dialog[open]{animation:sigilAppear .18s ease-out}@keyframes sigilAppear{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}}
+.clear-ledger-tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}.clear-ledger-tier{border:1px solid #765a92;background:#30233e;padding:9px 7px;border-radius:9px;min-width:0}.clear-ledger-tier strong{font-size:12px;color:#ffe0a0}.clear-ledger-tier .clear-progress{margin:7px 0 4px}.clear-relic .relic-state{white-space:normal;line-height:1.4}@media(max-width:470px){.clear-ledger-tiers{grid-template-columns:1fr 1fr}.clear-ledger-tier:last-child{grid-column:span 2}}
 </style></head><body><main><h1>⚔️ Dungeon Match — Mini-Game Development Lab</h1><p class="note">Isolated testing environment. Nothing here reads or changes your adventure save, score, trophies, or main combat screen. Experimental rules are not yet approved for release.</p><nav id="tabs" aria-label="Choose development test"><button data-game="memory">🃏 Memory</button><button data-game="clear">🧩 Clear Board</button><button data-game="boss">🐉 Final Boss</button><button data-game="dice">🎲 D20</button><button data-game="rune">🔮 Rune</button><button data-game="vault">🗝️ Vault</button></nav><section><h2 id="heading"></h2><p class="muted" id="description"></p><div id="controls" class="actions"></div><div id="status" class="status" role="status" aria-live="polite"></div><div id="game"></div><div id="actions" class="actions"></div></section><p class="muted">Testing only · Isolated prototype · Adventure progress is unaffected</p></main><script>
 'use strict';const $=id=>document.getElementById(id),symbols=['⚔️','🛡️','🏹','🪄','🔮','💎','🗝️','📜','🧪','👑','🐉','🦇','🕷️','🦉','🔥','❄️','⚡','🌊','🌿','🌙','⭐','☀️','🪙','🪓','🗡️','🏰','🧿','💀','🧙','🦄','🐺','🍄'];let game='',timeout=null,interval=null,epoch=0;function cancel(){epoch++;clearTimeout(timeout);clearInterval(interval);timeout=interval=null;if(typeof closeSigilDialog==='function')closeSigilDialog()}function btn(label,fn,where='actions'){let b=document.createElement('button');b.textContent=label;b.onclick=fn;$(where).append(b);return b}function status(s){$('status').textContent=s}function grid(cols,tiles,click){let g=document.createElement('div');g.className='grid';g.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;tiles.forEach((t,i)=>{let b=document.createElement('button');b.type='button';b.textContent=t.text||'';b.className=t.class||'';b.disabled=!!t.disabled;b.setAttribute('aria-label',t.label||('Tile '+(i+1)));b.onclick=()=>click(i);g.append(b)});return g}function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}function shuffle(a,random=Math.random){for(let i=a.length-1;i>0;i--){let j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}function open(g){cancel();game=g;$('controls').replaceChildren();$('actions').replaceChildren();$('game').replaceChildren();document.querySelectorAll('[data-game]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.game===g?'true':'false'));({memory:memoryStart,clear:clearStart,boss:bossStart,dice:diceStart,rune:runeStart,vault:vaultStart})[g]()}document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>open(b.dataset.game));
 // Memory Match: a turn is every two revealed tiles, whether matched or not.
@@ -30,6 +31,7 @@ function memoryNew(){cancel();const [rows,cols]=$('memsize').value.split('x').ma
 // with previous counterparts and 2 complete pairs. These layouts are experimental and not guaranteed winnable with adjacency and gravity.
 // Shattered Sigil lab collection is deliberately separate from campaign trophies.
 const CLEAR_COLLECTION_KEY='dungeon-match-lab-shattered-sigil-v1';
+const CLEAR_LEDGER_KEY='dungeon-match-lab-sigil-ledger-v1';
 // Independent, local-only Shattered Sigil expedition checkpoint (no campaign writes).
 const CLEAR_SESSION_KEY='dungeon-match-lab-sigil-expedition-v1';
 function clearValidSnapshot(x){
@@ -45,7 +47,7 @@ function clearCheckpoint(){
  if(!clear||!Array.isArray(clear.tiles)||clear.busy||clear.selected>=0)return;
  const current={tiles:clear.tiles.slice(),cleared:clear.cleared,unlocked:clear.unlocked,moves:clear.moves};
  if(!clearValidSnapshot(current))return;
- const history=(clear.history||[]).filter(clearValidSnapshot).slice(-100).map(h=>({...h,tiles:h.tiles.slice(),collected:Array.isArray(h.collected)?h.collected.filter(n=>Number.isInteger(n)&&n>=0&&n<24):[]}));
+ const history=(clear.history||[]).filter(clearValidSnapshot).slice(-100).map(h=>({...h,tiles:h.tiles.slice(),collected:Array.isArray(h.collected)?h.collected.filter(n=>Number.isInteger(n)&&n>=0&&n<24):[],ledger:Array.isArray(h.ledger)&&h.ledger.length===24?h.ledger.map(n=>Number.isInteger(n)?Math.max(0,Math.min(5,n)):0):null}));
  try{localStorage.setItem(CLEAR_SESSION_KEY,JSON.stringify({version:1,layout:$('layout')?.value,current,history,updated:Date.now()}))}catch(e){console.warn('Shattered Sigil checkpoint unavailable',e)}
 }
 function clearResumeCheckpoint(){
@@ -76,31 +78,58 @@ function curatedSigilTiles(board){
 
 function clearReadCollection(){try{const data=JSON.parse(localStorage.getItem(CLEAR_COLLECTION_KEY));return new Set(Array.isArray(data)?data.filter(n=>Number.isInteger(n)&&n>=0&&n<CLEAR_RELIC_TOTAL):[])}catch(e){return new Set()}}
 let clearCollected=clearReadCollection(),clearCollectionOpen=true,clear={};
-function clearStoreCollection(){try{localStorage.setItem(CLEAR_COLLECTION_KEY,JSON.stringify([...clearCollected].sort((a,b)=>a-b)))}catch(e){console.warn('Lab collection could not be saved',e)}}
-function clearResetCollection(){if(!confirm('Reset only the Shattered Sigil Testing Lab collection? Your main campaign and other mini-games will not change.'))return;clearCollected.clear();clearStoreCollection();clearDraw('Collection reset. Discover matching relic pairs to start again.')}
+// One-time migration: every previously discovered type starts at one copy.
+// Preserve the original key for the Floating Display Case.
+function clearReadLedger(){
+ let data=null;try{data=JSON.parse(localStorage.getItem(CLEAR_LEDGER_KEY)||'null')}catch(e){}
+ if(data?.version===1&&Array.isArray(data.counts)&&data.counts.length===CLEAR_RELIC_TOTAL&&data.counts.every(n=>Number.isInteger(n)&&n>=0&&n<=5))return data.counts.slice();
+ return Array.from({length:CLEAR_RELIC_TOTAL},(_,id)=>clearCollected.has(id)?1:0);
+}
+let clearLedger=clearReadLedger();
+function clearStoreCollection(){
+ try{
+  clearCollected=new Set(clearLedger.flatMap((n,i)=>n>0?[i]:[]));
+  localStorage.setItem(CLEAR_LEDGER_KEY,JSON.stringify({version:1,counts:clearLedger.slice(),updated:Date.now()}));
+  localStorage.setItem(CLEAR_COLLECTION_KEY,JSON.stringify([...clearCollected].sort((a,b)=>a-b)));
+ }catch(e){console.warn('Lab relic ledger could not be saved',e)}
+}
+function clearResetCollection(){
+ if(!confirm('Reset Shattered Sigil practice discoveries AND all 24 quantity counters? This cannot be undone. Your campaign is unchanged.'))return;
+ clearLedger=Array(CLEAR_RELIC_TOTAL).fill(0);clearCollected.clear();clear.history=[];
+ clearStoreCollection();clearDraw('Practice ledger reset. Matching pairs now begin at 0/5.');
+}
+function clearTierProgress(target){return clearLedger.reduce((sum,n)=>sum+Math.min(target,n),0)}
+function clearTierReady(target){return clearLedger.every(n=>n>=target)}
 function clearCollectionPanel(){
  const wrap=document.createElement('div');wrap.className='clear-collection';
  const heading=document.createElement('div');heading.className='clear-collection-head';
- const title=document.createElement('span');title.className='clear-collection-title';title.textContent='💎 Shattered Sigil · Relic Collection';
- const count=document.createElement('strong');count.textContent=clearCollected.size+'/'+CLEAR_RELIC_TOTAL;
+ const title=document.createElement('span');title.className='clear-collection-title';title.textContent='💎 Shattered Sigil · Practice Progress Ledger';
+ const count=document.createElement('strong');count.textContent=clearLedger.filter(n=>n>0).length+'/24 types';
  heading.append(title,count);wrap.append(heading);
- const progress=document.createElement('div');progress.className='clear-progress';progress.setAttribute('role','progressbar');progress.setAttribute('aria-label','Distinct relic pairs collected');progress.setAttribute('aria-valuemin','0');progress.setAttribute('aria-valuemax',String(CLEAR_RELIC_TOTAL));progress.setAttribute('aria-valuenow',String(clearCollected.size));
- const fill=document.createElement('i');fill.style.width=(clearCollected.size/CLEAR_RELIC_TOTAL*100)+'%';progress.append(fill);wrap.append(progress);
+ const tiers=document.createElement('div');tiers.className='clear-ledger-tiers';
+ for(const [target,name,reward] of [[1,'Tier I','+2%'],[3,'Tier II','+4%'],[5,'Tier III','+5%']]){
+  const earned=clearTierProgress(target),total=target*24,ready=clearTierReady(target);
+  const cell=document.createElement('div');cell.className='clear-ledger-tier';
+  const header=document.createElement('strong');header.textContent=name+' · '+earned+'/'+total;cell.append(header);
+  const line=document.createElement('div');line.className='clear-progress';line.setAttribute('role','progressbar');line.setAttribute('aria-label',name+' collection progress');line.setAttribute('aria-valuemin','0');line.setAttribute('aria-valuemax',String(total));line.setAttribute('aria-valuenow',String(earned));
+  const fill=document.createElement('i');fill.style.width=(100*earned/total)+'%';line.append(fill);cell.append(line);
+  const footer=document.createElement('span');footer.className='clear-collection-note';footer.textContent=(ready?'✓ Target met':'In progress')+' · proposed '+reward+' damage';cell.append(footer);tiers.append(cell);
+ }
+ wrap.append(tiers);
  const detail=document.createElement('details');detail.open=clearCollectionOpen;detail.ontoggle=()=>{clearCollectionOpen=detail.open};
- const summary=document.createElement('summary');summary.textContent='Show collection · '+(CLEAR_RELIC_TOTAL-clearCollected.size)+' still missing';detail.append(summary);
+ const summary=document.createElement('summary');summary.textContent='Show relic quantities · '+clearLedger.reduce((a,b)=>a+b,0)+'/120 copies';detail.append(summary);
  const cells=document.createElement('div');cells.className='clear-relics';
  for(let i=0;i<CLEAR_RELIC_TOTAL;i++){
-  const found=clearCollected.has(i),cell=document.createElement('div');cell.className='clear-relic'+(found?'':' missing');cell.title=clearNames[i]+(found?' — Found':' — Missing');
+  const copies=clearLedger[i],cell=document.createElement('div');cell.className='clear-relic'+(copies?'':' missing');cell.title=clearNames[i]+' — '+copies+' of 5 copies';
   const ico=document.createElement('span');ico.className='emblem';ico.textContent=symbols[i];
   const name=document.createElement('span');name.className='relic-name';name.textContent=clearNames[i];
-  const st=document.createElement('span');st.className='relic-state';st.textContent=found?'✓ Found':'Missing';
-  cell.append(ico,name,st);cells.append(cell)
+  const st=document.createElement('span');st.className='relic-state';st.textContent=copies+'/5 '+('●'.repeat(copies))+('○'.repeat(5-copies));
+  cell.append(ico,name,st);cells.append(cell);
  }
  detail.append(cells);wrap.append(detail);
- const note=document.createElement('div');note.className='clear-collection-note';note.textContent='Lab collection persists across layouts in this browser. Only actual matching pairs count. This does not award campaign trophies.';wrap.append(note);
- if(clearCollected.size===CLEAR_RELIC_TOTAL){const done=document.createElement('div');done.className='clear-collection-complete';done.textContent='🏆 All 24 relic pairs discovered! Lab collection complete.';wrap.append(done)}
+ const note=document.createElement('div');note.className='clear-collection-note';note.textContent='Practice ledger only. Each matched pair adds one copy, capped at 5. Previous discoveries migrate as 1 copy each. Campaign tier rewards require eligible realm transitions and allow one tier per visit.';wrap.append(note);
  return wrap
-}function clearStart(){$('heading').textContent='🧩 Clear the Board — Row Unlock Prototype';$('description').textContent='Eight rows × six columns. Upper rows are visible but locked. Bottom three rows begin open; rows unlock after progressively larger clearing milestones. Matching tiles disappear and all rows respond to gravity. Select two neighboring unlocked tiles to swap; unmatched swaps reverse. Identical neighboring tiles (including diagonals) can be cleared directly. Twelve experimental seeded layouts and three curated cross-screen candidates. The curated boards have valid opening opportunities, but full-board solvability is not yet verified. Expeditions finish when no legal moves remain; each recovered pair counts, even if the board is not cleared. Horizontal wraparound is standard: the first and last columns connect.';let anim=document.createElement('select');anim.id='clear-animation';[['full','Full — glow then clear'],['standard','Standard — quick flash'],['minimal','Eco — instant removal']].forEach(([v,t])=>anim.add(new Option(t,v)));try{anim.value=localStorage.getItem('dungeon-lab-clear-effects')||'standard'}catch(e){anim.value='standard'};anim.onchange=()=>{try{localStorage.setItem('dungeon-lab-clear-effects',anim.value)}catch(e){}};const animLabel=document.createElement('label');animLabel.append('Match effects ',anim);$('controls').append(animLabel);let sel=document.createElement('select');sel.id='layout';let seeded=document.createElement('optgroup');seeded.label='Original experimental layouts';for(let i=1;i<=12;i++)seeded.append(new Option('Layout '+i,i));sel.append(seeded);let curated=document.createElement('optgroup');curated.label='Curated cross-screen candidates';for(const board of CURATED_SIGIL_BOARDS)curated.append(new Option('★ '+board.name+' (candidate)',board.id));sel.append(curated);$('controls').append(sel);sel.onchange=clearNew;btn('Restart layout',clearNew);btn('Next layout',()=>{const values=[...sel.options].map(o=>o.value),i=values.indexOf(sel.value);sel.value=values[(i+1)%values.length];clearNew()});btn('↶ Undo',clearUndo);btn('💡 Hint',clearHint);btn('Reset lab collection',clearResetCollection);if(!clearResumeCheckpoint())clearNew()}function clearNew(){cancel();
+}function clearStart(){$('heading').textContent='🧩 Clear the Board — Row Unlock Prototype';$('description').textContent='Eight rows × six columns. Upper rows are visible but locked. Bottom three rows begin open; rows unlock after progressively larger clearing milestones. Matching tiles disappear and all rows respond to gravity. Select two neighboring unlocked tiles to swap; unmatched swaps reverse. Identical neighboring tiles (including diagonals) can be cleared directly. Twelve experimental seeded layouts and three curated cross-screen candidates. The curated boards have valid opening opportunities, but full-board solvability is not yet verified. Expeditions finish when no legal moves remain; each recovered pair counts, even if the board is not cleared. Horizontal wraparound is standard: the first and last columns connect.';let anim=document.createElement('select');anim.id='clear-animation';[['full','Full — glow then clear'],['standard','Standard — quick flash'],['minimal','Eco — instant removal']].forEach(([v,t])=>anim.add(new Option(t,v)));try{anim.value=localStorage.getItem('dungeon-lab-clear-effects')||'standard'}catch(e){anim.value='standard'};anim.onchange=()=>{try{localStorage.setItem('dungeon-lab-clear-effects',anim.value)}catch(e){}};const animLabel=document.createElement('label');animLabel.append('Match effects ',anim);$('controls').append(animLabel);let sel=document.createElement('select');sel.id='layout';let seeded=document.createElement('optgroup');seeded.label='Original experimental layouts';for(let i=1;i<=12;i++)seeded.append(new Option('Layout '+i,i));sel.append(seeded);let curated=document.createElement('optgroup');curated.label='Curated cross-screen candidates';for(const board of CURATED_SIGIL_BOARDS)curated.append(new Option('★ '+board.name+' (candidate)',board.id));sel.append(curated);$('controls').append(sel);sel.onchange=clearNew;btn('Restart layout',clearNew);btn('Next layout',()=>{const values=[...sel.options].map(o=>o.value),i=values.indexOf(sel.value);sel.value=values[(i+1)%values.length];clearNew()});btn('↶ Undo',clearUndo);btn('💡 Hint',clearHint);btn('Reset lab collection',clearResetCollection);clearStoreCollection();if(!clearResumeCheckpoint())clearNew()}function clearNew(){cancel();
  const choice=$('layout').value,board=CURATED_SIGIL_BOARDS.find(b=>b.id===choice);
  if(board){const tiles=curatedSigilTiles(board);clear={rows:board.rows.map(r=>r.split(' ').map(c=>'ABCDEFGHIJKLMNOPQRSTUVWX'.indexOf(c))),tiles,cleared:0,selected:-1,unlocked:3,moves:0,busy:false,history:[],hint:null};clearDraw('★ '+board.name+' — curated candidate. Use swaps and gravity to seek distant pairs; full clear not yet guaranteed.');return}
  const random=rng(1009+Number(choice)*7919);let rows=Array.from({length:8},()=>[]),id=0;const pair=()=>{const x=id++;return[x,x]};let singles=[];for(let j=0;j<8;j++)rows[7-Math.floor(j/3)].push(...pair()); // 8 pairs distributed in bottom three rows
@@ -147,16 +176,16 @@ function clearRemove(matches){
  // Count relic types only when the two matching tiles have really been removed.
  const ids=new Map();
  for(const i of matches){const v=clear.tiles[i];if(Number.isInteger(v))ids.set(v,(ids.get(v)||0)+1)}
- const newly=[...ids].filter(([id,n])=>n===2&&!clearCollected.has(id)).map(([id])=>id);
- for(const id of newly)clearCollected.add(id);
- if(newly.length){clearStoreCollection();clear.lastDiscovery='✨ New relic'+(newly.length>1?'s':'')+' discovered: '+newly.map(id=>symbols[id]+' '+clearNames[id]).join(', ')+'!'}
+ const found=[...ids].filter(([id,n])=>n===2).map(([id])=>id);
+ for(const id of found)clearLedger[id]=Math.min(5,clearLedger[id]+1);
+ if(found.length){clearStoreCollection();clear.lastDiscovery='✨ Recovered '+found.map(id=>symbols[id]+' '+clearNames[id]+' ('+clearLedger[id]+'/5)').join(', ')+'!'}
  else clear.lastDiscovery='';
  for(const i of matches)clear.tiles[i]=null;
  clear.cleared+=matches.size;
  if(matches.size)clearGravity();
 }
 function clearSave(){
- clear.history.push({tiles:clear.tiles.slice(),cleared:clear.cleared,unlocked:clear.unlocked,moves:clear.moves,collected:[...clearCollected]});
+ clear.history.push({tiles:clear.tiles.slice(),cleared:clear.cleared,unlocked:clear.unlocked,moves:clear.moves,collected:[...clearCollected],ledger:clearLedger.slice()});
  if(clear.history.length>100)clear.history.shift();
  clear.hint=null;
 }
@@ -165,7 +194,10 @@ function clearUndo(){
  const old=clear.history.pop();
  if(!old){clearDraw('Nothing to undo yet.');return}
  Object.assign(clear,old,{selected:-1,hint:null});
- if(Array.isArray(old.collected)){clearCollected=new Set(old.collected);clearStoreCollection()}
+ if(Array.isArray(old.ledger)&&old.ledger.length===24){clearLedger=old.ledger.slice();clearStoreCollection()}
+ else if(Array.isArray(old.collected)){// Old checkpoints lack quantity history. Never erase migrated quantities.
+  clearStoreCollection()
+ }
  clearDraw('↶ Previous move restored; collection updated.');
 }
 function clearLegalMoves(){
@@ -228,7 +260,7 @@ function clearDrawExpeditionSummary(){
  const stat=document.createElement('div');stat.className='sigil-expedition-stat';
  const big=document.createElement('strong');big.textContent=collected+' / 24';stat.append(big);
  const details=document.createElement('div');details.textContent='pairs collected · '+remaining+' remaining · '+clear.moves+' moves';stat.append(details);dialog.append(stat);
- const note=document.createElement('p');note.className='clear-collection-note';note.textContent='Testing Lab: your practice discoveries persist, but no campaign rewards are awarded.';dialog.append(note);
+ const note=document.createElement('p');note.className='clear-collection-note';note.textContent='Testing Lab: practice quantities persist; no campaign rewards are awarded.';dialog.append(note);
  const actions=document.createElement('div');actions.className='sigil-expedition-actions';
  if(clear.history.length){const undo=document.createElement('button');undo.textContent='↶ Undo last move';undo.onclick=()=>{closeSigilDialog();clearUndo()};actions.append(undo)}
  const another=document.createElement('button');another.textContent='▶ Play another board';another.className='gold';another.onclick=()=>{closeSigilDialog();const select=$('layout'),options=[...select.options].map(o=>o.value);select.value=options[(options.indexOf(select.value)+1)%options.length];clearNew()};actions.append(another);
