@@ -29,8 +29,8 @@ main{max-width:1050px;margin:auto;padding:8px 18px 100px}.mock{max-width:520px;p
 @media(max-width:620px){main{padding:6px 9px 120px}header{padding:14px 10px}.mock{max-width:none;padding:9px}.tile{font-size:clamp(14px,4vw,20px)}.window{width:calc(100vw - 20px)!important;min-width:0;max-height:calc(100dvh - 95px);resize:none;left:10px!important;top:auto!important;bottom:calc(87px + env(safe-area-inset-bottom))!important}.dock{right:8px;bottom:calc(8px + env(safe-area-inset-bottom));padding:5px}.dock .dockbtn{min-width:62px}.window .handle{touch-action:auto;cursor:default}.dock .grip{touch-action:none}}
 </style></head><body>
 <header><h1>🎒 Floating Possessions Lab</h1>
-<div class="small">Dungeon Match · Standalone interface experiment. The Trophy Room now reads real campaign achievements on this browser without changing them. Collections and the Bag remain sample-only. Your adventure save is never modified by this page.</div>
-<div class="controls"><button class="action primary" id="group" aria-pressed="true">◈ Grouped dock</button><button class="action" id="separate" aria-pressed="false">▣ Separate windows</button><label class="orient-label" for="orientation">Dock shape <select id="orientation"><option value="horizontal">↔ Horizontal</option><option value="vertical">↕ Vertical</option><option value="diagonal">↘ Diagonal</option></select></label><label class="orient-label" for="compacticon">Compact icon <select id="compacticon"><option value="trophy">🏆 Trophy</option><option value="case">💎 Diamond</option><option value="bag">🎒 Bag</option></select></label><label class="orient-label" for="autohide"><input id="autohide" type="checkbox"> Auto-hide</label><label class="orient-label" for="hoverexpand"><input id="hoverexpand" type="checkbox"> Expand on hover (desktop)</label><button class="action" id="expanddock">Expanded</button><button class="action" id="compactdock">Compact</button><button class="action" id="hidedock">Hidden tab</button><button class="action" id="openall">Open all</button><button class="action" id="closeall">Minimize all</button><button class="action" id="refreshrewards">↻ Refresh campaign rewards</button><button class="action" id="reset">Reset layout</button></div></header>
+<div class="small">Dungeon Match · Standalone interface experiment. The Trophy Room now reads real campaign achievements on this browser without changing them. The Display Case reads your Shattered Sigil Testing Lab discoveries. The Bag remains sample-only. Your adventure save is never modified by this page.</div>
+<div class="controls"><button class="action primary" id="group" aria-pressed="true">◈ Grouped dock</button><button class="action" id="separate" aria-pressed="false">▣ Separate windows</button><label class="orient-label" for="orientation">Dock shape <select id="orientation"><option value="horizontal">↔ Horizontal</option><option value="vertical">↕ Vertical</option><option value="diagonal">↘ Diagonal</option></select></label><label class="orient-label" for="compacticon">Compact icon <select id="compacticon"><option value="trophy">🏆 Trophy</option><option value="case">💎 Diamond</option><option value="bag">🎒 Bag</option></select></label><label class="orient-label" for="autohide"><input id="autohide" type="checkbox"> Auto-hide</label><label class="orient-label" for="hoverexpand"><input id="hoverexpand" type="checkbox"> Expand on hover (desktop)</label><button class="action" id="expanddock">Expanded</button><button class="action" id="compactdock">Compact</button><button class="action" id="hidedock">Hidden tab</button><button class="action" id="openall">Open all</button><button class="action" id="closeall">Minimize all</button><button class="action" id="refreshrewards">↻ Refresh campaign rewards</button><button class="action" id="refreshcollection">↻ Refresh relics</button><button class="action" id="reset">Reset layout</button></div></header>
 <main><section class="mock" aria-label="Non-interactive sample combat board"><div class="stats"><strong>⚔️ DUNGEON MATCH · PREVIEW</strong><span>Dungeon 11</span></div><div class="enemy"><span>🐲 Thunder Dragon</span><span>HP 400 / 500</span></div><div id="tiles" class="tiles" aria-hidden="true"></div><div class="meters"><span>❤️ 85</span><span>🛡️ 20</span><span>🔮 15</span><span>🎲 35%</span></div><div class="small" style="text-align:center">Sample board — gameplay disabled</div></section>
 <p class="warning">Try opening the 🏆 Trophy, 💎 Display Case, and 🎒 Bag. In <b>Grouped dock</b> mode they begin minimized together; choose horizontal, vertical, or diagonal arrangement, then drag the dock by ⠿ to move it. In <b>Separate windows</b> mode each panel can be dragged by its heading and resized from its lower-right corner on desktop. Mobile uses compact overlays so the play board keeps its size.</p><p id="notice" class="small" aria-live="polite"></p></main>
 <div id="dock" class="dock" aria-label="Possessions dock"><button class="grip" id="dockgrip" title="Drag the dock" aria-label="Drag grouped dock">⠿</button><button class="dockbtn" data-open="trophy"><strong>🏆</strong>Trophies<span class="dot">1</span></button><button class="dockbtn" data-open="case"><strong>💎</strong>Case<span class="dot">6</span></button><button class="dockbtn" data-open="bag"><strong>🎒</strong>Bag<span class="dot">4</span></button><button class="collapse-trigger" id="collapse-dock" aria-label="Collapse dock">«</button><button class="compact-trigger" id="expand-compact" aria-label="Expand possessions dock">🎒</button><button class="hidden-trigger" id="expand-hidden" aria-label="Show possessions dock">❮</button></div>
@@ -126,10 +126,36 @@ function trophyView(){
   row.lastChild.append(p);v.append(row)
  }
 }
-function collectionView(){const v=$('#view-case'),entries=getItems('collection'),found=new Set(state.ownership.collections);v.replaceChildren(el('div','note','Registry-driven display case. This illustrative collection is separate from Shattered Sigil Testing Lab progress.'));
- v.append(el('p','small','💎 Shattered Sigil · '+entries.filter(item=>found.has(item.id)).length+'/'+entries.length+' unique relic pairs'));
- const bar=el('div','bar');const fill=el('i');fill.style.width=(100*entries.filter(item=>found.has(item.id)).length/Math.max(1,entries.length))+'%';bar.append(fill);v.append(bar);
- const grid=el('div','collection');for(const item of entries){const owned=found.has(item.id),cell=el('div','relic'+(owned?'':' missing'));cell.title=item.name+' · '+(owned?'Found':'Missing');cell.append(el('div','',item.icon),el('small','',item.name),el('small','',owned?'✓ Found':'Missing'));grid.append(cell)}v.append(grid)
+// Read-only mapping from the Shattered Sigil Testing Lab's 0-based relic IDs.
+// Never write this key: discoveries are owned by mini-game-lab.html.
+const SIGIL_LAB_COLLECTION_KEY='dungeon-match-lab-shattered-sigil-v1';
+let sigilCollection={status:'unread',indices:new Set(),source:'Shattered Sigil Testing Lab'};
+function refreshCollection(announce=true){
+ try{
+  const raw=localStorage.getItem(SIGIL_LAB_COLLECTION_KEY);
+  if(raw===null){sigilCollection={status:'no-data',indices:new Set(),source:'Shattered Sigil Testing Lab'}}
+  else{const data=JSON.parse(raw);
+   if(!Array.isArray(data))throw Error('Unsupported collection format');
+   sigilCollection={status:'ready',indices:new Set(data.filter(n=>Number.isInteger(n)&&n>=0&&n<24)),source:'Shattered Sigil Testing Lab'}}
+ }catch(e){sigilCollection={status:'error',indices:new Set(),source:'Shattered Sigil Testing Lab'}}
+ collectionView();
+ if(announce)note(sigilCollection.status==='ready'?'Loaded '+sigilCollection.indices.size+' of 24 discovered relics from the Testing Lab.':sigilCollection.status==='no-data'?'No Shattered Sigil discoveries found in this browser yet.':'The Testing Lab collection could not be read.');
+}
+function collectionView(){
+ const v=$('#view-case'),entries=getItems('collection'),found=sigilCollection.indices;
+ v.replaceChildren();
+ const status=sigilCollection.status==='ready'?'✓ Connected to actual Shattered Sigil Testing Lab collection':
+ sigilCollection.status==='no-data'?'No Shattered Sigil Testing Lab collection found on this browser.':
+ sigilCollection.status==='error'?'Could not read the saved Shattered Sigil collection.':'Checking saved Shattered Sigil relics…';
+ v.append(el('div','note',status));
+ v.append(el('p','small','💎 Shattered Sigil · '+(sigilCollection.status==='ready'?found.size+' / '+entries.length+' unique relics discovered':'Discovery count unavailable')));
+ v.append(el('p','small','Read-only Testing Lab progress. This is NOT a campaign trophy, permanent bonus, or reward tier.'));
+ if(sigilCollection.status==='no-data')v.append(el('p','small','Play Shattered Sigil in the separate Mini-game Testing Lab, then return here and select Refresh relics.'));
+ if(sigilCollection.status!=='ready')return;
+ const bar=el('div','bar'),fill=el('i');fill.style.width=(100*found.size/Math.max(1,entries.length))+'%';bar.append(fill);v.append(bar);
+ const grid=el('div','collection');
+ for(let i=0;i<entries.length;i++){const item=entries[i],owned=found.has(i),cell=el('div','relic'+(owned?'':' missing'));cell.title=item.name+' · '+(owned?'Found':'Missing');cell.append(el('div','',owned?item.icon:'❔'),el('small','',owned?item.name:'Unknown'),el('small','',owned?'✓ Found':'Missing'));grid.append(cell)}
+ v.append(grid);
 }
 function bagView(){const v=$('#view-bag');v.replaceChildren(el('div','note','Shared registry definitions and separate sample quantities. Use / Collect does not change actual combat, mana, trophies or saves.'));
  for(const item of getItems('potion')){const id=item.id,amount=state.potions[id]||0,r=itemRow(item),qty=el('span','chip',amount+'/'+item.maxStack),actions=el('div','row');actions.style.justifyContent='flex-start';
@@ -158,7 +184,7 @@ function sync(){const mobile=matchMedia('(max-width:620px)').matches;
  for(const id of names){const p=$('#panel-'+id),pos=state.positions[id];p.hidden=!state.open[id];if(!mobile){p.style.left=pos.x+'px';p.style.top=pos.y+'px';p.style.width=pos.w+'px';p.style.height=pos.h+'px';p.style.bottom='auto'}else{p.style.width='';p.style.height=''}}
  if(mobile&&names.filter(id=>state.open[id]).length>1){const id=names.find(id=>state.open[id]);for(const other of names)if(other!==id){state.open[other]=false;$('#panel-'+other).hidden=true}}
  save()}
-function openPanel(id){if(!names.includes(id))return;const mobile=matchMedia('(max-width:620px)').matches;if(mobile)for(const other of names)state.open[other]=false;state.open[id]=true;if(state.mode==='group')state.visibility='expanded';sync();const p=$('#panel-'+id);p.style.zIndex=String(++z);p.querySelector('.handle button').focus()}
+function openPanel(id){if(!names.includes(id))return;if(id==='case')refreshCollection(false);const mobile=matchMedia('(max-width:620px)').matches;if(mobile)for(const other of names)state.open[other]=false;state.open[id]=true;if(state.mode==='group')state.visibility='expanded';sync();const p=$('#panel-'+id);p.style.zIndex=String(++z);p.querySelector('.handle button').focus()}
 function hidePanel(id){state.open[id]=false;if(state.mode==='group'&&state.autoHide&&!names.some(n=>state.open[n]))state.visibility='compact';sync();const trigger=document.querySelector('[data-open="'+id+'"]');if(!$('#dock').hidden&&trigger)trigger.focus()}
 function mode(next){state.mode=next;if(next==='group'){for(const id of names)state.open[id]=false;state.visibility=state.autoHide?'compact':'expanded'}else{for(const id of names)state.open[id]=false;state.open.trophy=true}sync();note(next==='group'?'Dock icons can open each panel. Drag ⠿ to move the dock.':'Drag any panel heading to reposition. Resize using its lower-right corner on desktop.')}
 function drag(handle,target,kind){let drag=null;handle.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button')&&kind!=='dock')return;if(matchMedia('(max-width:620px)').matches&&kind!=='dock')return;const box=target.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:box.left,top:box.top};handle.setPointerCapture(e.pointerId);if(kind!=='dock')target.style.zIndex=String(++z);e.preventDefault()});
@@ -180,6 +206,8 @@ const hoverable=matchMedia('(hover:hover) and (pointer:fine)');
 $('#dock').addEventListener('mouseenter',()=>{if(hoverable.matches&&state.hoverExpand&&state.mode==='group'&&state.visibility==='compact'){state.visibility='expanded';sync()}});
 $('#dock').addEventListener('mouseleave',()=>{if(hoverable.matches&&state.hoverExpand&&state.autoHide&&state.mode==='group'&&state.visibility==='expanded'&&!names.some(id=>state.open[id])){state.visibility='compact';sync()}});
 $('#refreshrewards').onclick=refreshRewards;
+$('#refreshcollection').onclick=()=>refreshCollection(true);
+window.addEventListener('storage',e=>{if(e.key===SIGIL_LAB_COLLECTION_KEY)refreshCollection(false);});
 $('#group').onclick=()=>mode('group');$('#separate').onclick=()=>mode('separate');$('#openall').onclick=()=>{for(const id of names)state.open[id]=true;sync();note('Opened all panels (one at a time on phones).')};$('#closeall').onclick=()=>{for(const id of names)state.open[id]=false;if(state.mode==='group'&&state.autoHide)state.visibility='compact';sync();note('All panels minimized.')};
 $('#reset').onclick=()=>{state=initial();view();sync();note('Prototype layout and sample satchel reset. No game saves were touched.')};
 document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>state.open[b.dataset.open]?hidePanel(b.dataset.open):openPanel(b.dataset.open));
@@ -188,5 +216,5 @@ for(const id of names){const panel=$('#panel-'+id);drag(panel.querySelector('.ha
 drag($('#dockgrip'),$('#dock'),'dock');
 const tiles=['🎲','⚔️','🪓','🛡️','🏹','🔮','🧪','📖'];for(let i=0;i<56;i++)$('#tiles').append(el('div','tile',tiles[(i*17+Math.floor(i/8)*3)%tiles.length]));
 window.addEventListener('resize',()=>{if(matchMedia('(max-width:620px)').matches){sync();return}for(const id of names){const panel=$('#panel-'+id);if(!panel.hidden){const p=clampPanel(panel);state.positions[id].x=p.x;state.positions[id].y=p.y}}sync()});
-view();sync();refreshRewards();
+view();sync();refreshCollection(false);refreshRewards();
 </script></body></html>
