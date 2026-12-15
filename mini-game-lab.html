@@ -10,6 +10,11 @@
 @media(prefers-reduced-motion:no-preference){.sigil-expedition-dialog[open]{animation:sigilAppear .18s ease-out}@keyframes sigilAppear{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}}
 .clear-ledger-tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}.clear-ledger-tier{border:1px solid #765a92;background:#30233e;padding:9px 7px;border-radius:9px;min-width:0}.clear-ledger-tier strong{font-size:12px;color:#ffe0a0}.clear-ledger-tier .clear-progress{margin:7px 0 4px}.clear-relic .relic-state{white-space:normal;line-height:1.4}@media(max-width:470px){.clear-ledger-tiers{grid-template-columns:1fr 1fr}.clear-ledger-tier:last-child{grid-column:span 2}}
 .sigil-visit-panel{margin-bottom:12px}.sigil-visit-panel p{margin:8px 0;font-size:13px}.sigil-visit-badge{background:#453850;border:1px solid #8e77a0;border-radius:7px;color:#ddc9f1;padding:4px 7px;font-size:10px;font-weight:800;letter-spacing:.06em}.sigil-visit-goal{background:#30243e;border-radius:8px;padding:9px;color:#ffe3a8;font-size:12px}.sigil-visit-panel .sigil-expedition-actions{justify-content:flex-start;margin:10px 0}.sigil-visit-panel .sigil-expedition-actions button{font-size:12px}.sigil-visit-panel button:disabled{opacity:.4;cursor:not-allowed}
+.rune-interaction{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;min-height:132px;width:100%;max-width:470px}
+.rune-interaction>.rune-primary,.rune-interaction>.rune-pad,.rune-interaction>.rune-study{grid-area:1/1}
+.rune-interaction>.rune-primary{justify-self:start;min-height:44px}
+.rune-interaction>.rune-study{margin:0}
+.rune-message{min-height:52px;display:flex;align-items:center}
 </style></head><body><main><h1>⚔️ Dungeon Match — Mini-Game Development Lab</h1><p class="note">Isolated testing environment. Nothing here reads or changes your adventure save, score, trophies, or main combat screen. Experimental rules are not yet approved for release.</p><nav id="tabs" aria-label="Choose development test"><button data-game="memory">🃏 Memory</button><button data-game="clear">🧩 Clear Board</button><button data-game="boss">🐉 Final Boss</button><button data-game="dice">🎲 D20</button><button data-game="rune">🔮 Rune</button><button data-game="vault">🗝️ Vault</button></nav><section><h2 id="heading"></h2><p class="muted" id="description"></p><div id="controls" class="actions"></div><div id="status" class="status" role="status" aria-live="polite"></div><div id="game"></div><div id="actions" class="actions"></div></section><p class="muted">Testing only · Isolated prototype · Adventure progress is unaffected</p></main><script>
 'use strict';const $=id=>document.getElementById(id),symbols=['⚔️','🛡️','🏹','🪄','🔮','💎','🗝️','📜','🧪','👑','🐉','🦇','🕷️','🦉','🔥','❄️','⚡','🌊','🌿','🌙','⭐','☀️','🪙','🪓','🗡️','🏰','🧿','💀','🧙','🦄','🐺','🍄'];let game='',timeout=null,interval=null,epoch=0;function cancel(){epoch++;clearTimeout(timeout);clearInterval(interval);timeout=interval=null;if(typeof closeSigilDialog==='function')closeSigilDialog()}function btn(label,fn,where='actions'){let b=document.createElement('button');b.textContent=label;b.onclick=fn;$(where).append(b);return b}function status(s){$('status').textContent=s}function grid(cols,tiles,click){let g=document.createElement('div');g.className='grid';g.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;tiles.forEach((t,i)=>{let b=document.createElement('button');b.type='button';b.textContent=t.text||'';b.className=t.class||'';b.disabled=!!t.disabled;b.setAttribute('aria-label',t.label||('Tile '+(i+1)));b.onclick=()=>click(i);g.append(b)});return g}function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}function shuffle(a,random=Math.random){for(let i=a.length-1;i>0;i--){let j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}function open(g){cancel();game=g;$('controls').replaceChildren();$('actions').replaceChildren();$('game').replaceChildren();document.querySelectorAll('[data-game]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.game===g?'true':'false'));({memory:memoryStart,clear:clearStart,boss:bossStart,dice:diceStart,rune:runeStart,vault:vaultStart})[g]()}document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>open(b.dataset.game));
 // Memory Match: a turn is every two revealed tiles, whether matched or not.
@@ -679,9 +684,29 @@ let rune={};
 function runeStart(){
  $('heading').textContent='🔮 Eight Rune Trials — 8×8 Memory Board';
  $('description').textContent='Memorize the glowing runes, then repeat them using the rune buttons. Completed rows retain their rune icons greyed out. Unused cells stay blank. Three attempts per row; mistakes never erase completed rows.';
+ // Create stable elements once per Rune session; updating them in place avoids
+ // losing the focused button and triggering browser scroll anchoring.
+ $('controls').replaceChildren();$('actions').replaceChildren();$('game').replaceChildren();
  rune={row:0,sequence:[],history:[],input:0,attempts:3,showing:false,complete:false,celebrate:false,auto:true,message:'Begin Row 1 to illuminate the board.'};
- const autoLabel=document.createElement('label');const autoCheck=document.createElement('input');autoCheck.type='checkbox';autoCheck.checked=true;autoCheck.onchange=()=>{rune.auto=autoCheck.checked};autoLabel.append(autoCheck,document.createTextNode(' Automatically advance after row celebration'));$('controls').append(autoLabel);
- runeDraw();
+ const autoLabel=document.createElement('label'),autoCheck=document.createElement('input');
+ autoCheck.type='checkbox';autoCheck.checked=true;autoCheck.onchange=()=>{rune.auto=autoCheck.checked};
+ autoLabel.append(autoCheck,document.createTextNode(' Automatically advance after row celebration'));$('controls').append(autoLabel);
+ const board=document.createElement('div');board.className='grid rune-board';
+ board.style.gridTemplateColumns='repeat(8,minmax(0,1fr))';
+ const cells=[];
+ for(let i=0;i<64;i++){const b=document.createElement('button');b.type='button';b.disabled=true;board.append(b);cells.push(b)}
+ const note=document.createElement('p');note.className='note rune-message';note.setAttribute('aria-live','polite');
+ $('game').append(board,note);
+ const interaction=document.createElement('div');interaction.className='rune-interaction';
+ const action=document.createElement('button');action.type='button';action.className='rune-primary';
+ action.onclick=()=>{if(rune.complete){runeStart();return}rune.celebrate=false;runeNext()};
+ const pad=document.createElement('div');pad.className='rune-pad';
+ const choices=[];
+ runeGlyphs.forEach((glyph,i)=>{const b=document.createElement('button');b.type='button';b.textContent=glyph;b.setAttribute('aria-label','Rune '+(i+1));b.onclick=()=>runeTap(i);pad.append(b);choices.push(b)});
+ const study=document.createElement('p');study.className='muted rune-study';study.textContent='Study the current row. The runes will hide shortly.';
+ interaction.append(action,pad,study);$('actions').append(interaction);
+ rune.ui={cells,note,action,pad,choices,study};
+ runeDraw()
 }
 function runeNext(){
  if(rune.row>=8||rune.showing)return;
@@ -706,24 +731,21 @@ function runeTap(i){
 }
 function runeDraw(){
  status('🔮 Rows completed '+rune.row+'/8 · '+(rune.complete?'Victory!':'Row '+(rune.row+1)+' · '+rune.attempts+' attempts'));
- $('game').replaceChildren();$('actions').replaceChildren();
- const board=document.createElement('div');board.className='grid rune-board';board.style.gridTemplateColumns='repeat(8,minmax(0,1fr))';
+ const ui=rune.ui;if(!ui)return;
  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
-  const b=document.createElement('button');b.type='button';b.disabled=true;
+  const b=ui.cells[r*8+c];
   b.className=r<rune.row?(c<rune.history[r].length?(r===rune.row-1&&rune.celebrate?'rune-celebrate':'rune-done'):'rune-future'):r===rune.row&&c<Math.min(8,3+r)?'rune-current':'rune-future';
   b.textContent=r<rune.row?(c<rune.history[r].length?runeGlyphs[rune.history[r][c]]:''):r===rune.row?(rune.showing?(c<rune.sequence.length?runeGlyphs[rune.sequence[c]]:''):(c<rune.sequence.length?(c<rune.input?'✓':'✧'):'')):'';
-  board.append(b)
  }
- $('game').append(board);
- const note=document.createElement('p');note.className='note';note.textContent=rune.message;$('game').append(note);
- if(rune.complete){btn('Play again',runeStart);return}
- if(!rune.sequence.length)btn(rune.celebrate?'▶ Continue now':'▶ Begin Row '+(rune.row+1),()=>{rune.celebrate=false;runeNext()});
- else if(!rune.showing){
-  const pad=document.createElement('div');pad.className='rune-pad';$('actions').append(pad);
-  runeGlyphs.forEach((glyph,i)=>{const b=document.createElement('button');b.textContent=glyph;b.setAttribute('aria-label','Rune '+(i+1));b.onclick=()=>runeTap(i);pad.append(b)})
- }else{const p=document.createElement('p');p.className='muted';p.textContent='Study the current row. The runes will hide shortly.';$('actions').append(p)}
+ ui.note.textContent=rune.message;
+ const primary=rune.complete||!rune.sequence.length;
+ const selecting=!rune.complete&&rune.sequence.length&&!rune.showing;
+ ui.action.textContent=rune.complete?'Play again':rune.celebrate?'▶ Continue now':'▶ Begin Row '+(rune.row+1);
+ ui.action.style.visibility=primary?'visible':'hidden';ui.action.disabled=!primary;
+ ui.pad.style.visibility=selecting?'visible':'hidden';
+ ui.choices.forEach(b=>b.disabled=!selecting);
+ ui.study.style.visibility=!primary&&!selecting?'visible':'hidden';
 }
-
 let vault={};
 const vaultColors=['Red','Blue','Green'];
 const vaultPrizes=[{name:'💎 Treasure',value:100},{name:'🗝️ Golden key',value:65},{name:'🕷️ Trap',value:-65}];
