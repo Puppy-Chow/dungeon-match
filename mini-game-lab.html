@@ -30,6 +30,33 @@ function memoryNew(){cancel();const [rows,cols]=$('memsize').value.split('x').ma
 // with previous counterparts and 2 complete pairs. These layouts are experimental and not guaranteed winnable with adjacency and gravity.
 // Shattered Sigil lab collection is deliberately separate from campaign trophies.
 const CLEAR_COLLECTION_KEY='dungeon-match-lab-shattered-sigil-v1';
+// Independent, local-only Shattered Sigil expedition checkpoint (no campaign writes).
+const CLEAR_SESSION_KEY='dungeon-match-lab-sigil-expedition-v1';
+function clearValidSnapshot(x){
+ if(!x||!Array.isArray(x.tiles)||x.tiles.length!==48||!x.tiles.every(v=>v===null||(Number.isInteger(v)&&v>=0&&v<24)))return false;
+ const counts=Array.from({length:24},(_,i)=>x.tiles.filter(v=>v===i).length);
+ if(counts.some(n=>n!==0&&n!==2))return false;
+ const gone=x.tiles.filter(v=>v===null).length;
+ return gone%2===0&&Number.isInteger(x.cleared)&&x.cleared===gone&&
+ Number.isInteger(x.moves)&&x.moves>=0&&
+ Number.isInteger(x.unlocked)&&x.unlocked>=3&&x.unlocked<=8;
+}
+function clearCheckpoint(){
+ if(!clear||!Array.isArray(clear.tiles)||clear.busy||clear.selected>=0)return;
+ const current={tiles:clear.tiles.slice(),cleared:clear.cleared,unlocked:clear.unlocked,moves:clear.moves};
+ if(!clearValidSnapshot(current))return;
+ const history=(clear.history||[]).filter(clearValidSnapshot).slice(-100).map(h=>({...h,tiles:h.tiles.slice(),collected:Array.isArray(h.collected)?h.collected.filter(n=>Number.isInteger(n)&&n>=0&&n<24):[]}));
+ try{localStorage.setItem(CLEAR_SESSION_KEY,JSON.stringify({version:1,layout:$('layout')?.value,current,history,updated:Date.now()}))}catch(e){console.warn('Shattered Sigil checkpoint unavailable',e)}
+}
+function clearResumeCheckpoint(){
+ let data;try{data=JSON.parse(localStorage.getItem(CLEAR_SESSION_KEY)||'null')}catch(e){return false}
+ if(data?.version!==1||!clearValidSnapshot(data.current))return false;
+ const select=$('layout');if(!select||![...select.options].some(o=>o.value===data.layout))return false;
+ select.value=data.layout;
+ clear={rows:[],tiles:data.current.tiles.slice(),cleared:data.current.cleared,selected:-1,unlocked:data.current.unlocked,moves:data.current.moves,busy:false,history:Array.isArray(data.history)?data.history.filter(clearValidSnapshot).slice(-100):[],hint:null};
+ clearDraw('↶ Expedition restored from your last completed move.');return true;
+}
+
 const clearNames=['Sword','Shield','Bow','Wand','Rune','Gem','Key','Scroll','Potion','Crown','Dragon','Bat','Spider','Owl','Flame','Frost','Lightning','Wave','Leaf','Moon','Star','Sun','Coin','Axe'];
 const CLEAR_RELIC_TOTAL=24;
 // Curated candidate boards: full clear is NOT yet solver-certified.
@@ -73,7 +100,7 @@ function clearCollectionPanel(){
  const note=document.createElement('div');note.className='clear-collection-note';note.textContent='Lab collection persists across layouts in this browser. Only actual matching pairs count. This does not award campaign trophies.';wrap.append(note);
  if(clearCollected.size===CLEAR_RELIC_TOTAL){const done=document.createElement('div');done.className='clear-collection-complete';done.textContent='🏆 All 24 relic pairs discovered! Lab collection complete.';wrap.append(done)}
  return wrap
-}function clearStart(){$('heading').textContent='🧩 Clear the Board — Row Unlock Prototype';$('description').textContent='Eight rows × six columns. Upper rows are visible but locked. Bottom three rows begin open; rows unlock after progressively larger clearing milestones. Matching tiles disappear and all rows respond to gravity. Select two neighboring unlocked tiles to swap; unmatched swaps reverse. Identical neighboring tiles (including diagonals) can be cleared directly. Twelve experimental seeded layouts and three curated cross-screen candidates. The curated boards have valid opening opportunities, but full-board solvability is not yet verified. Expeditions finish when no legal moves remain; each recovered pair counts, even if the board is not cleared. Horizontal wraparound is standard: the first and last columns connect.';let anim=document.createElement('select');anim.id='clear-animation';[['full','Full — glow then clear'],['standard','Standard — quick flash'],['minimal','Eco — instant removal']].forEach(([v,t])=>anim.add(new Option(t,v)));try{anim.value=localStorage.getItem('dungeon-lab-clear-effects')||'standard'}catch(e){anim.value='standard'};anim.onchange=()=>{try{localStorage.setItem('dungeon-lab-clear-effects',anim.value)}catch(e){}};const animLabel=document.createElement('label');animLabel.append('Match effects ',anim);$('controls').append(animLabel);let sel=document.createElement('select');sel.id='layout';let seeded=document.createElement('optgroup');seeded.label='Original experimental layouts';for(let i=1;i<=12;i++)seeded.append(new Option('Layout '+i,i));sel.append(seeded);let curated=document.createElement('optgroup');curated.label='Curated cross-screen candidates';for(const board of CURATED_SIGIL_BOARDS)curated.append(new Option('★ '+board.name+' (candidate)',board.id));sel.append(curated);$('controls').append(sel);sel.onchange=clearNew;btn('Restart layout',clearNew);btn('Next layout',()=>{const values=[...sel.options].map(o=>o.value),i=values.indexOf(sel.value);sel.value=values[(i+1)%values.length];clearNew()});btn('↶ Undo',clearUndo);btn('💡 Hint',clearHint);btn('Reset lab collection',clearResetCollection);clearNew()}function clearNew(){cancel();
+}function clearStart(){$('heading').textContent='🧩 Clear the Board — Row Unlock Prototype';$('description').textContent='Eight rows × six columns. Upper rows are visible but locked. Bottom three rows begin open; rows unlock after progressively larger clearing milestones. Matching tiles disappear and all rows respond to gravity. Select two neighboring unlocked tiles to swap; unmatched swaps reverse. Identical neighboring tiles (including diagonals) can be cleared directly. Twelve experimental seeded layouts and three curated cross-screen candidates. The curated boards have valid opening opportunities, but full-board solvability is not yet verified. Expeditions finish when no legal moves remain; each recovered pair counts, even if the board is not cleared. Horizontal wraparound is standard: the first and last columns connect.';let anim=document.createElement('select');anim.id='clear-animation';[['full','Full — glow then clear'],['standard','Standard — quick flash'],['minimal','Eco — instant removal']].forEach(([v,t])=>anim.add(new Option(t,v)));try{anim.value=localStorage.getItem('dungeon-lab-clear-effects')||'standard'}catch(e){anim.value='standard'};anim.onchange=()=>{try{localStorage.setItem('dungeon-lab-clear-effects',anim.value)}catch(e){}};const animLabel=document.createElement('label');animLabel.append('Match effects ',anim);$('controls').append(animLabel);let sel=document.createElement('select');sel.id='layout';let seeded=document.createElement('optgroup');seeded.label='Original experimental layouts';for(let i=1;i<=12;i++)seeded.append(new Option('Layout '+i,i));sel.append(seeded);let curated=document.createElement('optgroup');curated.label='Curated cross-screen candidates';for(const board of CURATED_SIGIL_BOARDS)curated.append(new Option('★ '+board.name+' (candidate)',board.id));sel.append(curated);$('controls').append(sel);sel.onchange=clearNew;btn('Restart layout',clearNew);btn('Next layout',()=>{const values=[...sel.options].map(o=>o.value),i=values.indexOf(sel.value);sel.value=values[(i+1)%values.length];clearNew()});btn('↶ Undo',clearUndo);btn('💡 Hint',clearHint);btn('Reset lab collection',clearResetCollection);if(!clearResumeCheckpoint())clearNew()}function clearNew(){cancel();
  const choice=$('layout').value,board=CURATED_SIGIL_BOARDS.find(b=>b.id===choice);
  if(board){const tiles=curatedSigilTiles(board);clear={rows:board.rows.map(r=>r.split(' ').map(c=>'ABCDEFGHIJKLMNOPQRSTUVWX'.indexOf(c))),tiles,cleared:0,selected:-1,unlocked:3,moves:0,busy:false,history:[],hint:null};clearDraw('★ '+board.name+' — curated candidate. Use swaps and gravity to seek distant pairs; full clear not yet guaranteed.');return}
  const random=rng(1009+Number(choice)*7919);let rows=Array.from({length:8},()=>[]),id=0;const pair=()=>{const x=id++;return[x,x]};let singles=[];for(let j=0;j<8;j++)rows[7-Math.floor(j/3)].push(...pair()); // 8 pairs distributed in bottom three rows
@@ -184,6 +211,7 @@ function clearDraw(message){
  }
  wrap.append(locks);const feedback=document.createElement('div');feedback.className='clear-feedback';feedback.textContent=message||'Match pairs or swap adjacent tiles; the board stays in place.';if(clear.lastDiscovery){feedback.textContent=clear.lastDiscovery;clear.lastDiscovery=''}
  $('game').replaceChildren(wrap,feedback,clearCollectionPanel());
+ if(!clear.busy&&clear.selected<0)clearCheckpoint();
  if(expeditionFinished)clearDrawExpeditionSummary()
 }
 // One modal summary per finished expedition. Keep the end state in view
@@ -626,5 +654,6 @@ function vaultDraw(){
  else if(vault.phase==='result'){btn('🏦 Bank and leave',vaultExit);if(vault.round<5)btn('🎲 Risk another round',()=>{vault.round++;vaultRound()});else btn('🏆 Finish',vaultExit)}
  else if(vault.phase==='end')btn('Play again',vaultNew)
 }
-open('memory');
+let hasSigilCheckpoint=false;try{const c=JSON.parse(localStorage.getItem(CLEAR_SESSION_KEY)||'null');hasSigilCheckpoint=c?.version===1&&clearValidSnapshot(c.current)}catch(e){}
+open(hasSigilCheckpoint?'clear':'memory');
 </script></body></html>
