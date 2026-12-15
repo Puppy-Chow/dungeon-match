@@ -65,7 +65,7 @@ function clearCollectionPanel(){
  const note=document.createElement('div');note.className='clear-collection-note';note.textContent='Lab collection persists across layouts in this browser. Only actual matching pairs count. This does not award campaign trophies.';wrap.append(note);
  if(clearCollected.size===CLEAR_RELIC_TOTAL){const done=document.createElement('div');done.className='clear-collection-complete';done.textContent='🏆 All 24 relic pairs discovered! Lab collection complete.';wrap.append(done)}
  return wrap
-}function clearStart(){$('heading').textContent='🧩 Clear the Board — Row Unlock Prototype';$('description').textContent='Eight rows × six columns. Upper rows are visible but locked. Bottom three rows begin open; rows unlock after progressively larger clearing milestones. Matching tiles disappear and all rows respond to gravity. Select two neighboring unlocked tiles to swap; unmatched swaps reverse. Identical neighboring tiles (including diagonals) can be cleared directly. Twelve experimental seeded layouts and three curated cross-screen candidates. The curated boards have valid opening opportunities, but full-board solvability is not yet verified. Horizontal wraparound is standard: the first and last columns connect.';let anim=document.createElement('select');anim.id='clear-animation';[['full','Full — glow then clear'],['standard','Standard — quick flash'],['minimal','Eco — instant removal']].forEach(([v,t])=>anim.add(new Option(t,v)));try{anim.value=localStorage.getItem('dungeon-lab-clear-effects')||'standard'}catch(e){anim.value='standard'};anim.onchange=()=>{try{localStorage.setItem('dungeon-lab-clear-effects',anim.value)}catch(e){}};const animLabel=document.createElement('label');animLabel.append('Match effects ',anim);$('controls').append(animLabel);let sel=document.createElement('select');sel.id='layout';let seeded=document.createElement('optgroup');seeded.label='Original experimental layouts';for(let i=1;i<=12;i++)seeded.append(new Option('Layout '+i,i));sel.append(seeded);let curated=document.createElement('optgroup');curated.label='Curated cross-screen candidates';for(const board of CURATED_SIGIL_BOARDS)curated.append(new Option('★ '+board.name+' (candidate)',board.id));sel.append(curated);$('controls').append(sel);sel.onchange=clearNew;btn('Restart layout',clearNew);btn('Next layout',()=>{const values=[...sel.options].map(o=>o.value),i=values.indexOf(sel.value);sel.value=values[(i+1)%values.length];clearNew()});btn('↶ Undo',clearUndo);btn('💡 Hint',clearHint);btn('Reset lab collection',clearResetCollection);clearNew()}function clearNew(){cancel();
+}function clearStart(){$('heading').textContent='🧩 Clear the Board — Row Unlock Prototype';$('description').textContent='Eight rows × six columns. Upper rows are visible but locked. Bottom three rows begin open; rows unlock after progressively larger clearing milestones. Matching tiles disappear and all rows respond to gravity. Select two neighboring unlocked tiles to swap; unmatched swaps reverse. Identical neighboring tiles (including diagonals) can be cleared directly. Twelve experimental seeded layouts and three curated cross-screen candidates. The curated boards have valid opening opportunities, but full-board solvability is not yet verified. Expeditions finish when no legal moves remain; each recovered pair counts, even if the board is not cleared. Horizontal wraparound is standard: the first and last columns connect.';let anim=document.createElement('select');anim.id='clear-animation';[['full','Full — glow then clear'],['standard','Standard — quick flash'],['minimal','Eco — instant removal']].forEach(([v,t])=>anim.add(new Option(t,v)));try{anim.value=localStorage.getItem('dungeon-lab-clear-effects')||'standard'}catch(e){anim.value='standard'};anim.onchange=()=>{try{localStorage.setItem('dungeon-lab-clear-effects',anim.value)}catch(e){}};const animLabel=document.createElement('label');animLabel.append('Match effects ',anim);$('controls').append(animLabel);let sel=document.createElement('select');sel.id='layout';let seeded=document.createElement('optgroup');seeded.label='Original experimental layouts';for(let i=1;i<=12;i++)seeded.append(new Option('Layout '+i,i));sel.append(seeded);let curated=document.createElement('optgroup');curated.label='Curated cross-screen candidates';for(const board of CURATED_SIGIL_BOARDS)curated.append(new Option('★ '+board.name+' (candidate)',board.id));sel.append(curated);$('controls').append(sel);sel.onchange=clearNew;btn('Restart layout',clearNew);btn('Next layout',()=>{const values=[...sel.options].map(o=>o.value),i=values.indexOf(sel.value);sel.value=values[(i+1)%values.length];clearNew()});btn('↶ Undo',clearUndo);btn('💡 Hint',clearHint);btn('Reset lab collection',clearResetCollection);clearNew()}function clearNew(){cancel();
  const choice=$('layout').value,board=CURATED_SIGIL_BOARDS.find(b=>b.id===choice);
  if(board){const tiles=curatedSigilTiles(board);clear={rows:board.rows.map(r=>r.split(' ').map(c=>'ABCDEFGHIJKLMNOPQRSTUVWX'.indexOf(c))),tiles,cleared:0,selected:-1,unlocked:3,moves:0,busy:false,history:[],hint:null};clearDraw('★ '+board.name+' — curated candidate. Use swaps and gravity to seek distant pairs; full clear not yet guaranteed.');return}
  const random=rng(1009+Number(choice)*7919);let rows=Array.from({length:8},()=>[]),id=0;const pair=()=>{const x=id++;return[x,x]};let singles=[];for(let j=0;j<8;j++)rows[7-Math.floor(j/3)].push(...pair()); // 8 pairs distributed in bottom three rows
@@ -152,7 +152,7 @@ function clearLegalMoves(){
 function clearHint(){
  if(clear.busy)return;
  const moves=clearLegalMoves();
- if(!moves.length){clear.hint=null;clearDraw('No legal moves remain. Try Undo to plan a different route.');return}
+ if(!moves.length){clear.hint=null;clearDraw();return}
  const move=moves[0];clear.hint=move.slice(0,2);
  clearDraw(move[2]==='pair'?'💡 Highlighted tiles are an adjacent matching pair.':'💡 Swap the two highlighted tiles to make a match.');
 }
@@ -162,9 +162,10 @@ function clearDraw(message){
  if(newlyUnlocked!==clear.unlocked){clear.unlocked=newlyUnlocked}
  status(`Cleared: ${n}/48 · Unlocked rows: ${clear.unlocked}/8 · Moves: ${clear.moves}`);
  const wrap=document.createElement('div');wrap.className='rowwrap';
+ const expeditionFinished=!clear.busy&&clearLegalMoves().length===0;
  const tiles=clear.tiles.map((v,i)=>{
   const r=Math.floor(i/6),locked=r<8-clear.unlocked,gone=v===null;
-  return {text:gone?'':symbols[v%symbols.length],class:gone?'matched':locked?'locked':clear.hint&&clear.hint.includes(i)?'revealed hinted':clear.selected===i?'selected':'revealed',disabled:locked||gone,label:gone?'Empty space':locked?`Visible locked relic, row ${r+1}`:`Relic ${v+1}, row ${r+1}`}
+  return {text:gone?'':symbols[v%symbols.length],class:gone?'matched':locked?'locked':clear.hint&&clear.hint.includes(i)?'revealed hinted':clear.selected===i?'selected':'revealed',disabled:locked||gone||expeditionFinished,label:gone?'Empty space':locked?`Visible locked relic, row ${r+1}`:`Relic ${v+1}, row ${r+1}`}
  });
  const board=grid(6,tiles,clearTap);board.classList.add('clear-grid');wrap.append(board);
  const locks=document.createElement('div');locks.className='lockcol';
@@ -174,8 +175,23 @@ function clearDraw(message){
   x.setAttribute('aria-label',locked?`Row ${r+1} locked`:`Row ${r+1} unlocked`);locks.append(x)
  }
  wrap.append(locks);const feedback=document.createElement('div');feedback.className='clear-feedback';feedback.textContent=message||'Match pairs or swap adjacent tiles; the board stays in place.';if(clear.lastDiscovery){feedback.textContent=clear.lastDiscovery;clear.lastDiscovery=''}
- $('game').replaceChildren(wrap,feedback,clearCollectionPanel())
+ $('game').replaceChildren(wrap,feedback,clearCollectionPanel());
+ if(expeditionFinished)clearDrawExpeditionSummary()
 }
+function clearDrawExpeditionSummary(){
+ const collected=clear.cleared/2,remaining=(48-clear.cleared)/2,complete=remaining===0;
+ const panel=document.createElement('section');panel.className='clear-collection';panel.setAttribute('role','status');panel.setAttribute('aria-label','Expedition summary');
+ const title=document.createElement('h3');title.className='clear-collection-title';title.textContent=complete?'🏆 All Relics Recovered!':'💎 Expedition Complete!';panel.append(title);
+ const intro=document.createElement('p');intro.textContent=complete?'Every pair recovered from this board!':'No legal moves remain. Every pair you collected still counts toward your practice discoveries.';panel.append(intro);
+ const stats=document.createElement('p');const strong=document.createElement('strong');strong.textContent=collected+' of 24 pairs collected';stats.append(strong,document.createTextNode(' · '+remaining+' remaining · '+clear.moves+' moves'));panel.append(stats);
+ const note=document.createElement('p');note.className='clear-collection-note';note.textContent='Testing Lab only: this does not award campaign relic quantities or mastery tiers.';panel.append(note);
+ const actions=document.createElement('div');actions.className='clear-collection-head';actions.style.flexWrap='wrap';actions.style.justifyContent='flex-start';
+ if(clear.history.length){const undo=document.createElement('button');undo.textContent='↶ Undo last move';undo.onclick=clearUndo;actions.append(undo)}
+ const another=document.createElement('button');another.textContent='▶ Play another board';another.className='gold';another.onclick=()=>{const select=$('layout'),options=[...select.options].map(o=>o.value);select.value=options[(options.indexOf(select.value)+1)%options.length];clearNew()};actions.append(another);
+ const replay=document.createElement('button');replay.textContent='↻ Replay this board';replay.onclick=clearNew;actions.append(replay);
+ panel.append(actions);$('game').append(panel);
+}
+
 function clearTap(i){
  if(clear.busy||clear.tiles[i]===null||Math.floor(i/6)<8-clear.unlocked)return;
  if(clear.selected<0){clear.selected=i;clearDraw('Select a neighboring matching tile (diagonals count), or an orthogonal neighbor to swap. Opposite edges always connect.');return}
