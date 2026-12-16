@@ -15,6 +15,20 @@
 .rune-interaction>.rune-primary{justify-self:start;min-height:44px}
 .rune-interaction>.rune-study{margin:0}
 .rune-message{min-height:52px;display:flex;align-items:center}
+
+.sigil-targets{margin:12px 0;padding:12px;background:#332540;border:1px solid #9477b6;border-radius:10px}
+.sigil-targets-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.sigil-targets-title{color:#ffe0a0;font-size:14px}
+.sigil-targets-count{color:#dbc5ef;font-size:12px}
+.sigil-targets-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.sigil-target-item{display:flex;align-items:center;gap:8px;min-width:0;padding:8px;background:#241a31;border:1px solid #6e587f;border-radius:8px}
+.sigil-target-icon{font-size:23px;flex:none;line-height:1}
+.sigil-target-info{display:flex;flex:1;flex-direction:column;gap:2px;min-width:0}
+.sigil-target-info strong{font-size:12px;color:#fff0c8}
+.sigil-target-info span{font-size:11px;color:#d8c8df}
+.sigil-target-need{font-size:11px;font-weight:700;color:#ffd789;white-space:nowrap}
+.sigil-targets-note{font-size:12px;color:#ddcde9;margin:6px 0 0}
+@media(max-width:440px){.sigil-targets-list{grid-template-columns:minmax(0,1fr)}}
 </style></head><body><main><h1>⚔️ Dungeon Match — Mini-Game Development Lab</h1><p class="note">Isolated testing environment. Nothing here reads or changes your adventure save, score, trophies, or main combat screen. Experimental rules are not yet approved for release.</p><nav id="tabs" aria-label="Choose development test"><button data-game="memory">🃏 Memory</button><button data-game="clear">🧩 Clear Board</button><button data-game="boss">🐉 Final Boss</button><button data-game="dice">🎲 D20</button><button data-game="rune">🔮 Rune</button><button data-game="vault">🗝️ Vault</button></nav><section><h2 id="heading"></h2><p class="muted" id="description"></p><div id="controls" class="actions"></div><div id="status" class="status" role="status" aria-live="polite"></div><div id="game"></div><div id="actions" class="actions"></div></section><p class="muted">Testing only · Isolated prototype · Adventure progress is unaffected</p></main><script>
 'use strict';const $=id=>document.getElementById(id),symbols=['⚔️','🛡️','🏹','🪄','🔮','💎','🗝️','📜','🧪','👑','🐉','🦇','🕷️','🦉','🔥','❄️','⚡','🌊','🌿','🌙','⭐','☀️','🪙','🪓','🗡️','🏰','🧿','💀','🧙','🦄','🐺','🍄'];let game='',timeout=null,interval=null,epoch=0;function cancel(){epoch++;clearTimeout(timeout);clearInterval(interval);timeout=interval=null;if(typeof closeSigilDialog==='function')closeSigilDialog()}function btn(label,fn,where='actions'){let b=document.createElement('button');b.textContent=label;b.onclick=fn;$(where).append(b);return b}function status(s){$('status').textContent=s}function grid(cols,tiles,click){let g=document.createElement('div');g.className='grid';g.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;tiles.forEach((t,i)=>{let b=document.createElement('button');b.type='button';b.textContent=t.text||'';b.className=t.class||'';b.disabled=!!t.disabled;b.setAttribute('aria-label',t.label||('Tile '+(i+1)));b.onclick=()=>click(i);g.append(b)});return g}function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}function shuffle(a,random=Math.random){for(let i=a.length-1;i>0;i--){let j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}function open(g){cancel();game=g;$('controls').replaceChildren();$('actions').replaceChildren();$('game').replaceChildren();document.querySelectorAll('[data-game]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.game===g?'true':'false'));({memory:memoryStart,clear:clearStart,boss:bossStart,dice:diceStart,rune:runeStart,vault:vaultStart})[g]()}document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>open(b.dataset.game));
 // Memory Match: a turn is every two revealed tiles, whether matched or not.
@@ -107,6 +121,42 @@ function clearResetCollection(){
 function clearTierProgress(target){return clearLedger.reduce((sum,n)=>sum+Math.min(target,n),0)}
 function clearTierReady(target){return clearLedger.every(n=>n>=target)}
 
+/* Pure collection target math: pass practice or simulated counts explicitly. */
+function sigilMissingForTier(counts,target){
+ return counts.map((owned,id)=>({id,owned,needed:Math.max(0,target-owned)}))
+  .filter(x=>x.needed>0)
+  .sort((a,b)=>a.needed-b.needed||a.id-b.id);
+}
+function sigilTargetsPanel(counts,tier,mode){
+ const target=[0,1,3,5][tier],remaining=sigilMissingForTier(counts,target);
+ const pane=document.createElement('section');pane.className='sigil-targets';pane.setAttribute('aria-label','Relics needed for Tier '+['','I','II','III'][tier]);
+ const title=document.createElement('strong');title.className='sigil-targets-title';
+ if(!remaining.length){
+  title.textContent='✓ Tier '+['','I','II','III'][tier]+' collection complete!';
+  pane.append(title);
+  const note=document.createElement('p');note.className='sigil-targets-note';
+  note.textContent=mode==='simulator'?'Collection target met. The simulated reward may be claimed only during an active eligible visit.':'Collection target met. Practice play does not award campaign rewards.';
+  pane.append(note);return pane;
+ }
+ title.textContent='🎯 Still needed for Tier '+['','I','II','III'][tier];
+ const count=document.createElement('span');count.className='sigil-targets-count';count.textContent=remaining.length+' relic'+(remaining.length===1?'':'s')+' remaining';
+ const head=document.createElement('div');head.className='sigil-targets-head';head.append(title,count);pane.append(head);
+ const list=document.createElement('div');list.className='sigil-targets-list';
+ for(const {id,owned,needed} of remaining){
+  const entry=document.createElement('div');entry.className='sigil-target-item';
+  const symbol=document.createElement('span');symbol.className='sigil-target-icon';symbol.textContent=symbols[id];
+  const info=document.createElement('div');info.className='sigil-target-info';
+  const label=document.createElement('strong');label.textContent=clearNames[id];
+  const progress=document.createElement('span');progress.textContent=owned+'/'+target+' collected';
+  info.append(label,progress);
+  const need=document.createElement('span');need.className='sigil-target-need';need.textContent='Need '+needed;
+  entry.append(symbol,info,need);list.append(entry)
+ }
+ pane.append(list);
+ return pane
+}
+
+
 const SIGIL_VISIT_KEY='dungeon-match-lab-sigil-visits-v1';
 const SIGIL_TIER_REQUIREMENTS=[0,1,3,5];
 const SIGIL_TIER_DAMAGE=[0,2,4,5];
@@ -166,6 +216,7 @@ function sigilVisitPanel(){
  if(tier<3){
   const target=SIGIL_TIER_REQUIREMENTS[next],progress=sigilVisits.counts.reduce((sum,n)=>sum+Math.min(target,n),0),total=target*24;
   const goal=document.createElement('div');goal.className='sigil-visit-goal';goal.textContent='Next: Tier '+['','I','II','III'][next]+' · '+progress+'/'+total+' simulated copies toward '+target+' of each relic · '+(sigilVisitReady()?'Ready to claim when active':'Not yet ready');pane.append(goal);
+  pane.append(sigilTargetsPanel(sigilVisits.counts,next,'simulator'));
  }
  const buttons=document.createElement('div');buttons.className='sigil-expedition-actions';
  const add=(text,callback,disabled=false)=>{const b=document.createElement('button');b.textContent=text;b.disabled=disabled;b.onclick=callback;buttons.append(b)};
@@ -196,6 +247,13 @@ function clearCollectionPanel(){
   const footer=document.createElement('span');footer.className='clear-collection-note';footer.textContent=(ready?'✓ Target met':'In progress')+' · proposed '+reward+' damage';cell.append(footer);tiers.append(cell);
  }
  wrap.append(tiers);
+ const nextTarget=clearLedger.every(n=>n>=5)?null:clearLedger.every(n=>n>=3)?3:clearLedger.every(n=>n>=1)?2:1;
+ if(nextTarget===null){
+  const all=document.createElement('div');all.className='sigil-targets';
+  const done=document.createElement('strong');done.className='sigil-targets-title';done.textContent='🏆 All 24 relics mastered!';
+  const note=document.createElement('p');note.className='sigil-targets-note';note.textContent='Your practice collection is complete. Campaign rewards remain separate.';
+  all.append(done,note);wrap.append(all);
+ }else wrap.append(sigilTargetsPanel(clearLedger,nextTarget,'practice'));
  const detail=document.createElement('details');detail.open=clearCollectionOpen;detail.ontoggle=()=>{clearCollectionOpen=detail.open};
  const summary=document.createElement('summary');summary.textContent='Show relic quantities · '+clearLedger.reduce((a,b)=>a+b,0)+'/120 copies';detail.append(summary);
  const cells=document.createElement('div');cells.className='clear-relics';
