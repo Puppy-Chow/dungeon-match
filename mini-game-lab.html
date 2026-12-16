@@ -29,6 +29,20 @@
 .sigil-target-need{font-size:11px;font-weight:700;color:#ffd789;white-space:nowrap}
 .sigil-targets-note{font-size:12px;color:#ddcde9;margin:6px 0 0}
 @media(max-width:440px){.sigil-targets-list{grid-template-columns:minmax(0,1fr)}}
+
+/* Shattered Sigil — stable, centered playfield with no expanding panels above it. */
+.sigil-play-hud{height:38px;min-height:38px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:8px;background:#251b32;border:1px solid #71578e;margin:8px 0}
+.sigil-play-hud-text{font-size:12px;font-weight:700;color:#ffe4b1;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:100%;padding:0 8px;text-align:center}
+.sigil-playfield{width:min(100%,540px);margin:0 auto;grid-template-columns:minmax(0,1fr) 28px}
+.sigil-playfield .clear-grid{width:100%;max-width:none;margin:0}
+.sigil-play-feedback{height:54px;min-height:54px;max-width:540px;margin:3px auto 0}
+.sigil-visit-details,.sigil-collection-container{max-width:680px;margin:0 auto}
+.sigil-visit-details{margin-top:14px;border:1px solid #735c8c;border-radius:10px;background:#241b30}
+.sigil-visit-details>summary{padding:12px;cursor:pointer;font-weight:700;color:#ffe0a0}
+.sigil-visit-details-inner{padding:0 10px 8px}
+.sigil-visit-details-inner .sigil-visit-panel{margin:0}
+.sigil-collection-container{margin-top:12px}
+@media(max-width:480px){.sigil-play-hud-text{font-size:11px}.sigil-playfield{width:100%}}
 </style></head><body><main><h1>⚔️ Dungeon Match — Mini-Game Development Lab</h1><p class="note">Isolated testing environment. Nothing here reads or changes your adventure save, score, trophies, or main combat screen. Experimental rules are not yet approved for release.</p><nav id="tabs" aria-label="Choose development test"><button data-game="memory">🃏 Memory</button><button data-game="clear">🧩 Clear Board</button><button data-game="boss">🐉 Final Boss</button><button data-game="dice">🎲 D20</button><button data-game="rune">🔮 Rune</button><button data-game="vault">🗝️ Vault</button></nav><section><h2 id="heading"></h2><p class="muted" id="description"></p><div id="controls" class="actions"></div><div id="status" class="status" role="status" aria-live="polite"></div><div id="game"></div><div id="actions" class="actions"></div></section><p class="muted">Testing only · Isolated prototype · Adventure progress is unaffected</p></main><script>
 'use strict';const $=id=>document.getElementById(id),symbols=['⚔️','🛡️','🏹','🪄','🔮','💎','🗝️','📜','🧪','👑','🐉','🦇','🕷️','🦉','🔥','❄️','⚡','🌊','🌿','🌙','⭐','☀️','🪙','🪓','🗡️','🏰','🧿','💀','🧙','🦄','🐺','🍄'];let game='',timeout=null,interval=null,epoch=0;function cancel(){epoch++;clearTimeout(timeout);clearInterval(interval);timeout=interval=null;if(typeof closeSigilDialog==='function')closeSigilDialog()}function btn(label,fn,where='actions'){let b=document.createElement('button');b.textContent=label;b.onclick=fn;$(where).append(b);return b}function status(s){$('status').textContent=s}function grid(cols,tiles,click){let g=document.createElement('div');g.className='grid';g.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;tiles.forEach((t,i)=>{let b=document.createElement('button');b.type='button';b.textContent=t.text||'';b.className=t.class||'';b.disabled=!!t.disabled;b.setAttribute('aria-label',t.label||('Tile '+(i+1)));b.onclick=()=>click(i);g.append(b)});return g}function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}function shuffle(a,random=Math.random){for(let i=a.length-1;i>0;i--){let j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}function open(g){cancel();game=g;$('controls').replaceChildren();$('actions').replaceChildren();$('game').replaceChildren();document.querySelectorAll('[data-game]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.game===g?'true':'false'));({memory:memoryStart,clear:clearStart,boss:bossStart,dice:diceStart,rune:runeStart,vault:vaultStart})[g]()}document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>open(b.dataset.game));
 // Memory Match: a turn is every two revealed tiles, whether matched or not.
@@ -368,26 +382,66 @@ function clearHint(){
  const move=moves[0];clear.hint=move.slice(0,2);
  clearDraw(move[2]==='pair'?'💡 Highlighted tiles are an adjacent matching pair.':'💡 Swap the two highlighted tiles to make a match.');
 }
+// Keep the playfield mounted. Changing progress text and panels must not
+// relocate the tiles, disrupt focus, or change the board's position on screen.
+let sigilBoardUI=null,sigilVisitDetailsOpen=false;
+function clearBuildBoardUI(){
+ const root=$('game');root.replaceChildren();
+ const hud=document.createElement('div');hud.className='sigil-play-hud';hud.setAttribute('aria-label','Current expedition targets');
+ const hudText=document.createElement('span');hudText.className='sigil-play-hud-text';hud.append(hudText);
+ const wrap=document.createElement('div');wrap.className='rowwrap sigil-playfield';
+ const board=document.createElement('div');board.className='grid clear-grid';board.style.gridTemplateColumns='repeat(6,minmax(0,1fr))';
+ const buttons=[];
+ for(let i=0;i<48;i++){
+  const btn=document.createElement('button');btn.type='button';btn.onclick=()=>clearTap(i);
+  board.append(btn);buttons.push(btn)
+ }
+ const locks=document.createElement('div');locks.className='lockcol';
+ const lockRows=[];
+ for(let r=0;r<8;r++){const span=document.createElement('span'),ico=document.createElement('span');ico.className='lockicon';span.append(ico);locks.append(span);lockRows.push({span,ico})}
+ wrap.append(board,locks);
+ const feedback=document.createElement('div');feedback.className='clear-feedback sigil-play-feedback';
+ const details=document.createElement('details');details.className='sigil-visit-details';details.open=sigilVisitDetailsOpen;
+ const summary=document.createElement('summary');summary.textContent='🏰 Realm visit details, reward controls & relic targets';details.append(summary);
+ const inner=document.createElement('div');inner.className='sigil-visit-details-inner';details.append(inner);
+ details.addEventListener('toggle',()=>{sigilVisitDetailsOpen=details.open});
+ const collection=document.createElement('div');collection.className='sigil-collection-container';
+ root.append(hud,wrap,feedback,details,collection);
+ sigilBoardUI={hudText,buttons,lockRows,feedback,inner,collection,details};
+}
 function clearDraw(message){
  const n=clear.cleared;
  const newlyUnlocked=3+[8,16,24,32,40].filter(x=>n>=x).length;
- if(newlyUnlocked!==clear.unlocked){clear.unlocked=newlyUnlocked}
+ if(newlyUnlocked!==clear.unlocked)clear.unlocked=newlyUnlocked;
  status(`Cleared: ${n}/48 · Unlocked rows: ${clear.unlocked}/8 · Moves: ${clear.moves}`);
- const wrap=document.createElement('div');wrap.className='rowwrap';
+ if(!sigilBoardUI||!sigilBoardUI.buttons[0].isConnected)clearBuildBoardUI();
+ const ui=sigilBoardUI;
+ const targetTier=sigilVisits.tier<3?sigilVisits.tier+1:3,goal=SIGIL_TIER_REQUIREMENTS[targetTier];
+ const counts=sigilVisits.counts,progress=counts.reduce((sum,n)=>sum+Math.min(goal,n),0);
+ const missing=sigilVisits.tier<3?sigilMissingForTier(counts,goal).length:0;
+ const stage=sigilVisitStage(),phase=sigilVisits.phase;
+ ui.hudText.textContent=sigilVisits.tier===3?'🏆 Mastery III complete · simulator':`🏰 D${stage}→${stage+1} · ${phase} · Tier ${['','I','II','III'][targetTier]} ${progress}/${goal*24} · 🎯 ${missing} missing`;
  const expeditionFinished=!clear.busy&&clearLegalMoves().length===0;
- const tiles=clear.tiles.map((v,i)=>{
-  const r=Math.floor(i/6),locked=r<8-clear.unlocked,gone=v===null;
-  return {text:gone?'':symbols[v%symbols.length],class:gone?'matched':locked?'locked':clear.hint&&clear.hint.includes(i)?'revealed hinted':clear.selected===i?'selected':'revealed',disabled:locked||gone||expeditionFinished,label:gone?'Empty space':locked?`Visible locked relic, row ${r+1}`:`Relic ${v+1}, row ${r+1}`}
- });
- const board=grid(6,tiles,clearTap);board.classList.add('clear-grid');wrap.append(board);
- const locks=document.createElement('div');locks.className='lockcol';
- for(let r=0;r<8;r++){
-  const x=document.createElement('span'),locked=r<8-clear.unlocked;
-  x.className=locked?'closed':'open';x.innerHTML=locked?'<span class="lockicon">🔒</span>LOCK':'<span class="lockicon">🔓</span>OPEN';
-  x.setAttribute('aria-label',locked?`Row ${r+1} locked`:`Row ${r+1} unlocked`);locks.append(x)
+ for(let i=0;i<48;i++){
+  const btn=ui.buttons[i],v=clear.tiles[i],r=Math.floor(i/6),locked=r<8-clear.unlocked,gone=v===null;
+  btn.textContent=gone?'':symbols[v%symbols.length];
+  btn.className=gone?'matched':locked?'locked':clear.hint&&clear.hint.includes(i)?'revealed hinted':clear.selected===i?'selected':'revealed';
+  btn.disabled=locked||gone||expeditionFinished;
+  btn.setAttribute('aria-label',gone?'Empty space':locked?'Visible locked relic, row '+(r+1):'Relic '+(v+1)+', row '+(r+1));
  }
- wrap.append(locks);const feedback=document.createElement('div');feedback.className='clear-feedback';feedback.textContent=message||'Match pairs or swap adjacent tiles; the board stays in place.';if(clear.lastDiscovery){feedback.textContent=clear.lastDiscovery;clear.lastDiscovery=''}
- $('game').replaceChildren(sigilVisitPanel(),wrap,feedback,clearCollectionPanel());
+ for(let r=0;r<8;r++){
+  const {span,ico}=ui.lockRows[r],locked=r<8-clear.unlocked;
+  span.className=locked?'closed':'open';ico.textContent=locked?'🔒':'🔓';
+  span.setAttribute('aria-label',(locked?'Row locked ':'Row unlocked ')+(r+1));
+  // The previous implementation supplied a second text node: LOCK/OPEN.
+  if(span.childNodes.length===1)span.append(document.createTextNode(locked?'LOCK':'OPEN'));
+  else span.lastChild.textContent=locked?'LOCK':'OPEN';
+ }
+ ui.feedback.textContent=message||'Match pairs or swap adjacent tiles; the board stays in place.';
+ if(clear.lastDiscovery){ui.feedback.textContent=clear.lastDiscovery;clear.lastDiscovery=''}
+ // All variable-height information is located BELOW the playfield.
+ ui.inner.replaceChildren(sigilVisitPanel());
+ ui.collection.replaceChildren(clearCollectionPanel());
  if(!clear.busy&&clear.selected<0)clearCheckpoint();
  if(expeditionFinished)clearDrawExpeditionSummary()
 }
@@ -405,7 +459,7 @@ function clearDrawExpeditionSummary(){
  const stat=document.createElement('div');stat.className='sigil-expedition-stat';
  const big=document.createElement('strong');big.textContent=collected+' / 24';stat.append(big);
  const details=document.createElement('div');details.textContent='pairs collected · '+remaining+' remaining · '+clear.moves+' moves';stat.append(details);dialog.append(stat);
- const note=document.createElement('p');note.className='clear-collection-note';note.textContent='Testing Lab: practice quantities persist. Use the visit simulator above to test hypothetical tier awards; no campaign rewards are granted.';dialog.append(note);
+ const note=document.createElement('p');note.className='clear-collection-note';note.textContent='Testing Lab: practice quantities persist. Expand realm visit details below the board to test hypothetical tier awards; no campaign rewards are granted.';dialog.append(note);
  const actions=document.createElement('div');actions.className='sigil-expedition-actions';
  if(clear.history.length){const undo=document.createElement('button');undo.textContent='↶ Undo last move';undo.onclick=()=>{closeSigilDialog();clearUndo()};actions.append(undo)}
  const another=document.createElement('button');another.textContent='▶ Play another board';another.className='gold';another.onclick=()=>{closeSigilDialog();const select=$('layout'),options=[...select.options].map(o=>o.value);select.value=options[(options.indexOf(select.value)+1)%options.length];clearNew()};actions.append(another);
