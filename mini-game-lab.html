@@ -116,10 +116,30 @@ body[data-simple="true"] .sigil-play-feedback{font-size:12px}
 .player-options-panel[hidden]{display:none!important}
 .player-options-panel .player-options{margin:0 9px 10px}
 body[data-simple="true"] .accessibility-summary-hint{display:none}
+
+/* Mobile and large-text collection layout, without altering the playboard. */
+.clear-ledger-count{font-size:12px;line-height:1.35;color:#d9c9e4;margin:4px 0 8px}
+.sigil-target-item[hidden]{display:none!important}
+.sigil-targets-toggle{display:block;width:100%;min-height:44px;margin-top:10px;padding:9px 12px;font-size:13px;font-weight:700;background:#534066;border:1px solid #b294ce;color:#ffedc7;border-radius:8px;text-align:center}
+.sigil-targets-toggle:focus-visible{outline:3px solid #ffe188;outline-offset:2px}
+body[data-text-size="large"] .clear-ledger-tiers,body[data-text-size="xl"] .clear-ledger-tiers{grid-template-columns:minmax(0,1fr)}
+body[data-text-size="large"] .clear-ledger-tier:last-child,body[data-text-size="xl"] .clear-ledger-tier:last-child{grid-column:auto}
+body[data-text-size="large"] .clear-ledger-tier,body[data-text-size="xl"] .clear-ledger-tier{padding:9px 12px}
+body[data-text-size="large"] .clear-ledger-tier strong{font-size:15px}
+body[data-text-size="xl"] .clear-ledger-tier strong{font-size:17px}
+body[data-text-size="large"] .clear-ledger-tier .clear-collection-note{font-size:13px}
+body[data-text-size="xl"] .clear-ledger-tier .clear-collection-note{font-size:15px}
+body[data-text-size="large"] .sigil-targets-list,body[data-text-size="xl"] .sigil-targets-list{grid-template-columns:minmax(0,1fr)}
+body[data-text-size="large"] .sigil-target-info strong,body[data-text-size="large"] .sigil-target-need{font-size:15px}
+body[data-text-size="xl"] .sigil-target-info strong,body[data-text-size="xl"] .sigil-target-need{font-size:17px}
+body[data-text-size="large"] .sigil-target-info span{font-size:13px}
+body[data-text-size="xl"] .sigil-target-info span{font-size:15px}
+body[data-simple="true"] .clear-ledger-count{display:none}
+body[data-simple="true"] .clear-ledger-tier .clear-collection-note{display:none}
 </style></head><body><main><h1>⚔️ Dungeon Match — Mini-Game Development Lab</h1><p class="note">Isolated testing environment. Nothing here reads or changes your adventure save, score, trophies, or main combat screen. Experimental rules are not yet approved for release.</p><nav id="tabs" aria-label="Choose development test"><button data-game="memory">🃏 Memory</button><button data-game="clear">🧩 Clear Board</button><button data-game="boss">🐉 Final Boss</button><button data-game="dice">🎲 D20</button><button data-game="rune">🔮 Rune</button><button data-game="vault">🗝️ Vault</button></nav><section><h2 id="heading"></h2><p class="muted" id="description"></p><div id="status" class="status" role="status" aria-live="polite"></div><div id="game"></div><div id="actions" class="actions player-actions"></div><details id="player-options-panel" class="player-options-panel"><summary>⚙️ Player Options <span class="player-options-hint">Optional settings</span></summary><div id="player-options" class="actions player-options" aria-label="Player preferences"></div></details><details id="testing-tools" class="testing-tools"><summary>🧪 Testing Tools <span class="testing-tools-badge">DEVELOPER · LAB ONLY</span></summary><div class="testing-tools-body"><p>Experimental layouts, reset options, and prototype settings. These controls are not part of the finished game.</p><div id="controls" class="actions testing-controls"></div></div></details><details id="accessibility-panel" class="accessibility-panel"><summary>♿ Accessibility & Display <span class="accessibility-summary-hint">Shared across all Side Quests</span></summary><div class="accessibility-panel-body"><label>Text size <select id="access-text-size"><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option><option value="xl">Extra Large</option></select></label><label>Brightness <select id="access-brightness"><option value="normal">Normal</option><option value="dim">Dim</option><option value="dimmer">Extra dim</option></select></label><label><input id="access-contrast" type="checkbox"> High contrast</label><label><input id="access-reduced-motion" type="checkbox"> Reduce animations</label><label><input id="access-simple" type="checkbox"> Simplified interface</label><button id="access-reset" type="button">Restore display defaults</button><p>These settings affect only the Testing Lab display, not campaign saves or gameplay rewards.</p></div></details></section><p class="muted">Testing only · Isolated prototype · Adventure progress is unaffected</p></main><script>
 'use strict';const $=id=>document.getElementById(id),symbols=['⚔️','🛡️','🏹','🪄','🔮','💎','🗝️','📜','🧪','👑','🐉','🦇','🕷️','🦉','🔥','❄️','⚡','🌊','🌿','🌙','⭐','☀️','🪙','🪓','🗡️','🏰','🧿','💀','🧙','🦄','🐺','🍄'];let game='',timeout=null,interval=null,epoch=0;function cancel(){epoch++;clearTimeout(timeout);clearInterval(interval);timeout=interval=null;if(typeof closeSigilDialog==='function')closeSigilDialog()}function btn(label,fn,where='actions'){let b=document.createElement('button');b.textContent=label;b.onclick=fn;$(where).append(b);return b}function status(s){$('status').textContent=s}function grid(cols,tiles,click){let g=document.createElement('div');g.className='grid';g.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;tiles.forEach((t,i)=>{let b=document.createElement('button');b.type='button';b.textContent=t.text||'';b.className=t.class||'';b.disabled=!!t.disabled;b.setAttribute('aria-label',t.label||('Tile '+(i+1)));b.onclick=()=>click(i);g.append(b)});return g}function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}function shuffle(a,random=Math.random){for(let i=a.length-1;i>0;i--){let j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}// Display preferences are independent from campaign, expedition and reward saves.
 const SIDEQUEST_UI_KEY='dungeon-match-lab-display-v1';
-const SIDEQUEST_UI_DEFAULTS={text:'normal',brightness:'normal',contrast:false,motion:false,simple:false,ledgerOpen:false,visitOpen:false,accessOpen:false,optionsOpen:false};
+const SIDEQUEST_UI_DEFAULTS={text:'normal',brightness:'normal',contrast:false,motion:false,simple:false,ledgerOpen:false,visitOpen:false,accessOpen:false,optionsOpen:false,practiceMissingExpanded:false,simMissingExpanded:false};
 function sidequestReadDisplay(){
  try{const v=JSON.parse(localStorage.getItem(SIDEQUEST_UI_KEY)||'null');if(v&&typeof v==='object')return {...SIDEQUEST_UI_DEFAULTS,...v}}catch(e){}
  return {...SIDEQUEST_UI_DEFAULTS}
@@ -271,6 +291,10 @@ function sigilTargetsPanel(counts,tier,mode){
  const count=document.createElement('span');count.className='sigil-targets-count';count.textContent=remaining.length+' relic'+(remaining.length===1?'':'s')+' remaining';
  const head=document.createElement('div');head.className='sigil-targets-head';head.append(title,count);pane.append(head);
  const list=document.createElement('div');list.className='sigil-targets-list';
+ const previewLimit=4,hasMore=remaining.length>previewLimit;
+ const storageKey=mode==='simulator'?'simMissingExpanded':'practiceMissingExpanded';
+ const isExpanded=()=>!!sidequestDisplay[storageKey];
+ const elements=[];
  for(const {id,owned,needed} of remaining){
   const entry=document.createElement('div');entry.className='sigil-target-item';
   const symbol=document.createElement('span');symbol.className='sigil-target-icon';symbol.textContent=symbols[id];
@@ -279,9 +303,20 @@ function sigilTargetsPanel(counts,tier,mode){
   const progress=document.createElement('span');progress.textContent=owned+'/'+target+' collected';
   info.append(label,progress);
   const need=document.createElement('span');need.className='sigil-target-need';need.textContent='Need '+needed;
-  entry.append(symbol,info,need);list.append(entry)
+  entry.append(symbol,info,need);list.append(entry);elements.push(entry)
  }
  pane.append(list);
+ if(hasMore){
+  const toggle=document.createElement('button');toggle.type='button';toggle.className='sigil-targets-toggle';
+  const sync=()=>{
+   const expanded=isExpanded();
+   elements.forEach((entry,index)=>entry.hidden=!expanded&&index>=previewLimit);
+   toggle.textContent=expanded?'Show fewer relics':'Show all '+remaining.length+' missing relics';
+   toggle.setAttribute('aria-expanded',String(expanded));
+  };
+  toggle.onclick=()=>{sidequestDisplay[storageKey]=!isExpanded();sidequestSaveDisplay();sync()};
+  pane.append(toggle);sync();
+ }
  return pane
 }
 
@@ -362,10 +397,9 @@ function sigilVisitPanel(){
 
 function clearCollectionPanel(){
  const wrap=document.createElement('div');wrap.className='clear-collection';
- const heading=document.createElement('div');heading.className='clear-collection-head';
- const title=document.createElement('span');title.className='clear-collection-title';title.textContent='💎 Shattered Sigil · Practice Progress Ledger';
- const count=document.createElement('strong');count.textContent=clearLedger.filter(n=>n>0).length+'/24 types';
- heading.append(title,count);wrap.append(heading);
+ const count=document.createElement('p');count.className='clear-ledger-count';
+ count.textContent=clearLedger.filter(n=>n>0).length+'/24 relic types collected · '+clearLedger.reduce((a,b)=>a+b,0)+'/120 copies';
+ wrap.append(count);
  const tiers=document.createElement('div');tiers.className='clear-ledger-tiers';
  for(const [target,name,reward] of [[1,'Tier I','+2%'],[3,'Tier II','+4%'],[5,'Tier III','+5%']]){
   const earned=clearTierProgress(target),total=target*24,ready=clearTierReady(target);
@@ -373,7 +407,7 @@ function clearCollectionPanel(){
   const header=document.createElement('strong');header.textContent=name+' · '+earned+'/'+total;cell.append(header);
   const line=document.createElement('div');line.className='clear-progress';line.setAttribute('role','progressbar');line.setAttribute('aria-label',name+' collection progress');line.setAttribute('aria-valuemin','0');line.setAttribute('aria-valuemax',String(total));line.setAttribute('aria-valuenow',String(earned));
   const fill=document.createElement('i');fill.style.width=(100*earned/total)+'%';line.append(fill);cell.append(line);
-  const footer=document.createElement('span');footer.className='clear-collection-note';footer.textContent=(ready?'✓ Target met':'In progress')+' · proposed '+reward+' damage';cell.append(footer);tiers.append(cell);
+  const footer=document.createElement('span');footer.className='clear-collection-note';footer.textContent=(ready?'✓ Complete':'In progress')+' · '+reward+' proposed damage';cell.append(footer);tiers.append(cell);
  }
  wrap.append(tiers);
  const nextTarget=clearLedger.every(n=>n>=5)?null:clearLedger.every(n=>n>=3)?3:clearLedger.every(n=>n>=1)?2:1;
