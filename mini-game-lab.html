@@ -254,7 +254,7 @@ function open(g){cancel();game=g;$('controls').replaceChildren();$('actions').re
  $('settings-board-desc').textContent=$('player-options').children.length?'Options for this Side Quest. Changes to board size may restart the board.':'No adjustable board preferences for this Side Quest.';
  if(sidequestDisplay.simple)sidequestCollapseOptional()}document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>open(b.dataset.game));
 // Memory Match: a turn is every two revealed tiles, whether matched or not.
-let mem={};function memoryStart(){ $('heading').textContent='🃏 Hall of Hidden Relics';$('description').textContent='Optional turn limits. Every two-card selection counts as one attempt. Matching pairs stay bright before disappearing; mismatches stay bright before flipping back.';let sel=document.createElement('select');sel.id='memsize';[['4x4','Apprentice 4×4 · 8 pairs'],['5x6','Adventurer 5×6 · 15 pairs'],['8x8','Archmage 8×8 · 32 pairs']].forEach(([v,t])=>sel.add(new Option(t,v)));$('player-options').append(sel);let lab=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.id='memlimit';lab.append(check,document.createTextNode(' Enable attempt limit'));$('player-options').append(lab);sel.onchange=memoryNew;check.onchange=()=>{mem.limit=check.checked;memoryDraw()};btn('Restart same board',memoryReset);btn('New shuffled board',memoryNew);memoryNew()}
+let mem={};function memoryStart(){ $('heading').textContent='🃏 Hall of Hidden Relics';$('description').textContent='Optional turn limits. Every two-card selection counts as one attempt. Matching pairs stay bright before disappearing; mismatches stay bright before flipping back.';let sel=document.createElement('select');sel.id='memsize';[['4x4','Apprentice 4×4 · 8 pairs'],['5x6','Adventurer 5×6 · 15 pairs'],['8x8','Archmage 8×8 · 32 pairs']].forEach(([v,t])=>sel.add(new Option(t,v)));$('player-options').append(sel);let lab=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.id='memlimit';lab.append(check,document.createTextNode(' Enable attempt limit'));$('player-options').append(lab);sel.onchange=memoryNew;check.onchange=()=>{mem.limit=check.checked;memoryDraw()};boardAction('↻ Restart board',memoryReset);boardAction('▶ New shuffled board',memoryNew);memoryNew()}
 function memoryNew(){cancel();const [rows,cols]=$('memsize').value.split('x').map(Number),pairs=rows*cols/2;mem={rows,cols,pairs,initial:shuffle(Array.from({length:pairs},(_,i)=>[i,i]).flat()),limit:$('memlimit').checked,max:pairs===8?22:pairs===15?60:160};memoryReset()}function memoryReset(){cancel();mem.tiles=[...mem.initial];mem.flips=[];mem.gone=new Set;mem.turns=0;mem.lock=false;mem.done=false;mem.resultSaved=false;memoryDraw()}function memoryDraw(message){status(`Attempts: ${mem.turns}${mem.limit?' / '+mem.max+' · Remaining '+Math.max(0,mem.max-mem.turns):' · Unlimited'} · Pairs left: ${mem.pairs-mem.gone.size/2}`);$('game').replaceChildren(grid(mem.cols,mem.tiles.map((v,i)=>{const gone=mem.gone.has(i),face=mem.flips.includes(i);return {text:gone?'':face?symbols[v]:'✦',class:gone?'matched':face?'revealed relic':'hidden',disabled:gone||mem.lock||mem.done,label:face?'Revealed '+symbols[v]:'Hidden relic'}}),memoryTap));const notice=document.createElement('div');notice.className='memory-feedback';notice.textContent=message||'Find matching relics. Every two selections count as an attempt.';$('game').append(notice);if(mem.done&&mem.gone.size===mem.tiles.length){
  const ratio=Math.round(mem.pairs/Math.max(mem.pairs,mem.turns)*100),key='dungeon-match-memory-bests-v1',size=mem.rows+'x'+mem.cols;
  let old={};try{old=JSON.parse(localStorage.getItem(key))||{}}catch(e){}
@@ -503,7 +503,7 @@ function clearCollectionPanel(){
  detail.append(cells);wrap.append(detail);
  const note=document.createElement('div');note.className='clear-collection-note';note.textContent='Practice ledger only. Each matched pair adds one copy, capped at 5. Previous discoveries migrate as 1 copy each. Campaign tier rewards require eligible realm transitions and allow one tier per visit.';wrap.append(note);
  return wrap
-}function clearStart(){$('heading').textContent='🧩 Clear the Board — Row Unlock Prototype';$('description').textContent='Eight rows × six columns. Upper rows are visible but locked. Bottom three rows begin open; rows unlock after progressively larger clearing milestones. Matching tiles disappear and all rows respond to gravity. Select two neighboring unlocked tiles to swap; unmatched swaps reverse. Identical neighboring tiles (including diagonals) can be cleared directly. Twelve experimental seeded layouts and three curated cross-screen candidates. The curated boards have valid opening opportunities, but full-board solvability is not yet verified. Expeditions finish when no legal moves remain; each recovered pair counts, even if the board is not cleared. Horizontal wraparound is standard: the first and last columns connect.';let anim=document.createElement('select');anim.id='clear-animation';[['full','Full — glow then clear'],['standard','Standard — quick flash'],['minimal','Eco — instant removal']].forEach(([v,t])=>anim.add(new Option(t,v)));try{anim.value=localStorage.getItem('dungeon-lab-clear-effects')||'standard'}catch(e){anim.value='standard'};anim.onchange=()=>{try{localStorage.setItem('dungeon-lab-clear-effects',anim.value)}catch(e){}};const animLabel=document.createElement('label');animLabel.append('Match effects ',anim);$('player-options').append(animLabel);let sel=document.createElement('select');sel.id='layout';let seeded=document.createElement('optgroup');seeded.label='Original experimental layouts';for(let i=1;i<=12;i++)seeded.append(new Option('Layout '+i,i));sel.append(seeded);let curated=document.createElement('optgroup');curated.label='Curated cross-screen candidates';for(const board of CURATED_SIGIL_BOARDS)curated.append(new Option('★ '+board.name+' (candidate)',board.id));sel.append(curated);$('controls').append(sel);sel.onchange=clearNew;btn('Restart layout',clearNew);btn('Next layout',()=>{const values=[...sel.options].map(o=>o.value),i=values.indexOf(sel.value);sel.value=values[(i+1)%values.length];clearNew()});btn('Reset lab collection',clearResetCollection);clearStoreCollection();if(!clearResumeCheckpoint())clearNew()}function clearNew(){cancel();
+}function clearStart(){$('heading').textContent='🧩 Clear the Board — Row Unlock Prototype';$('description').textContent='Eight rows × six columns. Upper rows are visible but locked. Bottom three rows begin open; rows unlock after progressively larger clearing milestones. Matching tiles disappear and all rows respond to gravity. Select two neighboring unlocked tiles to swap; unmatched swaps reverse. Identical neighboring tiles (including diagonals) can be cleared directly. Twelve experimental seeded layouts and three curated cross-screen candidates. The curated boards have valid opening opportunities, but full-board solvability is not yet verified. Expeditions finish when no legal moves remain; each recovered pair counts, even if the board is not cleared. Horizontal wraparound is standard: the first and last columns connect.';let anim=document.createElement('select');anim.id='clear-animation';[['full','Full — glow then clear'],['standard','Standard — quick flash'],['minimal','Eco — instant removal']].forEach(([v,t])=>anim.add(new Option(t,v)));try{anim.value=localStorage.getItem('dungeon-lab-clear-effects')||'standard'}catch(e){anim.value='standard'};anim.onchange=()=>{try{localStorage.setItem('dungeon-lab-clear-effects',anim.value)}catch(e){}};const animLabel=document.createElement('label');animLabel.append('Match effects ',anim);$('player-options').append(animLabel);let sel=document.createElement('select');sel.id='layout';let seeded=document.createElement('optgroup');seeded.label='Original experimental layouts';for(let i=1;i<=12;i++)seeded.append(new Option('Layout '+i,i));sel.append(seeded);let curated=document.createElement('optgroup');curated.label='Curated cross-screen candidates';for(const board of CURATED_SIGIL_BOARDS)curated.append(new Option('★ '+board.name+' (candidate)',board.id));sel.append(curated);$('controls').append(sel);sel.onchange=clearNew;boardAction('↻ Restart board',clearNew);boardAction('▶ Next board',()=>{const values=[...sel.options].map(o=>o.value),i=values.indexOf(sel.value);sel.value=values[(i+1)%values.length];clearNew()});btn('Reset lab collection',clearResetCollection,'controls');clearStoreCollection();if(!clearResumeCheckpoint())clearNew()}function clearNew(){cancel();
  const choice=$('layout').value,board=CURATED_SIGIL_BOARDS.find(b=>b.id===choice);
  if(board){const tiles=curatedSigilTiles(board);clear={rows:board.rows.map(r=>r.split(' ').map(c=>'ABCDEFGHIJKLMNOPQRSTUVWX'.indexOf(c))),tiles,cleared:0,selected:-1,unlocked:3,moves:0,busy:false,history:[],hint:null};clearDraw('★ '+board.name+' — curated candidate. Use swaps and gravity to seek distant pairs; full clear not yet guaranteed.');return}
  const random=rng(1009+Number(choice)*7919);let rows=Array.from({length:8},()=>[]),id=0;const pair=()=>{const x=id++;return[x,x]};let singles=[];for(let j=0;j<8;j++)rows[7-Math.floor(j/3)].push(...pair()); // 8 pairs distributed in bottom three rows
@@ -758,7 +758,7 @@ function bossStart(){
  $('heading').textContent='🐉 Dungeon 30 — Timed Boss Prototype';
  $('description').textContent='A timeout costs 15 HP but also adds 2 seconds to the next move in the same attempt. Beat the Titan in five hits. The clock updates once per second and uses elapsed time for accuracy.';
  boss={attempt:0,seconds:10,hp:100,enemyHits:5,remaining:10,active:false,deadline:0};
- btn('Start / Restart',bossBegin);bossDraw()
+ boardAction('↻ Restart encounter',bossBegin);btn('▶ Start encounter',bossBegin);bossDraw()
 }
 function bossDraw(message){
  status('❤️ '+boss.hp+'/100 HP · 🐉 '+boss.enemyHits+' hits left · '+boss.seconds+'s per turn');
@@ -824,8 +824,9 @@ function diceStart(){
  $('description').textContent='Explore a 9×9 dungeon with fog of war. Roll D20 checks at doors and traps, outsmart a goblin with combat stances, play a rune guardian in Tic-Tac-Toe, find the safe-room checkpoint, and uncover treasure. Auto-saves on this browser; main-game progress stays untouched.';
  dice=diceLoad()||diceFresh();if(dice.phase==='walk'&&dice.guardianResult==='win'){const key=dice.pos.join(',');if(!dice.done.includes(key))dice.done.push(key);dice.guardianResult=null}if(dice.guardianThinking){dice.guardianThinking=false;dice.log='Resume your rune duel.'}diceReveal();diceSave();
  const fx=document.createElement('label');fx.innerHTML='<input type="checkbox" checked> Battle animations';$('player-options').append(fx);fx.querySelector('input').onchange=e=>{diceEffects=e.target.checked;diceDraw()};
- btn('New maze adventure',()=>{if(diceLoad()&&!confirm('Replace your saved maze adventure?'))return;dice=diceFresh();diceReveal();diceSave();diceDraw() },'player-options');
- btn('Continue saved adventure',()=>{dice=diceLoad()||diceFresh();diceReveal();diceDraw()},'player-options');
+ boardAction('✦ New maze adventure',()=>{if(diceLoad()&&!confirm('Replace your saved maze adventure?'))return;dice=diceFresh();diceReveal();diceSave();diceDraw() });
+ boardAction('▶ Continue saved adventure',()=>{dice=diceLoad()||diceFresh();diceReveal();diceDraw()});
+ const checkpointAction=boardAction('↶ Return to checkpoint',diceRestore);checkpointAction.id='dice-board-checkpoint';checkpointAction.disabled=!dice.checkpoint;
  diceDraw();if(dice.phase==='guardian'&&dice.guardianResult==='win')diceGuardianAutoContinue();
 }
 function diceRoll(sides=20){dice.rolls++;let n=1+Math.floor(Math.random()*sides);if(sides===20&&dice.advantage){dice.advantage=false;n=Math.max(n,1+Math.floor(Math.random()*20))}return n}
@@ -939,6 +940,7 @@ function diceCounter(){const n=diceRoll();if(n+2>=12){const dmg=diceRoll(4);dice
 function diceLuck(){if(dice.luck<1||dice.advantage)return;dice.luck--;dice.advantage=true;dice.log='🍀 Advantage ready: next D20 rolls twice, keeping the higher result.';diceSave();diceDraw()}
 function diceRestore(){if(!dice.checkpoint)return;const cp=dieCopy(dice.checkpoint);dice={...dice,...cp,checkpoint:cp,log:'Returned to the safe room checkpoint.'};diceReveal();diceSave();diceDraw()}
 function diceDraw(){
+ const cpAction=$('dice-board-checkpoint');if(cpAction)cpAction.disabled=!dice.checkpoint;
  if(dice.phase==='guardian'){
   const existing=$('game').querySelector('.dice-fight .guardian-grid');
   if(existing){
@@ -1020,11 +1022,11 @@ function diceDraw(){
   if(dice.guardianResult!=='win'){btn('⏭ Skip duel (lab only)',diceSkipGuardian)}
  }
  else if(dice.phase==='treasure'){btn('💎 Open treasure vault',()=>diceResolve(true,0))}
- else if(dice.phase==='defeat'){if(dice.checkpoint)btn('↶ Return to checkpoint',diceRestore);btn('Restart maze',()=>{dice=diceFresh();diceReveal();diceSave();diceDraw()})}
+ else if(dice.phase==='defeat'){if(dice.checkpoint){/* Checkpoint recovery is in Board Actions. */}btn('Restart maze',()=>{dice=diceFresh();diceReveal();diceSave();diceDraw()})}
  else if(dice.phase==='victory')btn('🏆 Explore again',()=>{dice=diceFresh();diceReveal();diceSave();diceDraw()});
  if(['gate','goblin','trap'].includes(dice.phase))btn('↶ Retreat',diceLeaveEncounter);
  if(['gate','goblin','trap'].includes(dice.phase)&&dice.luck>0&&!dice.advantage)btn('🍀 Spend Luck: advantage on next D20',diceLuck);
- if(dice.phase==='walk'&&dice.checkpoint)btn('↶ Return to checkpoint',diceRestore);
+ // Checkpoint recovery is managed consistently in Board Actions.
  if(dice.phase!=='walk'){
   const panel=$('game').querySelector('.dice-fight');
   if(panel){
@@ -1048,6 +1050,7 @@ function runeStart(){
  // losing the focused button and triggering browser scroll anchoring.
  $('controls').replaceChildren();$('actions').replaceChildren();$('game').replaceChildren();$('player-options').replaceChildren();
  rune={row:0,sequence:[],history:[],input:0,attempts:3,showing:false,complete:false,celebrate:false,auto:true,message:'Begin Row 1 to illuminate the board.'};
+ boardAction('↻ Restart rune trials',runeStart);
  const autoLabel=document.createElement('label'),autoCheck=document.createElement('input');
  autoCheck.type='checkbox';autoCheck.checked=true;autoCheck.onchange=()=>{rune.auto=autoCheck.checked};
  autoLabel.append(autoCheck,document.createTextNode(' Automatically advance after row celebration'));$('player-options').append(autoLabel);
@@ -1112,7 +1115,7 @@ const vaultPrizes=[{name:'💎 Treasure',value:100},{name:'🗝️ Golden key',v
 function vaultStart(){
  $('heading').textContent='🗝️ Treasure Vault — Make a Deal';
  $('description').textContent='Choose a chest, see the host reveal another, then keep or switch. Bank your winnings or risk another round. Five rounds maximum. Free-play points only.';
- btn('New vault',vaultNew);vaultNew()
+ boardAction('↻ New vault',vaultNew);vaultNew()
 }
 function vaultNew(){vault={round:1,bank:0,selected:-1,reveal:-1,phase:'choose',prizes:[],log:'Pick a colored chest. The host may reveal a trap and offer a trade.'};vaultRound()}
 function vaultRound(){vault.prizes=shuffle(vaultPrizes.slice());vault.selected=-1;vault.reveal=-1;vault.phase='choose';vaultDraw()}
