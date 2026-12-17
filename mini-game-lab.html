@@ -77,8 +77,72 @@
 .player-options button,.player-options select{background:#59416f;border-color:#b394cd;color:#fff2da}
 .player-options input{accent-color:#e3bd70}
 .player-actions:empty{display:none}
-</style></head><body><main><h1>⚔️ Dungeon Match — Mini-Game Development Lab</h1><p class="note">Isolated testing environment. Nothing here reads or changes your adventure save, score, trophies, or main combat screen. Experimental rules are not yet approved for release.</p><nav id="tabs" aria-label="Choose development test"><button data-game="memory">🃏 Memory</button><button data-game="clear">🧩 Clear Board</button><button data-game="boss">🐉 Final Boss</button><button data-game="dice">🎲 D20</button><button data-game="rune">🔮 Rune</button><button data-game="vault">🗝️ Vault</button></nav><section><h2 id="heading"></h2><p class="muted" id="description"></p><div id="status" class="status" role="status" aria-live="polite"></div><div id="game"></div><div id="actions" class="actions player-actions"></div><div id="player-options" class="actions player-options" aria-label="Player preferences"></div><details id="testing-tools" class="testing-tools"><summary>🧪 Testing Tools <span class="testing-tools-badge">DEVELOPER · LAB ONLY</span></summary><div class="testing-tools-body"><p>Experimental layouts, reset options, and prototype settings. These controls are not part of the finished game.</p><div id="controls" class="actions testing-controls"></div></div></details></section><p class="muted">Testing only · Isolated prototype · Adventure progress is unaffected</p></main><script>
-'use strict';const $=id=>document.getElementById(id),symbols=['⚔️','🛡️','🏹','🪄','🔮','💎','🗝️','📜','🧪','👑','🐉','🦇','🕷️','🦉','🔥','❄️','⚡','🌊','🌿','🌙','⭐','☀️','🪙','🪓','🗡️','🏰','🧿','💀','🧙','🦄','🐺','🍄'];let game='',timeout=null,interval=null,epoch=0;function cancel(){epoch++;clearTimeout(timeout);clearInterval(interval);timeout=interval=null;if(typeof closeSigilDialog==='function')closeSigilDialog()}function btn(label,fn,where='actions'){let b=document.createElement('button');b.textContent=label;b.onclick=fn;$(where).append(b);return b}function status(s){$('status').textContent=s}function grid(cols,tiles,click){let g=document.createElement('div');g.className='grid';g.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;tiles.forEach((t,i)=>{let b=document.createElement('button');b.type='button';b.textContent=t.text||'';b.className=t.class||'';b.disabled=!!t.disabled;b.setAttribute('aria-label',t.label||('Tile '+(i+1)));b.onclick=()=>click(i);g.append(b)});return g}function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}function shuffle(a,random=Math.random){for(let i=a.length-1;i>0;i--){let j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}function open(g){cancel();game=g;$('controls').replaceChildren();$('actions').replaceChildren();$('game').replaceChildren();$('player-options').replaceChildren();document.querySelectorAll('[data-game]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.game===g?'true':'false'));({memory:memoryStart,clear:clearStart,boss:bossStart,dice:diceStart,rune:runeStart,vault:vaultStart})[g]();$('testing-tools').hidden=!$('controls').children.length;$('player-options').hidden=!$('player-options').children.length}document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>open(b.dataset.game));
+
+/* Persistent shared accessibility controls, not a source of gameplay progress. */
+.accessibility-panel{background:#2f253c;border:1px solid #9a7bb1;border-radius:11px;margin:13px 0 6px}
+.accessibility-panel>summary{cursor:pointer;padding:12px 14px;color:#ffe0a0;font-weight:750}
+.accessibility-summary-hint{color:#cdbbda;font-size:11px;font-weight:400;margin-left:8px}
+.accessibility-panel-body{display:flex;flex-wrap:wrap;gap:8px 13px;padding:0 13px 13px;align-items:center}
+.accessibility-panel-body label{font-size:13px;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.accessibility-panel-body button,.accessibility-panel-body select{background:#59416f;color:#fff0d2;border-color:#ae92c8}
+.accessibility-panel-body p{width:100%;font-size:12px;color:#d0bddc;margin:0}
+.sigil-ledger-shell{background:#282034;border:1px solid #735a89;border-radius:10px;margin:12px auto 0;max-width:680px}
+.sigil-ledger-heading{cursor:pointer;padding:12px 13px;font-size:13px;font-weight:750;color:#ffe0a0}
+.sigil-ledger-shell>.sigil-collection-container{padding:0 10px 5px}
+.sigil-ledger-shell .clear-collection{margin:0}
+body[data-text-size="small"]{font-size:13px}
+body[data-text-size="normal"]{font-size:15px}
+body[data-text-size="large"]{font-size:17px}
+body[data-text-size="xl"]{font-size:19px}
+body[data-text-size="large"] .status,body[data-text-size="xl"] .status,
+body[data-text-size="large"] .sigil-play-hud-text,body[data-text-size="xl"] .sigil-play-hud-text,
+body[data-text-size="large"] .sigil-ledger-heading,body[data-text-size="xl"] .sigil-ledger-heading{font-size:1em}
+body[data-brightness="dim"] main{filter:brightness(.82)}
+body[data-brightness="dimmer"] main{filter:brightness(.67)}
+body[data-contrast="true"]{background:#08050e;color:#fff}
+body[data-contrast="true"] section{border-color:#f4d18f}
+body[data-contrast="true"] button:focus-visible{outline:3px solid #ffe988;outline-offset:3px}
+body[data-contrast="true"] .grid button{border:2px solid #e5caff}
+body[data-contrast="true"] .grid button.selected{outline:4px solid #ffea6d}
+body[data-contrast="true"] .sigil-play-hud,body[data-contrast="true"] .sigil-ledger-shell{border-color:#ffdc8f}
+body[data-motion="true"] *,body[data-motion="true"] *::before,body[data-motion="true"] *::after{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+body[data-simple="true"] #description,body[data-simple="true"] main>p.note{display:none}
+body[data-simple="true"] .sigil-play-feedback{font-size:12px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important}}
+</style></head><body><main><h1>⚔️ Dungeon Match — Mini-Game Development Lab</h1><p class="note">Isolated testing environment. Nothing here reads or changes your adventure save, score, trophies, or main combat screen. Experimental rules are not yet approved for release.</p><nav id="tabs" aria-label="Choose development test"><button data-game="memory">🃏 Memory</button><button data-game="clear">🧩 Clear Board</button><button data-game="boss">🐉 Final Boss</button><button data-game="dice">🎲 D20</button><button data-game="rune">🔮 Rune</button><button data-game="vault">🗝️ Vault</button></nav><section><h2 id="heading"></h2><p class="muted" id="description"></p><div id="status" class="status" role="status" aria-live="polite"></div><div id="game"></div><div id="actions" class="actions player-actions"></div><div id="player-options" class="actions player-options" aria-label="Player preferences"></div><details id="testing-tools" class="testing-tools"><summary>🧪 Testing Tools <span class="testing-tools-badge">DEVELOPER · LAB ONLY</span></summary><div class="testing-tools-body"><p>Experimental layouts, reset options, and prototype settings. These controls are not part of the finished game.</p><div id="controls" class="actions testing-controls"></div></div></details><details id="accessibility-panel" class="accessibility-panel"><summary>♿ Accessibility & Display <span class="accessibility-summary-hint">Shared across all Side Quests</span></summary><div class="accessibility-panel-body"><label>Text size <select id="access-text-size"><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option><option value="xl">Extra Large</option></select></label><label>Brightness <select id="access-brightness"><option value="normal">Normal</option><option value="dim">Dim</option><option value="dimmer">Extra dim</option></select></label><label><input id="access-contrast" type="checkbox"> High contrast</label><label><input id="access-reduced-motion" type="checkbox"> Reduce animations</label><label><input id="access-simple" type="checkbox"> Simplified interface</label><button id="access-reset" type="button">Restore display defaults</button><p>These settings affect only the Testing Lab display, not campaign saves or gameplay rewards.</p></div></details></section><p class="muted">Testing only · Isolated prototype · Adventure progress is unaffected</p></main><script>
+'use strict';const $=id=>document.getElementById(id),symbols=['⚔️','🛡️','🏹','🪄','🔮','💎','🗝️','📜','🧪','👑','🐉','🦇','🕷️','🦉','🔥','❄️','⚡','🌊','🌿','🌙','⭐','☀️','🪙','🪓','🗡️','🏰','🧿','💀','🧙','🦄','🐺','🍄'];let game='',timeout=null,interval=null,epoch=0;function cancel(){epoch++;clearTimeout(timeout);clearInterval(interval);timeout=interval=null;if(typeof closeSigilDialog==='function')closeSigilDialog()}function btn(label,fn,where='actions'){let b=document.createElement('button');b.textContent=label;b.onclick=fn;$(where).append(b);return b}function status(s){$('status').textContent=s}function grid(cols,tiles,click){let g=document.createElement('div');g.className='grid';g.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;tiles.forEach((t,i)=>{let b=document.createElement('button');b.type='button';b.textContent=t.text||'';b.className=t.class||'';b.disabled=!!t.disabled;b.setAttribute('aria-label',t.label||('Tile '+(i+1)));b.onclick=()=>click(i);g.append(b)});return g}function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}function shuffle(a,random=Math.random){for(let i=a.length-1;i>0;i--){let j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}// Display preferences are independent from campaign, expedition and reward saves.
+const SIDEQUEST_UI_KEY='dungeon-match-lab-display-v1';
+const SIDEQUEST_UI_DEFAULTS={text:'normal',brightness:'normal',contrast:false,motion:false,simple:false,ledgerOpen:false,visitOpen:false,accessOpen:false};
+function sidequestReadDisplay(){
+ try{const v=JSON.parse(localStorage.getItem(SIDEQUEST_UI_KEY)||'null');if(v&&typeof v==='object')return {...SIDEQUEST_UI_DEFAULTS,...v}}catch(e){}
+ return {...SIDEQUEST_UI_DEFAULTS}
+}
+let sidequestDisplay=sidequestReadDisplay();
+function sidequestSaveDisplay(){try{localStorage.setItem(SIDEQUEST_UI_KEY,JSON.stringify(sidequestDisplay))}catch(e){console.warn('Display settings not saved',e)}}
+function sidequestApplyDisplay(){
+ const p=sidequestDisplay;
+ if(!['small','normal','large','xl'].includes(p.text))p.text='normal';
+ if(!['normal','dim','dimmer'].includes(p.brightness))p.brightness='normal';
+ for(const k of ['contrast','motion','simple'])p[k]=!!p[k];
+ document.body.dataset.textSize=p.text;
+ document.body.dataset.brightness=p.brightness;
+ document.body.dataset.contrast=String(p.contrast);
+ document.body.dataset.motion=String(p.motion);
+ document.body.dataset.simple=String(p.simple);
+ // Always leave game controls, progress status and objective HUD visible.
+}
+function sidequestInitAccessibility(){
+ const panel=$('accessibility-panel'),text=$('access-text-size'),bright=$('access-brightness');
+ const contrast=$('access-contrast'),motion=$('access-reduced-motion'),simple=$('access-simple');
+ const sync=()=>{text.value=sidequestDisplay.text;bright.value=sidequestDisplay.brightness;contrast.checked=!!sidequestDisplay.contrast;motion.checked=!!sidequestDisplay.motion;simple.checked=!!sidequestDisplay.simple;sidequestApplyDisplay()};
+ sync();
+ panel.open=!!sidequestDisplay.accessOpen;
+ panel.addEventListener('toggle',()=>{sidequestDisplay.accessOpen=panel.open;sidequestSaveDisplay()});
+ const on=(el,key,check=false)=>el.addEventListener('change',()=>{sidequestDisplay[key]=check?el.checked:el.value;sidequestApplyDisplay();sidequestSaveDisplay()});
+ on(text,'text');on(bright,'brightness');on(contrast,'contrast',true);on(motion,'motion',true);on(simple,'simple',true);
+ $('access-reset').onclick=()=>{sidequestDisplay={...SIDEQUEST_UI_DEFAULTS,ledgerOpen:sidequestDisplay.ledgerOpen,visitOpen:sidequestDisplay.visitOpen,accessOpen:panel.open};sync();sidequestSaveDisplay()};
+}
+function open(g){cancel();game=g;$('controls').replaceChildren();$('actions').replaceChildren();$('game').replaceChildren();$('player-options').replaceChildren();document.querySelectorAll('[data-game]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.game===g?'true':'false'));({memory:memoryStart,clear:clearStart,boss:bossStart,dice:diceStart,rune:runeStart,vault:vaultStart})[g]();$('testing-tools').hidden=!$('controls').children.length;$('player-options').hidden=!$('player-options').children.length}document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>open(b.dataset.game));
 // Memory Match: a turn is every two revealed tiles, whether matched or not.
 let mem={};function memoryStart(){ $('heading').textContent='🃏 Hall of Hidden Relics';$('description').textContent='Optional turn limits. Every two-card selection counts as one attempt. Matching pairs stay bright before disappearing; mismatches stay bright before flipping back.';let sel=document.createElement('select');sel.id='memsize';[['4x4','Apprentice 4×4 · 8 pairs'],['5x6','Adventurer 5×6 · 15 pairs'],['8x8','Archmage 8×8 · 32 pairs']].forEach(([v,t])=>sel.add(new Option(t,v)));$('player-options').append(sel);let lab=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.id='memlimit';lab.append(check,document.createTextNode(' Enable attempt limit'));$('player-options').append(lab);sel.onchange=memoryNew;check.onchange=()=>{mem.limit=check.checked;memoryDraw()};btn('Restart same board',memoryReset);btn('New shuffled board',memoryNew);memoryNew()}
 function memoryNew(){cancel();const [rows,cols]=$('memsize').value.split('x').map(Number),pairs=rows*cols/2;mem={rows,cols,pairs,initial:shuffle(Array.from({length:pairs},(_,i)=>[i,i]).flat()),limit:$('memlimit').checked,max:pairs===8?22:pairs===15?60:160};memoryReset()}function memoryReset(){cancel();mem.tiles=[...mem.initial];mem.flips=[];mem.gone=new Set;mem.turns=0;mem.lock=false;mem.done=false;mem.resultSaved=false;memoryDraw()}function memoryDraw(message){status(`Attempts: ${mem.turns}${mem.limit?' / '+mem.max+' · Remaining '+Math.max(0,mem.max-mem.turns):' · Unlimited'} · Pairs left: ${mem.pairs-mem.gone.size/2}`);$('game').replaceChildren(grid(mem.cols,mem.tiles.map((v,i)=>{const gone=mem.gone.has(i),face=mem.flips.includes(i);return {text:gone?'':face?symbols[v]:'✦',class:gone?'matched':face?'revealed relic':'hidden',disabled:gone||mem.lock||mem.done,label:face?'Revealed '+symbols[v]:'Hidden relic'}}),memoryTap));const notice=document.createElement('div');notice.className='memory-feedback';notice.textContent=message||'Find matching relics. Every two selections count as an attempt.';$('game').append(notice);if(mem.done&&mem.gone.size===mem.tiles.length){
@@ -351,7 +415,7 @@ function clearMatchesAt(positions){
 }
 function clearAnimate(matches,finish){
  const mode=$('clear-animation')?.value||'standard';
- if(mode==='minimal'||window.matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}
+ if(mode==='minimal'||sidequestDisplay.motion||window.matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}
  clear.busy=true;clearDraw(mode==='full'?'✨ Matching relics glow before falling…':'✨ Match!');
  const board=$('game').querySelector('.clear-grid');
  for(const i of matches)board?.children[i]?.classList.add('clear-match-'+mode);
@@ -442,13 +506,16 @@ function clearBuildBoardUI(){
  relicButton.onclick=()=>{relicPeek.hidden=!relicPeek.hidden;relicButton.setAttribute('aria-expanded',String(!relicPeek.hidden));if(!relicPeek.hidden)clearUpdateRelicPeek(relicPeek)};
  actionbar.append(undoButton,hintButton,relicButton);
  const feedback=document.createElement('div');feedback.className='clear-feedback sigil-play-feedback';
- const details=document.createElement('details');details.className='sigil-visit-details';details.open=sigilVisitDetailsOpen;
+ const details=document.createElement('details');details.className='sigil-visit-details';details.open=!!sidequestDisplay.visitOpen;
  const summary=document.createElement('summary');summary.textContent='🏰 Realm visit details, reward controls & relic targets';details.append(summary);
  const inner=document.createElement('div');inner.className='sigil-visit-details-inner';details.append(inner);
- details.addEventListener('toggle',()=>{sigilVisitDetailsOpen=details.open});
- const collection=document.createElement('div');collection.className='sigil-collection-container';
- root.append(hud,wrap,actionbar,relicPeek,feedback,details,collection);
- sigilBoardUI={hudText,buttons,lockRows,feedback,inner,collection,details,undoButton,hintButton,relicPeek};
+ details.addEventListener('toggle',()=>{sigilVisitDetailsOpen=details.open;sidequestDisplay.visitOpen=details.open;sidequestSaveDisplay()});
+ const ledger=document.createElement('details');ledger.className='sigil-ledger-shell';ledger.open=!!sidequestDisplay.ledgerOpen;
+ const ledgerSummary=document.createElement('summary');ledgerSummary.className='sigil-ledger-heading';ledger.append(ledgerSummary);
+ const collection=document.createElement('div');collection.className='sigil-collection-container';ledger.append(collection);
+ ledger.addEventListener('toggle',()=>{sidequestDisplay.ledgerOpen=ledger.open;sidequestSaveDisplay();if(ledger.open&&game==='clear')collection.replaceChildren(clearCollectionPanel())});
+ root.append(hud,wrap,actionbar,relicPeek,feedback,details,ledger);
+ sigilBoardUI={hudText,buttons,lockRows,feedback,inner,collection,details,ledger,ledgerSummary,undoButton,hintButton,relicPeek};
 }
 function clearUpdateRelicPeek(pane){
  pane.replaceChildren();
@@ -494,7 +561,11 @@ function clearDraw(message){
  if(clear.lastDiscovery){ui.feedback.textContent=clear.lastDiscovery;clear.lastDiscovery=''}
  // All variable-height information is located BELOW the playfield.
  ui.inner.replaceChildren(sigilVisitPanel());
- ui.collection.replaceChildren(clearCollectionPanel());
+ const practiceTier=clearLedger.every(n=>n>=5)?null:clearLedger.every(n=>n>=3)?3:clearLedger.every(n=>n>=1)?2:1;
+ const practiceProgress=practiceTier===null?'Complete':clearTierProgress([0,1,3,5][practiceTier])+'/'+[0,24,72,120][practiceTier];
+ ui.ledgerSummary.textContent='💎 Shattered Sigil · Practice Progress Ledger · '+(practiceTier===null?'All relics mastered':'Tier '+['','I','II','III'][practiceTier]+' '+practiceProgress);
+ // Only redraw the potentially long ledger when it is actually visible.
+ if(ui.ledger.open)ui.collection.replaceChildren(clearCollectionPanel());
  if(!clear.busy&&clear.selected<0)clearCheckpoint();
  if(expeditionFinished)clearDrawExpeditionSummary()
 }
@@ -956,5 +1027,5 @@ function vaultDraw(){
  else if(vault.phase==='end')btn('Play again',vaultNew)
 }
 let hasSigilCheckpoint=false;try{const c=JSON.parse(localStorage.getItem(CLEAR_SESSION_KEY)||'null');hasSigilCheckpoint=c?.version===1&&clearValidSnapshot(c.current)}catch(e){}
-open(hasSigilCheckpoint?'clear':'memory');
+sidequestInitAccessibility();open(hasSigilCheckpoint?'clear':'memory');
 </script></body></html>
