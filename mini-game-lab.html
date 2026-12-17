@@ -260,13 +260,46 @@ function sidequestInitSettingsWindow(){
  const dev=$('testing-tools');dev.open=!!sidequestDisplay.devOpen;dev.addEventListener('toggle',()=>{sidequestDisplay.devOpen=dev.open;sidequestSaveDisplay()});
  sidequestSettingsTab(sidequestDisplay.settingsTab)
 }
-function open(g){cancel();const boardActions=$('board-actions-panel');if(boardActions)$('board-actions-home').append(boardActions);game=g;$('controls').replaceChildren();$('actions').replaceChildren();$('game').replaceChildren();$('player-options').replaceChildren();$('board-actions-list').replaceChildren();document.querySelectorAll('[data-game]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.game===g?'true':'false'));({memory:memoryStart,clear:clearStart,boss:bossStart,dice:diceStart,rune:runeStart,vault:vaultStart})[g]();$('testing-tools').hidden=!$('controls').children.length;
+function open(g){
+ // Resolve any pending card pair before switching away; cancel() stops its old timer.
+ if(game==='memory'&&g!=='memory'&&mem.lock)memorySettlePair();
+ if(game==='rune'&&g!=='rune'&&rune&&rune.sequence&&rune.sequence.length)runeStoreProgress();
+ cancel();const boardActions=$('board-actions-panel');if(boardActions)$('board-actions-home').append(boardActions);game=g;$('controls').replaceChildren();$('actions').replaceChildren();$('game').replaceChildren();$('player-options').replaceChildren();$('board-actions-list').replaceChildren();document.querySelectorAll('[data-game]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.game===g?'true':'false'));({memory:memoryStart,clear:clearStart,boss:bossStart,dice:diceStart,rune:runeStart,vault:vaultStart})[g]();$('testing-tools').hidden=!$('controls').children.length;
  $('board-actions-panel').hidden=!$('board-actions-list').children.length;
  $('settings-board-desc').textContent=$('player-options').children.length?'Options for this Side Quest. Changes to board size may restart the board.':'No adjustable board preferences for this Side Quest.';
  if(sidequestDisplay.simple)sidequestCollapseOptional()}document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>open(b.dataset.game));
 // Memory Match: a turn is every two revealed tiles, whether matched or not.
-let mem={};function memoryStart(){ $('heading').textContent='🃏 Hall of Hidden Relics';$('description').textContent='Optional turn limits. Every two-card selection counts as one attempt. Matching pairs stay bright before disappearing; mismatches stay bright before flipping back.';let sel=document.createElement('select');sel.id='memsize';sel.setAttribute('aria-label','Memory Match grid size');[['4x4','Apprentice 4×4 · 8 pairs'],['5x6','Adventurer 5×6 · 15 pairs'],['8x8','Archmage 8×8 · 32 pairs']].forEach(([v,t])=>sel.add(new Option(t,v)));const sizeLabel=document.createElement('label');sizeLabel.className='board-size-label';sizeLabel.htmlFor='memsize';sizeLabel.textContent='🃏 Matching grid size';$('player-options').append(sizeLabel,sel);let lab=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.id='memlimit';lab.append(check,document.createTextNode(' Enable attempt limit'));$('player-options').append(lab);sel.value=['4x4','5x6','8x8'].includes(sidequestBoardPref('memorySize','4x4'))?sidequestBoardPref('memorySize','4x4'):'4x4';check.checked=!!sidequestBoardPref('memoryLimit',false);sel.onchange=()=>{sidequestSetBoardPref('memorySize',sel.value);memoryNew()};check.onchange=()=>{sidequestSetBoardPref('memoryLimit',check.checked);mem.limit=check.checked;memoryDraw()};boardAction('↻ Restart board',memoryReset);boardAction('▶ New shuffled board',memoryNew);memoryNew()}
-function memoryNew(){cancel();const [rows,cols]=$('memsize').value.split('x').map(Number),pairs=rows*cols/2;mem={rows,cols,pairs,initial:shuffle(Array.from({length:pairs},(_,i)=>[i,i]).flat()),limit:$('memlimit').checked,max:pairs===8?22:pairs===15?60:160};memoryReset()}function memoryReset(){cancel();mem.tiles=[...mem.initial];mem.flips=[];mem.gone=new Set;mem.turns=0;mem.lock=false;mem.done=false;mem.resultSaved=false;memoryDraw()}function memoryDraw(message){status(`Attempts: ${mem.turns}${mem.limit?' / '+mem.max+' · Remaining '+Math.max(0,mem.max-mem.turns):' · Unlimited'} · Pairs left: ${mem.pairs-mem.gone.size/2}`);$('game').replaceChildren(grid(mem.cols,mem.tiles.map((v,i)=>{const gone=mem.gone.has(i),face=mem.flips.includes(i);return {text:gone?'':face?symbols[v]:'✦',class:gone?'matched':face?'revealed relic':'hidden',disabled:gone||mem.lock||mem.done,label:face?'Revealed '+symbols[v]:'Hidden relic'}}),memoryTap));const notice=document.createElement('div');notice.className='memory-feedback';notice.textContent=message||'Find matching relics. Every two selections count as an attempt.';$('game').append(notice);if(mem.done&&mem.gone.size===mem.tiles.length){
+// Isolated side-quest checkpoints. Existing personal-best and campaign keys are untouched.
+const MEMORY_SESSION_KEY='dungeon-match-lab-memory-session-v1';
+function memoryValidSession(v){
+ if(!v||v.version!==1||![8,15,32].includes(v.pairs))return false;
+ const size=v.rows+'x'+v.cols;if(!['4x4','5x6','8x8'].includes(size)||v.rows*v.cols!==v.pairs*2)return false;
+ const ids=a=>Array.isArray(a)&&a.length===v.pairs*2&&a.every(n=>Number.isInteger(n)&&n>=0&&n<v.pairs);
+ if(!ids(v.initial)||!ids(v.tiles)||v.initial.some((n,i)=>n!==v.tiles[i]))return false;
+ const counts=Array.from({length:v.pairs},(_,id)=>v.tiles.filter(n=>n===id).length);
+ if(counts.some(n=>n!==2))return false;
+ if(!Array.isArray(v.gone)||v.gone.some(n=>!Number.isInteger(n)||n<0||n>=v.tiles.length)||new Set(v.gone).size!==v.gone.length||v.gone.length%2)return false;
+ if(!Array.isArray(v.flips)||v.flips.length>2||v.flips.some(n=>!Number.isInteger(n)||n<0||n>=v.tiles.length||v.gone.includes(n))||new Set(v.flips).size!==v.flips.length)return false;
+ return Number.isInteger(v.turns)&&v.turns>=0&&typeof v.limit==='boolean'&&Number.isInteger(v.max)&&v.max>0&&typeof v.done==='boolean';
+}
+function memoryLoadSession(){
+ try{const v=JSON.parse(localStorage.getItem(MEMORY_SESSION_KEY)||'null');return memoryValidSession(v)?v:null}catch(e){return null}
+}
+function memoryStoreSession(){
+ if(!mem||!Array.isArray(mem.tiles))return;
+ const v={version:1,rows:mem.rows,cols:mem.cols,pairs:mem.pairs,initial:mem.initial.slice(),tiles:mem.tiles.slice(),gone:[...mem.gone],flips:mem.flips.slice(),turns:mem.turns,limit:mem.limit,max:mem.max,done:mem.done,resultSaved:!!mem.resultSaved,previous:mem.previous||null,record:mem.record||null};
+ try{localStorage.setItem(MEMORY_SESSION_KEY,JSON.stringify(v))}catch(e){console.warn('Memory Match checkpoint unavailable',e)}
+}
+let mem={};function memoryStart(){ $('heading').textContent='🃏 Hall of Hidden Relics';$('description').textContent='Optional turn limits. Every two-card selection counts as one attempt. Matching pairs stay bright before disappearing; mismatches stay bright before flipping back.';let sel=document.createElement('select');sel.id='memsize';sel.setAttribute('aria-label','Memory Match grid size');[['4x4','Apprentice 4×4 · 8 pairs'],['5x6','Adventurer 5×6 · 15 pairs'],['8x8','Archmage 8×8 · 32 pairs']].forEach(([v,t])=>sel.add(new Option(t,v)));const sizeLabel=document.createElement('label');sizeLabel.className='board-size-label';sizeLabel.htmlFor='memsize';sizeLabel.textContent='🃏 Matching grid size';$('player-options').append(sizeLabel,sel);let lab=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.id='memlimit';lab.append(check,document.createTextNode(' Enable attempt limit'));$('player-options').append(lab);sel.value=['4x4','5x6','8x8'].includes(sidequestBoardPref('memorySize','4x4'))?sidequestBoardPref('memorySize','4x4'):'4x4';check.checked=!!sidequestBoardPref('memoryLimit',false);sel.onchange=()=>{sidequestSetBoardPref('memorySize',sel.value);memoryNew()};check.onchange=()=>{sidequestSetBoardPref('memoryLimit',check.checked);mem.limit=check.checked;memoryDraw()};boardAction('↻ Restart board',memoryReset);boardAction('▶ New shuffled board',memoryNew);
+ const saved=memoryLoadSession();
+ if(saved){
+  mem={...saved,gone:new Set(saved.gone),lock:false,flips:saved.flips.slice()};
+  // The pair-reveal delay cannot run while another quest is active. Resolve it safely.
+  if(mem.flips.length===2)memorySettlePair();
+  else memoryDraw('↶ Your previous Memory Match board is ready.');
+  sel.value=mem.rows+'x'+mem.cols;check.checked=mem.limit;
+ }else memoryNew()}
+function memoryNew(){cancel();const [rows,cols]=$('memsize').value.split('x').map(Number),pairs=rows*cols/2;mem={rows,cols,pairs,initial:shuffle(Array.from({length:pairs},(_,i)=>[i,i]).flat()),limit:$('memlimit').checked,max:pairs===8?22:pairs===15?60:160};memoryReset()}function memoryReset(){cancel();mem.tiles=[...mem.initial];mem.flips=[];mem.gone=new Set;mem.turns=0;mem.lock=false;mem.done=false;mem.resultSaved=false;mem.previous=null;mem.record=null;memoryDraw()}function memoryDraw(message){status(`Attempts: ${mem.turns}${mem.limit?' / '+mem.max+' · Remaining '+Math.max(0,mem.max-mem.turns):' · Unlimited'} · Pairs left: ${mem.pairs-mem.gone.size/2}`);$('game').replaceChildren(grid(mem.cols,mem.tiles.map((v,i)=>{const gone=mem.gone.has(i),face=mem.flips.includes(i);return {text:gone?'':face?symbols[v]:'✦',class:gone?'matched':face?'revealed relic':'hidden',disabled:gone||mem.lock||mem.done,label:face?'Revealed '+symbols[v]:'Hidden relic'}}),memoryTap));const notice=document.createElement('div');notice.className='memory-feedback';notice.textContent=message||'Find matching relics. Every two selections count as an attempt.';$('game').append(notice);if(mem.done&&mem.gone.size===mem.tiles.length){
  const ratio=Math.round(mem.pairs/Math.max(mem.pairs,mem.turns)*100),key='dungeon-match-memory-bests-v1',size=mem.rows+'x'+mem.cols;
  let old={};try{old=JSON.parse(localStorage.getItem(key))||{}}catch(e){}
  const previous=old[size]||null;
@@ -277,7 +310,29 @@ function memoryNew(){cancel();const [rows,cols]=$('memsize').value.split('x').ma
  const line=document.createElement('p');line.textContent='Efficiency '+ratio+'% · '+mem.turns+' attempts · Perfect '+mem.pairs+' attempts';panel.append(line);
  const comparison=document.createElement('p');comparison.textContent=mem.previous?(ratio>mem.previous.best?'✨ New personal best!':ratio>=avg?'✨ Above your usual '+avg+'% average':'Previous average '+avg+'%'):'✨ First completed board of this size!';panel.append(comparison);
  const best=document.createElement('small');best.textContent='Personal best: '+mem.record.best+'% · '+mem.record.runs+' completed boards for '+size;panel.append(best);$('game').append(panel)
- }}function memoryTap(i){if(mem.done||mem.lock||mem.flips.includes(i)||mem.gone.has(i))return;mem.flips.push(i);if(mem.flips.length===1){memoryDraw('Choose another relic.');return}mem.turns++;mem.lock=true;const [a,b]=mem.flips,match=mem.tiles[a]===mem.tiles[b],token=epoch;memoryDraw(match?'✨ Matching pair — enjoy the reveal!':'Look closely: both relics remain at full brightness.');timeout=setTimeout(()=>{if(token!==epoch)return;mem.lock=false;mem.flips=[];if(match){mem.gone.add(a);mem.gone.add(b)}if(mem.gone.size===mem.tiles.length){mem.done=true;memoryDraw(`🏆 Victory in ${mem.turns} attempts!`)}else if(mem.tiles.length-mem.gone.size===2){const rest=mem.tiles.map((v,i)=>mem.gone.has(i)?-1:i).filter(i=>i>=0);if(mem.tiles[rest[0]]===mem.tiles[rest[1]]){rest.forEach(i=>mem.gone.add(i));mem.done=true;memoryDraw('✨ Final pair automatically completed!')}}else if(mem.limit&&mem.turns>=mem.max){mem.done=true;memoryDraw('Attempts exhausted. Restart or try another board.')}else memoryDraw()},match?700:1500)}
+ }memoryStoreSession()
+}function memorySettlePair(){
+ if(!mem||mem.flips.length!==2)return;
+ const [a,b]=mem.flips,match=mem.tiles[a]===mem.tiles[b];
+ mem.lock=false;mem.flips=[];
+ if(match){mem.gone.add(a);mem.gone.add(b)}
+ if(mem.gone.size===mem.tiles.length){mem.done=true;memoryDraw('🏆 Victory in '+mem.turns+' attempts!')}
+ else if(mem.tiles.length-mem.gone.size===2){
+  const rest=mem.tiles.map((v,i)=>mem.gone.has(i)?-1:i).filter(i=>i>=0);
+  if(mem.tiles[rest[0]]===mem.tiles[rest[1]]){rest.forEach(i=>mem.gone.add(i));mem.done=true;memoryDraw('✨ Final pair automatically completed!')}
+  else memoryDraw();
+ }else if(mem.limit&&mem.turns>=mem.max){mem.done=true;memoryDraw('Attempts exhausted. Restart or try another board.')}
+ else memoryDraw();
+}
+function memoryTap(i){
+ if(mem.done||mem.lock||mem.flips.includes(i)||mem.gone.has(i))return;
+ mem.flips.push(i);
+ if(mem.flips.length===1){memoryDraw('Choose another relic.');return}
+ mem.turns++;mem.lock=true;
+ const [a,b]=mem.flips,match=mem.tiles[a]===mem.tiles[b],token=epoch;
+ memoryDraw(match?'✨ Matching pair — enjoy the reveal!':'Look closely: both relics remain at full brightness.');
+ timeout=setTimeout(()=>{if(token!==epoch||game!=='memory')return;memorySettlePair()},match?700:1500)
+}
 // Clear the Board: experimental layouts; solvability under all move sequences is unverified.
 // The bottom 3 rows have 8 pairs and 2 unmatched singles. Each new row reveals the
 // previous singles' counterparts, 1 complete pair and 2 new singles. Top row ends
