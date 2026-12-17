@@ -1111,14 +1111,36 @@ function diceDraw(){
 /* Eight rows of memory sequences; completed rows remain illuminated. */
 const runeGlyphs=['🔥','❄️','⚡','🌿','🌙','💎','🔮','⭐'];
 let rune={};
-function runeStart(){
+const RUNE_SESSION_KEY='dungeon-match-lab-rune-session-v1';
+function runeValidSession(v){
+ if(!v||v.version!==1||!Number.isInteger(v.row)||v.row<0||v.row>8||
+  !Array.isArray(v.history)||v.history.length!==v.row||
+  !v.history.every((a,r)=>Array.isArray(a)&&a.length===Math.min(8,3+r)&&a.every(n=>Number.isInteger(n)&&n>=0&&n<8))||
+  !Array.isArray(v.sequence)||v.sequence.length>8||!v.sequence.every(n=>Number.isInteger(n)&&n>=0&&n<8)||
+  !Number.isInteger(v.input)||v.input<0||v.input>v.sequence.length||
+  !Number.isInteger(v.attempts)||v.attempts<1||v.attempts>3||
+  typeof v.showing!=='boolean'||typeof v.complete!=='boolean'||typeof v.celebrate!=='boolean'||typeof v.message!=='string'||v.message.length>300||
+  v.complete!==(v.row===8))return false;
+ return !v.sequence.length||v.sequence.length===Math.min(8,3+v.row);
+}
+function runeLoadProgress(){
+ try{const v=JSON.parse(localStorage.getItem(RUNE_SESSION_KEY)||'null');return runeValidSession(v)?v:null}catch(e){return null}
+}
+function runeStoreProgress(){
+ if(!rune||!Number.isInteger(rune.row))return;
+ const v={version:1,row:rune.row,history:rune.history.map(a=>a.slice()),sequence:rune.sequence.slice(),input:rune.input,attempts:rune.attempts,showing:rune.showing,complete:rune.complete,celebrate:rune.celebrate,message:rune.message};
+ try{localStorage.setItem(RUNE_SESSION_KEY,JSON.stringify(v))}catch(e){console.warn('Rune Trials checkpoint unavailable',e)}
+}
+function runeStart(fresh=false){
  $('heading').textContent='🔮 Eight Rune Trials — 8×8 Memory Board';
  $('description').textContent='Memorize the glowing runes, then repeat them using the rune buttons. Completed rows retain their rune icons greyed out. Unused cells stay blank. Three attempts per row; mistakes never erase completed rows.';
  // Create stable elements once per Rune session; updating them in place avoids
  // losing the focused button and triggering browser scroll anchoring.
  $('controls').replaceChildren();$('actions').replaceChildren();$('game').replaceChildren();$('player-options').replaceChildren();
- rune={row:0,sequence:[],history:[],input:0,attempts:3,showing:false,complete:false,celebrate:false,auto:true,message:'Begin Row 1 to illuminate the board.'};
- if(!$('board-actions-list').children.length)boardAction('↻ Restart rune trials',runeStart);
+ const saved=fresh?null:runeLoadProgress();
+ rune=saved?{...saved,history:saved.history.map(a=>a.slice()),sequence:saved.sequence.slice(),auto:true}:
+  {row:0,sequence:[],history:[],input:0,attempts:3,showing:false,complete:false,celebrate:false,auto:true,message:'Begin Row 1 to illuminate the board.'};
+ if(!$('board-actions-list').children.length)boardAction('↻ Restart rune trials',()=>{cancel();runeStart(true)});
  const autoLabel=document.createElement('label'),autoCheck=document.createElement('input');
  autoCheck.type='checkbox';autoCheck.checked=!!sidequestBoardPref('runeAuto',true);rune.auto=autoCheck.checked;autoCheck.onchange=()=>{rune.auto=autoCheck.checked;sidequestSetBoardPref('runeAuto',autoCheck.checked)};
  autoLabel.append(autoCheck,document.createTextNode(' Automatically advance after row celebration'));$('player-options').append(autoLabel);
@@ -1130,21 +1152,31 @@ function runeStart(){
  $('game').append(board,note);
  const interaction=document.createElement('div');interaction.className='rune-interaction';
  const action=document.createElement('button');action.type='button';action.className='rune-primary';
- action.onclick=()=>{if(rune.complete){runeStart();return}rune.celebrate=false;runeNext()};
+ action.onclick=()=>{if(rune.complete){cancel();runeStart(true);return}rune.celebrate=false;runeNext()};
  const pad=document.createElement('div');pad.className='rune-pad';
  const choices=[];
  runeGlyphs.forEach((glyph,i)=>{const b=document.createElement('button');b.type='button';b.textContent=glyph;b.setAttribute('aria-label','Rune '+(i+1));b.onclick=()=>runeTap(i);pad.append(b);choices.push(b)});
  const study=document.createElement('p');study.className='muted rune-study';study.textContent='Study the current row. The runes will hide shortly.';
  interaction.append(action,pad,study);$('actions').append(interaction);
  rune.ui={cells,note,action,pad,choices,study};
- runeDraw()
+ runeDraw();
+ if(saved&&rune.showing)runeResumeShowing();
+ else if(saved&&rune.celebrate&&rune.auto)runeResumeCelebration();
+}
+function runeResumeShowing(){
+ // Re-display the same sequence on return, rather than generating another pattern.
+ const token=epoch;
+ timeout=setTimeout(()=>{if(token!==epoch||game!=='rune')return;rune.showing=false;rune.message='Repeat the sequence in order.';runeDraw()},1500+700*rune.sequence.length);
+}
+function runeResumeCelebration(){
+ const token=epoch;
+ timeout=setTimeout(()=>{if(token!==epoch||game!=='rune'||document.hidden)return;rune.celebrate=false;runeNext()},1700)
 }
 function runeNext(){
  if(rune.row>=8||rune.showing)return;
  cancel();rune.sequence=Array.from({length:Math.min(8,3+rune.row)},()=>Math.floor(Math.random()*8));rune.input=0;rune.showing=true;rune.celebrate=false;rune.message='Memorize the rune sequence!';
  runeDraw();
- const token=epoch;
- timeout=setTimeout(()=>{if(token!==epoch||game!=='rune')return;rune.showing=false;rune.message='Repeat the sequence in order.';runeDraw()},1500+700*rune.sequence.length)
+ runeResumeShowing()
 }
 function runeTap(i){
  if(rune.showing||!rune.sequence.length||rune.complete)return;
@@ -1158,7 +1190,7 @@ function runeTap(i){
  if(rune.input===rune.sequence.length){rune.history.push(rune.sequence.slice());rune.row++;rune.sequence=[];rune.input=0;rune.attempts=3;rune.complete=rune.row===8;rune.celebrate=!rune.complete;rune.message=rune.complete?'🏆 All eight rows complete!':'✨ ROW COMPLETE! Enjoy your runes…'}
  else rune.message='Correct '+rune.input+'/'+rune.sequence.length+' runes.';
  runeDraw();
- if(rune.celebrate&&rune.auto){const token=epoch;timeout=setTimeout(()=>{if(token!==epoch||game!=='rune'||document.hidden)return;rune.celebrate=false;runeNext()},1700)}
+ if(rune.celebrate&&rune.auto)runeResumeCelebration()
 }
 function runeDraw(){
  status('🔮 Rows completed '+rune.row+'/8 · '+(rune.complete?'Victory!':'Row '+(rune.row+1)+' · '+rune.attempts+' attempts'));
@@ -1176,6 +1208,7 @@ function runeDraw(){
  ui.pad.style.visibility=selecting?'visible':'hidden';
  ui.choices.forEach(b=>b.disabled=!selecting);
  ui.study.style.visibility=!primary&&!selecting?'visible':'hidden';
+ runeStoreProgress();
 }
 let vault={};
 const vaultColors=['Red','Blue','Green'];
