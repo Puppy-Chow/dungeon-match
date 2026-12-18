@@ -144,6 +144,23 @@ const SIGIL_MASTER_DAMAGE=[0,2,4,5],SIGIL_MASTER_REQUIREMENTS=[0,1,3,5];
 const SIGIL_CAMPAIGN_COLLECTION_KEY='dungeon-match-integration-sigil-campaign-collection-v1';
 function sigilMasterTier(){return Math.max(0,Math.min(3,Number.isInteger(trophies.sigilTier)?trophies.sigilTier:0))}
 function sigilMasterDamage(){return SIGIL_MASTER_DAMAGE[sigilMasterTier()]}
+function integrationSigilSnapshot(){
+ try{
+  const v=JSON.parse(localStorage.getItem(SIGIL_CAMPAIGN_COLLECTION_KEY)||'null');
+  if(v&&v.version===2&&Array.isArray(v.counts)&&v.counts.length===24&&v.counts.every(n=>Number.isInteger(n)&&n>=0&&n<=5))return {version:2,counts:v.counts.slice(),updated:Number(v.updated)||0}
+ }catch(e){}
+ return null
+}
+function integrationRestoreSigilCollection(v){
+ if(!v||v.version!==2||!Array.isArray(v.counts)||v.counts.length!==24||!v.counts.every(n=>Number.isInteger(n)&&n>=0&&n<=5))return;
+ try{
+  const old=integrationSigilSnapshot();
+  const stamp=Number.isFinite(Number(v.updated))?Number(v.updated):0;
+  if(old&&old.updated>stamp)return; // Never replace newer browser collection with stale backup data.
+  const stored={version:2,index:0,phase:'available',tier:0,counts:v.counts.slice(),history:[],updated:stamp};
+  localStorage.setItem(SIGIL_CAMPAIGN_COLLECTION_KEY,JSON.stringify(stored))
+ }catch(e){console.warn('Sigil collection backup could not be restored',e)}
+}
 function sigilCampaignReady(tier){try{const v=JSON.parse(localStorage.getItem(SIGIL_CAMPAIGN_COLLECTION_KEY)||'null');return v&&v.version===2&&Array.isArray(v.counts)&&v.counts.length===24&&v.counts.every(n=>Number.isInteger(n)&&n>=SIGIL_MASTER_REQUIREMENTS[tier]&&n<=5)}catch(e){return false}}
 function sigilCollectionProgress(){
  try{
@@ -192,8 +209,8 @@ $('savestatus').textContent=localOK?'✓ Saved · checking backup…':'⚠ Local
 saveQueue=saveQueue.catch(()=>{}).then(()=>dbWrite(data)).then(()=>{$('savestatus').textContent=localOK?'✓ Saved + recovery backup':'⚠ Recovery backup only — export JSON'}).catch(e=>{console.warn('Recovery backup failed',e);$('savestatus').textContent=localOK?'⚠ Saved locally; export JSON backup':'⚠ Save failed — export JSON now'});
 }
 function valid(s){return s&&Array.isArray(s.b)&&s.b.length===56&&s.b.every(v=>Number.isInteger(v)&&v>=0&&v<=11)&&Number.isInteger(s.stage)&&s.stage>=1&&['score','hp','enemy','maxenemy','armor','mana','crit','xp','level','combo','peak','turn','count','poison','best'].every(k=>Number.isFinite(s[k]))&&s.maxenemy>0&&s.hp>=0&&s.hp<=100&&s.enemy>=0&&s.enemy<=s.maxenemy&&s.checkpoint&&['score','xp','level'].every(k=>Number.isFinite(s.checkpoint[k]))}
-function packageSave(){return {format:'dungeon-match',schema:1,trophies:{...trophies},state:snapshot(),history,undos,effects:$('effects').value,haptics:$('haptics').value,stickySpells:$('stickyspells').value}}
-function acceptSave(x){if(!x||!valid(x.state)|| (x.format&&x.format!=='dungeon-match') || (x.schema&&x.schema!==1))throw Error('Unsupported or invalid save');history=Array.isArray(x.history)?x.history.filter(valid).slice(-3):[];undos=Number.isInteger(x.undos)?Math.max(0,Math.min(3,x.undos)):3;$('effects').value=['Full','Reduced','Off'].includes(x.effects)?x.effects:'Full';$('haptics').value=x.haptics==='On'?'On':'Off';$('stickyspells').value=x.stickySpells==='On'?'On':'Off';applyStickySpells();sequence=Math.max(sequence,Number(x.saveSequence)||0);{const t=x.state?.trophies||x.trophies||{};const tier=Number.isInteger(t.clarityTier)?t.clarityTier:(t.clarity?1:0);trophies={clarity:tier>0,clarityTier:Math.max(0,Math.min(3,tier)),clarityClaimStage:Number.isInteger(t.clarityClaimStage)?t.clarityClaimStage:0,sigilTier:Number.isInteger(t.sigilTier)?Math.max(0,Math.min(3,t.sigilTier)):0,sigilClaimStage:Number.isInteger(t.sigilClaimStage)?Math.max(0,t.sigilClaimStage):0}}restore(x.state);msg('Saved adventure restored.');save();return true}
+function packageSave(){return {format:'dungeon-match',schema:1,trophies:{...trophies},state:snapshot(),history,undos,effects:$('effects').value,haptics:$('haptics').value,stickySpells:$('stickyspells').value,sigilCollection:integrationSigilSnapshot()}}
+function acceptSave(x){if(!x||!valid(x.state)|| (x.format&&x.format!=='dungeon-match') || (x.schema&&x.schema!==1))throw Error('Unsupported or invalid save');history=Array.isArray(x.history)?x.history.filter(valid).slice(-3):[];undos=Number.isInteger(x.undos)?Math.max(0,Math.min(3,x.undos)):3;$('effects').value=['Full','Reduced','Off'].includes(x.effects)?x.effects:'Full';$('haptics').value=x.haptics==='On'?'On':'Off';$('stickyspells').value=x.stickySpells==='On'?'On':'Off';applyStickySpells();sequence=Math.max(sequence,Number(x.saveSequence)||0);{const t=x.state?.trophies||x.trophies||{};const tier=Number.isInteger(t.clarityTier)?t.clarityTier:(t.clarity?1:0);trophies={clarity:tier>0,clarityTier:Math.max(0,Math.min(3,tier)),clarityClaimStage:Number.isInteger(t.clarityClaimStage)?t.clarityClaimStage:0,sigilTier:Number.isInteger(t.sigilTier)?Math.max(0,Math.min(3,t.sigilTier)):0,sigilClaimStage:Number.isInteger(t.sigilClaimStage)?Math.max(0,t.sigilClaimStage):0}}integrationRestoreSigilCollection(x.sigilCollection);restore(x.state);msg('Saved adventure restored.');save();return true}
 async function load(){let candidates=[];let storageReadable=false;for(const k of [key,backupkey,oldkey]){try{let raw=localStorage.getItem(k);storageReadable=true;if(raw){let x=JSON.parse(raw);if(valid(x.state))candidates.push({x,source:k})}}catch(e){console.warn('Local save read failed',e)}}try{const recovered=await dbReadAll();storageReadable=true;for(const x of recovered)if(x&&valid(x.state))candidates.push({x,source:'recovery backup'})}catch(e){console.warn('Recovery database unavailable',e)}
 if(!candidates.length){if(!storageReadable)throw Error('Unable to read browser saves; do not start a new game yet.');return false;}
 // Legacy saves lack timestamps. Prefer current local save over its backup when timestamps tie.
