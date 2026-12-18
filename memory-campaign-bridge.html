@@ -279,12 +279,13 @@ function open(g){
 // Isolated side-quest checkpoints. Existing personal-best and campaign keys are untouched.
 const memoryBridgeParams=new URLSearchParams(location.search);
 const memoryBridgeMode=memoryBridgeParams.get('bridge')==='campaign';
+const memoryBridgeRewardMode=memoryBridgeMode&&memoryBridgeParams.get('mode')==='campaign';
 const memoryBridgeStage=Number(memoryBridgeParams.get('stage'))||0;
 const memoryBridgeTier=Number(memoryBridgeParams.get('tier'))||0;
 const memoryBridgeToken=memoryBridgeParams.get('token')||'';
 const memoryBridgeSize=({1:'4x4',2:'5x6',3:'8x8'})[memoryBridgeTier]||'4x4';
 let memoryBridgeNotified=false;
-const MEMORY_SESSION_KEY=memoryBridgeMode?'dungeon-match-integration-memory-stage-'+memoryBridgeStage+'-tier-'+memoryBridgeTier+'-v1':'dungeon-match-lab-memory-session-v1';
+const MEMORY_SESSION_KEY=memoryBridgeMode?(memoryBridgeRewardMode?'dungeon-match-integration-memory-stage-'+memoryBridgeStage+'-tier-'+memoryBridgeTier+'-v1':'dungeon-match-integration-memory-practice-v1'):'dungeon-match-lab-memory-session-v1';
 function memoryValidSession(v){
  if(!v||v.version!==1||![8,15,32].includes(v.pairs))return false;
  const size=v.rows+'x'+v.cols;if(!['4x4','5x6','8x8'].includes(size)||v.rows*v.cols!==v.pairs*2)return false;
@@ -305,9 +306,9 @@ function memoryStoreSession(){
  try{localStorage.setItem(MEMORY_SESSION_KEY,JSON.stringify(v))}catch(e){console.warn('Memory Match checkpoint unavailable',e)}
 }
 let mem={};function memoryStart(){ $('heading').textContent='🃏 Hall of Hidden Relics';$('description').textContent='Optional turn limits. Every two-card selection counts as one attempt. Matching pairs stay bright before disappearing; mismatches stay bright before flipping back.';let sel=document.createElement('select');sel.id='memsize';sel.setAttribute('aria-label','Memory Match grid size');[['4x4','Apprentice 4×4 · 8 pairs'],['5x6','Adventurer 5×6 · 15 pairs'],['8x8','Archmage 8×8 · 32 pairs']].forEach(([v,t])=>sel.add(new Option(t,v)));const sizeLabel=document.createElement('label');sizeLabel.className='board-size-label';sizeLabel.htmlFor='memsize';sizeLabel.textContent='🃏 Matching grid size';$('player-options').append(sizeLabel,sel);let lab=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.id='memlimit';lab.append(check,document.createTextNode(' Enable attempt limit'));$('player-options').append(lab);sel.value=['4x4','5x6','8x8'].includes(sidequestBoardPref('memorySize','4x4'))?sidequestBoardPref('memorySize','4x4'):'4x4';check.checked=!!sidequestBoardPref('memoryLimit',false);sel.onchange=()=>{sidequestSetBoardPref('memorySize',sel.value);memoryNew()};check.onchange=()=>{sidequestSetBoardPref('memoryLimit',check.checked);mem.limit=check.checked;memoryDraw()};boardAction('↻ Restart board',memoryReset);boardAction('▶ New shuffled board',memoryNew);
- if(memoryBridgeMode){sel.value=memoryBridgeSize;sel.disabled=true;check.checked=false;check.disabled=true}
+ if(memoryBridgeRewardMode){sel.value=memoryBridgeSize;sel.disabled=true;check.checked=false;check.disabled=true}
  const loaded=memoryLoadSession();
- const saved=memoryBridgeMode&&loaded&&(loaded.rows+'x'+loaded.cols)!==memoryBridgeSize?null:loaded;
+ const saved=memoryBridgeRewardMode&&loaded&&(loaded.rows+'x'+loaded.cols)!==memoryBridgeSize?null:loaded;
  if(saved){
   mem={...saved,gone:new Set(saved.gone),lock:false,flips:saved.flips.slice()};
   // The pair-reveal delay cannot run while another quest is active. Resolve it safely.
@@ -327,7 +328,7 @@ function memoryNew(){cancel();const [rows,cols]=$('memsize').value.split('x').ma
  const comparison=document.createElement('p');comparison.textContent=mem.previous?(ratio>mem.previous.best?'✨ New personal best!':ratio>=avg?'✨ Above your usual '+avg+'% average':'Previous average '+avg+'%'):'✨ First completed board of this size!';panel.append(comparison);
  const best=document.createElement('small');best.textContent='Personal best: '+mem.record.best+'% · '+mem.record.runs+' completed boards for '+size;panel.append(best);$('game').append(panel)
  }memoryStoreSession();
- if(memoryBridgeMode&&mem.done&&mem.gone.size===mem.tiles.length&&!memoryBridgeNotified){
+ if(memoryBridgeRewardMode&&mem.done&&mem.gone.size===mem.tiles.length&&!memoryBridgeNotified){
   memoryBridgeNotified=true;
   window.parent.postMessage({source:'dungeon-memory-bridge-v1',type:'completed',token:memoryBridgeToken,stage:memoryBridgeStage,tier:memoryBridgeTier,attempts:mem.turns},location.origin)
  }
