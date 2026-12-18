@@ -441,7 +441,7 @@ function sigilTargetsPanel(counts,tier,mode){
   title.textContent='✓ Tier '+['','I','II','III'][tier]+' collection complete!';
   pane.append(title);
   const note=document.createElement('p');note.className='sigil-targets-note';
-  note.textContent=mode==='simulator'?'Collection target met. The simulated reward may be claimed only during an active eligible visit.':'Collection target met. Practice play does not award campaign rewards.';
+  note.textContent=mode==='simulator'?'Collection target met. Claim the mastery tier during an eligible visit.':'Collection target met. Practice play does not award campaign rewards.';
   pane.append(note);return pane;
  }
  title.textContent='🎯 Still needed for Tier '+['','I','II','III'][tier];
@@ -584,7 +584,7 @@ function clearCollectionPanel(){
   const header=document.createElement('strong');header.textContent=name+' · '+earned+'/'+total;cell.append(header);
   const line=document.createElement('div');line.className='clear-progress';line.setAttribute('role','progressbar');line.setAttribute('aria-label',name+' collection progress');line.setAttribute('aria-valuemin','0');line.setAttribute('aria-valuemax',String(total));line.setAttribute('aria-valuenow',String(earned));
   const fill=document.createElement('i');fill.style.width=(100*earned/total)+'%';line.append(fill);cell.append(line);
-  const footer=document.createElement('span');footer.className='clear-collection-note';footer.textContent=(ready?'✓ Complete':'In progress')+' · '+reward+' proposed damage';cell.append(footer);tiers.append(cell);
+  const footer=document.createElement('span');footer.className='clear-collection-note';footer.textContent=(ready?'✓ Complete':'In progress')+' · '+reward+(sigilBridgeValidReward?' match-damage tier':' proposed damage');cell.append(footer);tiers.append(cell);
  }
  wrap.append(tiers);
  const nextTarget=clearLedger.every(n=>n>=5)?null:clearLedger.every(n=>n>=3)?3:clearLedger.every(n=>n>=1)?2:1;
