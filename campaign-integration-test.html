@@ -99,8 +99,13 @@ body[data-unified-simple="true"] .guide{display:none}
 .campaign-unified-content label select{min-width:135px;max-width:60%}
 .campaign-unified-content #settingspanel{margin:0}
 .campaign-unified-content button{min-height:44px}
+.integration-titlebar{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.integration-titlebar h1{margin:8px 0;min-width:0}
+#integration-header-gear{flex:none;width:46px;height:46px;padding:0;border:2px solid #b89ccf;border-radius:12px;background:#59416f;color:#ffe3ad;font-size:24px}
+#integration-header-gear:focus-visible{outline:3px solid #ffe580;outline-offset:2px}
+@media(max-width:420px){.integration-titlebar h1{font-size:18px}}
 </style></head><body><main>
-<h1>⚔ DUNGEON MATCH <span id="version">5.6.11</span> · ELEMENTAL REALMS</h1>
+<div class="integration-titlebar"><h1>⚔ DUNGEON MATCH <span id="version">5.6.11</span> · ELEMENTAL REALMS</h1><button id="integration-header-gear" type="button" aria-label="Open unified settings" title="Display, Board, and Game settings">⚙️</button></div>
 <div class="topstats"><div>Score<b id="score">0</b></div><div class="levelstat">Level<b id="level">1</b><div class="track" title="Progress to next level"><i id="xpbar"></i></div><small id="xpvalue">0%</small></div><div>Chain<b id="combo">×0</b></div><div>Turn<b id="turn">0</b></div></div>
 <div class="realmbar"><span id="realmname">🔥 FIRE REALM</span><span id="stage">DUNGEON 1 / 30</span></div>
 <div class="boss"><span id="monster"></span><h2 id="name"></h2><div id="ability"></div></div>
@@ -296,6 +301,7 @@ function integrateOpenSettings(){
 }
 $('integrate-original-settings').append($('settingspanel'));
 $('opensettings').onclick=integrateOpenSettings;
+$('integration-header-gear').onclick=integrateOpenSettings;
 $('campaign-unified-close').onclick=()=>$('campaign-unified-settings').close();
 document.querySelectorAll('[data-integrate-tab]').forEach(button=>button.onclick=()=>integrateSelectTab(button.dataset.integrateTab));
 for(const [id,key,checkbox] of [['integrate-text','text',false],['integrate-brightness','brightness',false],['integrate-contrast','contrast',true],['integrate-motion','motion',true],['integrate-simple','simple',true]]){
