@@ -348,7 +348,6 @@ function memoryTap(i){
 // previous singles' counterparts, 1 complete pair and 2 new singles. Top row ends
 // with previous counterparts and 2 complete pairs. These layouts are experimental and not guaranteed winnable with adjacency and gravity.
 // Shattered Sigil lab collection is deliberately separate from campaign trophies.
-const CLEAR_COLLECTION_KEY='dungeon-match-integration-sigil-collections-legacy-v1';
 const sigilBridgeParams=new URLSearchParams(location.search);
 const sigilBridgeEnabled=sigilBridgeParams.get('bridge')==='campaign';
 const sigilBridgeReward=sigilBridgeEnabled&&sigilBridgeParams.get('mode')==='campaign';
@@ -357,6 +356,7 @@ const sigilBridgeTier=Number(sigilBridgeParams.get('tier'))||0;
 const sigilBridgeToken=sigilBridgeParams.get('token')||'';
 const sigilBridgeValidReward=sigilBridgeReward&&sigilBridgeStage>=10&&(sigilBridgeStage-10)%30===0&&sigilBridgeTier>=1&&sigilBridgeTier<=3&&sigilBridgeToken.length>0;
 let sigilBridgeClaimPending=false;
+const CLEAR_COLLECTION_KEY=sigilBridgeValidReward?'dungeon-match-integration-sigil-campaign-types-v1':sigilBridgeEnabled?'dungeon-match-integration-sigil-practice-types-v1':'dungeon-match-lab-shattered-sigil-v1';
 const CLEAR_LEDGER_KEY=sigilBridgeEnabled?(sigilBridgeValidReward?'dungeon-match-integration-sigil-campaign-ledger-v1':'dungeon-match-integration-sigil-practice-ledger-v1'):'dungeon-match-lab-sigil-ledger-v1';
 // Independent, local-only Shattered Sigil expedition checkpoint (no campaign writes).
 const CLEAR_SESSION_KEY=sigilBridgeEnabled?(sigilBridgeValidReward?'dungeon-match-integration-sigil-expedition-'+sigilBridgeStage+'-v1':'dungeon-match-integration-sigil-practice-expedition-v1'):'dungeon-match-lab-sigil-expedition-v1';
