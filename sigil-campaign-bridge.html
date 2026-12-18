@@ -503,7 +503,7 @@ if(sigilBridgeEnabled){
  }
 }
 
-function sigilStoreVisits(){try{localStorage.setItem(SIGIL_VISIT_KEY,JSON.stringify(sigilVisits))}catch(e){console.warn('Sigil simulated visit save unavailable',e)}}
+function sigilStoreVisits(){try{sigilVisits.updated=Date.now();localStorage.setItem(SIGIL_VISIT_KEY,JSON.stringify(sigilVisits))}catch(e){console.warn('Sigil simulated visit save unavailable',e)}}
 function sigilVisitStage(){return 10+sigilVisits.index*30}
 function sigilNextTier(){return Math.min(3,sigilVisits.tier+1)}
 function sigilVisitReady(){const next=sigilNextTier();return next<=3&&sigilVisits.tier<3&&sigilVisits.counts.every(n=>n>=SIGIL_TIER_REQUIREMENTS[next])}
