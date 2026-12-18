@@ -344,7 +344,7 @@ function memoryTap(i){
 // previous singles' counterparts, 1 complete pair and 2 new singles. Top row ends
 // with previous counterparts and 2 complete pairs. These layouts are experimental and not guaranteed winnable with adjacency and gravity.
 // Shattered Sigil lab collection is deliberately separate from campaign trophies.
-const CLEAR_COLLECTION_KEY='dungeon-match-lab-shattered-sigil-v1';
+const CLEAR_COLLECTION_KEY='dungeon-match-integration-sigil-collections-legacy-v1';
 const sigilBridgeParams=new URLSearchParams(location.search);
 const sigilBridgeEnabled=sigilBridgeParams.get('bridge')==='campaign';
 const sigilBridgeReward=sigilBridgeEnabled&&sigilBridgeParams.get('mode')==='campaign';
@@ -353,7 +353,7 @@ const sigilBridgeTier=Number(sigilBridgeParams.get('tier'))||0;
 const sigilBridgeToken=sigilBridgeParams.get('token')||'';
 const sigilBridgeValidReward=sigilBridgeReward&&sigilBridgeStage>=10&&(sigilBridgeStage-10)%30===0&&sigilBridgeTier>=1&&sigilBridgeTier<=3&&sigilBridgeToken.length>0;
 let sigilBridgeClaimPending=false;
-const CLEAR_LEDGER_KEY=sigilBridgeEnabled?'dungeon-match-integration-sigil-practice-ledger-v1':'dungeon-match-lab-sigil-ledger-v1';
+const CLEAR_LEDGER_KEY=sigilBridgeEnabled?(sigilBridgeValidReward?'dungeon-match-integration-sigil-campaign-ledger-v1':'dungeon-match-integration-sigil-practice-ledger-v1'):'dungeon-match-lab-sigil-ledger-v1';
 // Independent, local-only Shattered Sigil expedition checkpoint (no campaign writes).
 const CLEAR_SESSION_KEY=sigilBridgeEnabled?(sigilBridgeValidReward?'dungeon-match-integration-sigil-expedition-'+sigilBridgeStage+'-v1':'dungeon-match-integration-sigil-practice-expedition-v1'):'dungeon-match-lab-sigil-expedition-v1';
 function clearValidSnapshot(x){
@@ -492,7 +492,11 @@ if(sigilBridgeEnabled){
  // The real campaign grants tiers. This bridge only collects relics and reports readiness.
  sigilVisits.index=sigilBridgeValidReward?(sigilBridgeStage-10)/30:0;
  sigilVisits.phase=sigilBridgeValidReward?'active':'available';
- if(sigilBridgeValidReward){sigilVisits.tier=sigilBridgeTier-1;}
+ if(sigilBridgeValidReward){
+  sigilVisits.tier=sigilBridgeTier-1;
+  clearLedger=sigilVisits.counts.slice();
+  clearStoreCollection();
+ }
 }
 
 function sigilStoreVisits(){try{localStorage.setItem(SIGIL_VISIT_KEY,JSON.stringify(sigilVisits))}catch(e){console.warn('Sigil simulated visit save unavailable',e)}}
@@ -587,7 +591,7 @@ function clearCollectionPanel(){
   cell.append(ico,name,st);cells.append(cell);
  }
  detail.append(cells);wrap.append(detail);
- const note=document.createElement('div');note.className='clear-collection-note';note.textContent='Practice ledger only. Each matched pair adds one copy, capped at 5. Previous discoveries migrate as 1 copy each. Campaign tier rewards require eligible realm transitions and allow one tier per visit.';wrap.append(note);
+ const note=document.createElement('div');note.className='clear-collection-note';note.textContent=sigilBridgeValidReward?'Campaign relic collection: each matched pair adds one copy, capped at 5 of each type. Mastery can only be claimed during this eligible visit.':'Practice collection only: discoveries do not grant campaign rewards.';wrap.append(note);
  return wrap
 }function clearStart(){$('heading').textContent='🧩 Clear the Board — Row Unlock Prototype';$('description').textContent='Eight rows × six columns. Upper rows are visible but locked. Bottom three rows begin open; rows unlock after progressively larger clearing milestones. Matching tiles disappear and all rows respond to gravity. Select two neighboring unlocked tiles to swap; unmatched swaps reverse. Identical neighboring tiles (including diagonals) can be cleared directly. Twelve experimental seeded layouts and three curated cross-screen candidates. The curated boards have valid opening opportunities, but full-board solvability is not yet verified. Expeditions finish when no legal moves remain; each recovered pair counts, even if the board is not cleared. Horizontal wraparound is standard: the first and last columns connect.';let anim=document.createElement('select');anim.id='clear-animation';[['full','Full — glow then clear'],['standard','Standard — quick flash'],['minimal','Eco — instant removal']].forEach(([v,t])=>anim.add(new Option(t,v)));try{anim.value=localStorage.getItem('dungeon-lab-clear-effects')||'standard'}catch(e){anim.value='standard'};anim.onchange=()=>{try{localStorage.setItem('dungeon-lab-clear-effects',anim.value)}catch(e){}};const animLabel=document.createElement('label');animLabel.append('Match effects ',anim);$('player-options').append(animLabel);let sel=document.createElement('select');sel.id='layout';let seeded=document.createElement('optgroup');seeded.label='Original experimental layouts';for(let i=1;i<=12;i++)seeded.append(new Option('Layout '+i,i));sel.append(seeded);let curated=document.createElement('optgroup');curated.label='Curated cross-screen candidates';for(const board of CURATED_SIGIL_BOARDS)curated.append(new Option('★ '+board.name+' (candidate)',board.id));sel.append(curated);$('controls').append(sel);sel.onchange=clearNew;boardAction('↻ Restart board',clearNew);boardAction('▶ Next board',()=>{const values=[...sel.options].map(o=>o.value),i=values.indexOf(sel.value);sel.value=values[(i+1)%values.length];clearNew()});btn('Reset lab collection',clearResetCollection,'controls');clearStoreCollection();if(!clearResumeCheckpoint())clearNew()}function clearNew(){cancel();
  const choice=$('layout').value,board=CURATED_SIGIL_BOARDS.find(b=>b.id===choice);
@@ -752,7 +756,7 @@ function clearDraw(message){
  const counts=sigilVisits.counts,progress=counts.reduce((sum,n)=>sum+Math.min(goal,n),0);
  const missing=sigilVisits.tier<3?sigilMissingForTier(counts,goal).length:0;
  const stage=sigilVisitStage(),phase=sigilVisits.phase;
- ui.hudText.textContent=sigilVisits.tier===3?'🏆 Mastery III complete · simulator':`🏰 D${stage}→${stage+1} · ${phase} · Tier ${['','I','II','III'][targetTier]} ${progress}/${goal*24} · 🎯 ${missing} missing`;
+ ui.hudText.textContent=sigilVisits.tier===3?'🏆 Mastery III complete':`🏰 D${stage}→${stage+1} · ${phase} · Tier ${['','I','II','III'][targetTier]} ${progress}/${goal*24} · 🎯 ${missing} missing`;
  const expeditionFinished=!clear.busy&&clearLegalMoves().length===0;
  for(let i=0;i<48;i++){
   const btn=ui.buttons[i],v=clear.tiles[i],r=Math.floor(i/6),locked=r<8-clear.unlocked,gone=v===null;
@@ -773,9 +777,9 @@ function clearDraw(message){
  if(clear.lastDiscovery){ui.feedback.textContent=clear.lastDiscovery;clear.lastDiscovery=''}
  // All variable-height information is located BELOW the playfield.
  ui.inner.replaceChildren(sigilVisitPanel());
- const practiceTier=clearLedger.every(n=>n>=5)?null:clearLedger.every(n=>n>=3)?3:clearLedger.every(n=>n>=1)?2:1;
+ const practiceTier=sigilBridgeValidReward?sigilBridgeTier:(clearLedger.every(n=>n>=5)?null:clearLedger.every(n=>n>=3)?3:clearLedger.every(n=>n>=1)?2:1);
  const practiceProgress=practiceTier===null?'Complete':clearTierProgress([0,1,3,5][practiceTier])+'/'+[0,24,72,120][practiceTier];
- ui.ledgerSummary.textContent='💎 Shattered Sigil · Practice Progress Ledger · '+(practiceTier===null?'All relics mastered':'Tier '+['','I','II','III'][practiceTier]+' '+practiceProgress);
+ ui.ledgerSummary.textContent=(sigilBridgeValidReward?'💎 Campaign Relic Collection · ':'💎 Practice Progress Ledger · ')+(practiceTier===null?'All relics mastered':'Tier '+['','I','II','III'][practiceTier]+' '+practiceProgress);
  // Only redraw the potentially long ledger when it is actually visible.
  if(ui.ledger.open)ui.collection.replaceChildren(clearCollectionPanel());
  if(!clear.busy&&clear.selected<0)clearCheckpoint();
@@ -795,7 +799,7 @@ function clearDrawExpeditionSummary(){
  const stat=document.createElement('div');stat.className='sigil-expedition-stat';
  const big=document.createElement('strong');big.textContent=collected+' / 24';stat.append(big);
  const details=document.createElement('div');details.textContent='pairs collected · '+remaining+' remaining · '+clear.moves+' moves';stat.append(details);dialog.append(stat);
- const note=document.createElement('p');note.className='clear-collection-note';note.textContent='Testing Lab: practice quantities persist. Expand realm visit details below the board to test hypothetical tier awards; no campaign rewards are granted.';dialog.append(note);
+ const note=document.createElement('p');note.className='clear-collection-note';note.textContent=sigilBridgeValidReward?'Campaign relics are saved. Play another board to collect missing types, or claim the tier once all 24 targets are met.':'Practice relics persist but cannot grant a campaign reward.';dialog.append(note);
  const actions=document.createElement('div');actions.className='sigil-expedition-actions';
  if(clear.history.length){const undo=document.createElement('button');undo.textContent='↶ Undo last move';undo.onclick=()=>{closeSigilDialog();clearUndo()};actions.append(undo)}
  const another=document.createElement('button');another.textContent='▶ Play another board';another.className='gold';another.onclick=()=>{closeSigilDialog();const select=$('layout'),options=[...select.options].map(o=>o.value);select.value=options[(options.indexOf(select.value)+1)%options.length];clearNew()};actions.append(another);
