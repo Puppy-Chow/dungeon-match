@@ -5,10 +5,15 @@
  const F=window.DungeonPlayerFramework;if(!F||document.getElementById('dm-loot-host'))return;
  const model=F.create(localStorage),key='dungeon-match-player-loot-layout-test-v2';
  const names=['bag','case','trophy'],labels={bag:'Bag',case:'Collection',trophy:'Trophies'},icons={bag:'🎒',case:'💎',trophy:'🏆'};
- let saved={};try{saved=JSON.parse(localStorage.getItem(key)||localStorage.getItem('dungeon-match-floating-possessions-lab-v1')||'{}')||{}}catch(e){}
+ let saved={};try{const raw=localStorage.getItem(key);if(raw)saved=JSON.parse(raw)||{};else{const legacy=JSON.parse(localStorage.getItem('dungeon-match-floating-possessions-lab-v1')||'{}')||{};saved={mode:legacy.mode,orientation:legacy.orientation,compactIcon:legacy.compactIcon,autoHide:legacy.autoHide,hoverExpand:legacy.hoverExpand,dock:legacy.dock,positions:legacy.positions}}}catch(e){}
+ const rarityColors=F.rarityColors||{Common:'#a1a1aa',Uncommon:'#6ed69c',Rare:'#72b5ff',Epic:'#c999ff',Legendary:'#f4c76e'};
+ const rarityMark=F.rarityMark||function(d){const n=['Common','Uncommon','Rare','Epic','Legendary'].indexOf(d?.rarity)+1;return n?'◆'.repeat(n)+'◇'.repeat(5-n):''};
+ // Older cached v1 model still supports snapshot(). Avoid crashing the entire dock.
+ function recentFinds(limit=5){if(typeof model.recent==='function')return model.recent(limit);const s=model.snapshot();return Object.entries(s.receipts||{}).filter(([,r])=>r?.kind==='item'&&F.catalog[r.id]&&!['empty','zonk'].includes(F.catalog[r.id].kind)&&(r.accepted===undefined||r.accepted>0||r.pending>0)).slice(-limit).reverse().map(([token,r])=>({token,...r}))}
  const state={mode:saved.mode==='separate'?'separate':'group',orientation:['horizontal','vertical','diagonal'].includes(saved.orientation)?saved.orientation:'horizontal',
  compactIcon:names.includes(saved.compactIcon)?saved.compactIcon:'bag',visibility:['compact','expanded','hidden'].includes(saved.visibility)?saved.visibility:'compact',
- autoHide:saved.autoHide!==false,hoverExpand:!!saved.hoverExpand,dock:saved.dock||{},positions:saved.positions||{},open:{bag:false,case:false,trophy:false}};
+ autoHide:saved.autoHide!==false,hoverExpand:!!saved.hoverExpand,dock:saved.dock||{},positions:saved.positions||{},open:{bag:!!saved.open?.bag,case:!!saved.open?.case,trophy:!!saved.open?.trophy}};
+ if(state.visibility!=='expanded')names.forEach(n=>state.open[n]=false);
  let settingsOpen=false,z=45,lastSeenToken=typeof saved.lastSeenToken==='string'?saved.lastSeenToken:'',unread=0;
  const host=document.createElement('div');host.id='dm-loot-host';document.body.append(host);
  const root=host.attachShadow({mode:'open'});
@@ -32,7 +37,7 @@
  .prefs label{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:8px 0;font-size:13px}.prefs input{width:19px;height:19px}.prefs select{min-width:110px;max-width:55%}
  @media(max-width:620px){.dock{right:7px;bottom:calc(7px + env(safe-area-inset-bottom))}.window{left:6px!important;right:6px!important;top:auto!important;bottom:calc(60px + env(safe-area-inset-bottom))!important;width:auto!important;height:min(48dvh,390px)!important;max-height:calc(100dvh - 82px);min-width:0;resize:none}.dockbtn{min-width:42px;font-size:10px}.handle button{min-height:44px}}
  </style>
- <div class="dock" aria-label="Floating possessions dock">
+ <div class="dock" data-visibility="compact" data-orientation="horizontal" aria-label="Floating possessions dock">
  <button type="button" class="compact" aria-label="Expand possessions dock"><span class="compact-icon">🎒</span><span class="count compact-count" hidden></span></button>
  <button type="button" class="grip expanded" aria-label="Drag dock">⠿</button>
  <button type="button" class="dockbtn expanded" data-open="bag" aria-label="Open Adventurer's Bag"><b>🎒</b>Bag<span class="count" data-count="bag" hidden></span></button>
@@ -43,7 +48,7 @@
  const $=s=>root.querySelector(s),all=s=>Array.from(root.querySelectorAll(s));
  const el=(tag,cl,text)=>{const n=document.createElement(tag);if(cl)n.className=cl;if(text!=null)n.textContent=text;return n};
  const dock=$('.dock'),mobile=()=>matchMedia('(max-width:620px)').matches;
- function persist(){try{localStorage.setItem(key,JSON.stringify({mode:state.mode,orientation:state.orientation,compactIcon:state.compactIcon,visibility:state.visibility,autoHide:state.autoHide,hoverExpand:state.hoverExpand,dock:state.dock,positions:state.positions,lastSeenToken}))}catch(e){}}
+ function persist(){try{localStorage.setItem(key,JSON.stringify({mode:state.mode,orientation:state.orientation,compactIcon:state.compactIcon,visibility:state.visibility,autoHide:state.autoHide,hoverExpand:state.hoverExpand,dock:state.dock,positions:state.positions,open:state.open,lastSeenToken}))}catch(e){}}
  function clamp(n,min,max){return Math.max(min,Math.min(max,Number.isFinite(n)?n:min))}
  function position(win,id){if(mobile())return;const p=state.positions[id]||{},w=clamp(p.w||320,240,innerWidth-14),h=clamp(p.h||340,175,innerHeight-14);win.style.width=w+'px';win.style.height=h+'px';win.style.left=clamp(p.x??(id==='bag'?innerWidth-w-12:id==='case'?innerWidth-w-44:12),7,innerWidth-w-7)+'px';win.style.top=clamp(p.y??72,7,innerHeight-h-7)+'px'}
  function drag(handle,target,onEnd){let d=null;handle.addEventListener('pointerdown',e=>{if(mobile()||e.button!==0||e.target.closest('button')&&handle!==$('.grip'))return;const r=target.getBoundingClientRect();d={id:e.pointerId,x:e.clientX,y:e.clientY,l:r.left,t:r.top};handle.setPointerCapture(e.pointerId);e.preventDefault()});handle.addEventListener('pointermove',e=>{if(!d||d.id!==e.pointerId)return;target.style.left=clamp(d.l+e.clientX-d.x,5,innerWidth-target.offsetWidth-5)+'px';target.style.top=clamp(d.t+e.clientY-d.y,5,innerHeight-target.offsetHeight-5)+'px';target.style.right='auto';target.style.bottom='auto'});const end=e=>{if(!d||d.id!==e.pointerId)return;d=null;onEnd(target.getBoundingClientRect());persist()};handle.addEventListener('pointerup',end);handle.addEventListener('pointercancel',end)}
@@ -59,11 +64,17 @@
  check('Auto-hide',state.autoHide,v=>state.autoHide=v);check('Expand on hover (PC)',state.hoverExpand,v=>state.hoverExpand=v);
  const hide=el('button','','Hide dock to small tab');hide.onclick=()=>{settingsOpen=false;names.forEach(n=>state.open[n]=false);state.visibility='hidden';sync()};prefs.append(hide);
  const reset=el('button','','Reset window positions');reset.onclick=()=>{state.dock={};state.positions={};sync()};prefs.append(reset);
- function open(id){if(id==='bag'){model.refresh();lastSeenToken=model.recent(1)[0]?.token||'';unread=0;render()}if(mobile()||state.mode==='group')names.forEach(n=>{if(n!==id)state.open[n]=false});state.open[id]=true;settingsOpen=false;state.visibility='expanded';wins[id].win.style.zIndex=String(++z+100);sync()}
- function sync(){dock.dataset.orientation=state.orientation;dock.dataset.visibility=state.visibility;$('.compact-icon').textContent=state.visibility==='hidden'?'‹':icons[state.compactIcon];
+ function open(id){if(mobile()||state.mode==='group')names.forEach(n=>{if(n!==id)state.open[n]=false});state.open[id]=true;settingsOpen=false;state.visibility='expanded';wins[id].win.style.zIndex=String(++z+100);sync();
+  if(id==='bag'){try{model.refresh();lastSeenToken=recentFinds(1)[0]?.token||'';unread=0;persist()}catch(e){console.warn('Recent finds unavailable',e)}}renderSafe()
+ }
+ function sync(){dock.dataset.orientation=state.orientation;dock.dataset.visibility=state.visibility;
+  // Explicit hidden state prevents a duplicate button even if CSS or later data rendering fails.
+  $('.compact').hidden=state.visibility==='expanded';all('.expanded').forEach(b=>b.hidden=state.visibility!=='expanded');
+  if(mobile()||state.mode==='group'){const first=names.find(n=>state.open[n]);names.forEach(n=>state.open[n]=!settingsOpen&&n===first)}
+  $('.compact-icon').textContent=state.visibility==='hidden'?'‹':icons[state.compactIcon];
  if(!mobile()&&Number.isFinite(state.dock.x)&&Number.isFinite(state.dock.y)){dock.style.left=clamp(state.dock.x,5,innerWidth-dock.offsetWidth-5)+'px';dock.style.top=clamp(state.dock.y,5,innerHeight-dock.offsetHeight-5)+'px';dock.style.right='auto';dock.style.bottom='auto'}else{dock.style.left='';dock.style.top='';dock.style.right='';dock.style.bottom=''}
- for(const id of [...names,'prefs']){const w=wins[id].win;w.hidden=id==='prefs'?!settingsOpen:!state.open[id];if(!w.hidden)position(w,id)}persist()}
- function row(parent,d,qty,desc){const r=el('div','row'),icon=el('span','ico',d.icon),body=el('div','name',d.name);if(d.rarity){const rarity=el('div','rarity',d.rarity+' '+F.rarityMark(d));rarity.style.setProperty('--rarity',F.rarityColors[d.rarity]);body.append(rarity)}if(desc)body.append(el('div','sub',desc));r.append(icon,body,el('span','',qty||''));parent.append(r)}
+ for(const id of [...names,'prefs']){const w=wins[id].win;w.hidden=id==='prefs'?!settingsOpen:!state.open[id];if(!w.hidden){if(!w.style.zIndex)w.style.zIndex=String(++z+100);position(w,id)}}persist()}
+ function row(parent,d,qty,desc){if(!d)d={icon:'?',name:'Item not available in this cached version'};const r=el('div','row'),icon=el('span','ico',d.icon),body=el('div','name',d.name);if(d.rarity){const rarity=el('div','rarity',d.rarity+' '+rarityMark(d));rarity.style.setProperty('--rarity',rarityColors[d.rarity]);body.append(rarity)}if(desc)body.append(el('div','sub',desc));r.append(icon,body,el('span','',qty||''));parent.append(r)}
  function heading(parent,txt){parent.append(el('div','section',txt))}
  function journal(parent){const a=el('a','journal','Open Adventurer’s Journal ↗');a.href='./player-framework-test.html';a.target='_blank';a.rel='noopener';parent.append(a)}
  function badge(id,n){const b=$('[data-count="'+id+'"]');b.hidden=!n;b.textContent=n}
@@ -73,17 +84,17 @@
   if(model.warning)bag.append(el('p','pending',model.warning));
   const stats=el('div','summary');stats.append(el('b','','🪙 '+s.gold+' Gold'),el('b','','🎒 '+s.backpack.length+'/'+s.capacity));bag.append(stats);
   if(s.pending.length){bag.append(el('div','pending',s.pending.length+' pending reward(s) · manage your backpack'));for(const x of s.pending.slice(0,5))row(bag,F.catalog[x.id],'','Pending')}
-  heading(bag,'Recent finds');const recent=model.recent(5);if(!recent.length)bag.append(el('p','small','No rewards yet.'));for(const r of recent)row(bag,F.catalog[r.id],'×'+r.qty,r.source==='vault'?'Treasure Vault':r.source==='monster'?'Monster reward':'Test reward');
+  heading(bag,'Recent finds');const recent=recentFinds(5);if(!recent.length)bag.append(el('p','small','No rewards yet.'));for(const r of recent)row(bag,F.catalog[r.id],'×'+r.qty,r.source==='vault'?'Treasure Vault':r.source==='monster'?'Monster reward':'Test reward');
   heading(bag,'Potions');for(const [id,d] of Object.entries(F.catalog).filter(([,d])=>d.kind==='potion'))row(bag,d,(s.potions[id]||0)+'/3');
   heading(bag,'Equipped');for(const slot of F.SLOTS){const x=s.equipped[slot];if(x)row(bag,F.catalog[x.id],'',slot)}
   heading(bag,'Backpack');for(const x of s.backpack)row(bag,F.catalog[x.id],'');journal(bag);
   collection.append(el('div','summary',Object.keys(s.collection).length+' unique collectibles'));for(const [id,n] of Object.entries(s.collection))row(collection,F.catalog[id],'×'+n);if(!Object.keys(s.collection).length)collection.append(el('p','small','No collectibles yet.'));journal(collection);
   trophy.append(el('div','summary','Shared journal trophies · '+Object.keys(s.trophies).length+'/5'));for(const [id,d] of Object.entries(F.trophies))row(trophy,{...d,icon:s.trophies[id]?d.icon:'🔒'},s.trophies[id]?d.max>1?'Tier '+s.trophies[id]:'Earned':'Locked');journal(trophy);
-  const last=model.recent(5),lastSeenIndex=last.findIndex(r=>r.token===lastSeenToken);
+  const last=recentFinds(5),lastSeenIndex=last.findIndex(r=>r.token===lastSeenToken);
   unread=lastSeenIndex<0?last.length:lastSeenIndex;
   const newRarity=unread?F.catalog[last[0]?.id]?.rarity:null;
   const bagBadge=$('[data-count="bag"]');badge('bag',s.pending.length||unread);
-  bagBadge.style.background=F.rarityColors[newRarity]||'#f1bf69';badge('case',Object.keys(s.collection).length);badge('trophy',Object.keys(s.trophies).length);const compact=$('.compact-count');compact.hidden=!(s.pending.length||unread);compact.textContent=s.pending.length||unread;compact.style.background=F.rarityColors[newRarity]||'#f1bf69';$('.compact').setAttribute('aria-label','Expand possessions dock'+(s.pending.length?', '+s.pending.length+' pending rewards':unread?', '+unread+' recent finds':''));
+  bagBadge.style.background=rarityColors[newRarity]||'#f1bf69';badge('case',Object.keys(s.collection).length);badge('trophy',Object.keys(s.trophies).length);const compact=$('.compact-count');compact.hidden=!(s.pending.length||unread);compact.textContent=s.pending.length||unread;compact.style.background=rarityColors[newRarity]||'#f1bf69';$('.compact').setAttribute('aria-label','Expand possessions dock'+(s.pending.length?', '+s.pending.length+' pending rewards':unread?', '+unread+' recent finds':''));
  }
  $('.compact').onclick=()=>{state.visibility='expanded';sync()};$('.collapse').onclick=()=>{state.visibility='compact';names.forEach(n=>state.open[n]=false);settingsOpen=false;sync()};
  all('[data-open]').forEach(b=>b.onclick=()=>state.open[b.dataset.open]?close(b.dataset.open):open(b.dataset.open));
@@ -92,7 +103,8 @@
  dock.addEventListener('mouseleave',()=>{if(!mobile()&&state.hoverExpand&&state.autoHide&&!names.some(n=>state.open[n])&&!settingsOpen){state.visibility='compact';sync()}});
  drag($('.grip'),dock,r=>state.dock={x:r.x,y:r.y});
  window.addEventListener('resize',()=>{if(mobile()){const first=names.find(n=>state.open[n]);names.forEach(n=>state.open[n]=!settingsOpen&&n===first)}sync()});
- window.addEventListener('storage',e=>{if(e.key===F.STORAGE_KEY)render()});window.addEventListener('dungeon-player-framework-change',render);window.addEventListener('focus',render);
+ function renderSafe(){try{render()}catch(e){console.warn('Loot panel render failed',e);for(const id of names){const b=wins[id].body;b.replaceChildren(el('p','pending','Loot data could not be displayed. Reopen the integration test while online to refresh the game files.'));journal(b)}}}
+ window.addEventListener('storage',e=>{if(e.key===F.STORAGE_KEY)renderSafe()});window.addEventListener('dungeon-player-framework-change',renderSafe);window.addEventListener('focus',renderSafe);
  function mirrorCampaignTrophies(){
   try{
    const raw=JSON.parse(localStorage.getItem('dungeon-match-integration-test-save-v1')||'null');
@@ -103,5 +115,5 @@
   }catch(e){console.warn('Test trophy mirror unavailable',e)}
  }
  window.addEventListener('dungeon-integration-campaign-saved',mirrorCampaignTrophies);
- mirrorCampaignTrophies();render();sync();
+ sync();mirrorCampaignTrophies();renderSafe();
 })();
