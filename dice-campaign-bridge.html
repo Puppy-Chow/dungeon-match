@@ -928,6 +928,13 @@ function diceStart(){
  boardAction('✦ New maze adventure',()=>{if(diceLoad()&&!confirm('Replace your saved maze adventure?'))return;dice=diceFresh();diceReveal();diceSave();diceDraw() });
  boardAction('▶ Continue saved adventure',()=>{dice=diceLoad()||diceFresh();diceReveal();diceDraw()});
  const checkpointAction=boardAction('↶ Return to checkpoint',diceRestore);checkpointAction.id='dice-board-checkpoint';checkpointAction.disabled=!dice.checkpoint;
+ if(diceBridgeValidReward){
+  boardAction('🧪 Simulate D20 victory',()=>{
+   if(!confirm('Complete the D20 maze in this isolated TEST encounter and show the standardized victory popup?'))return;
+   cancel();dice.phase='victory';dice.log='🧪 Test victory — D20 trials completed.';dice.done=Object.keys(diceEvents);
+   diceBridgeVictoryShown=false;diceSave();diceDraw()
+  })
+ }
  diceDraw();if(dice.phase==='guardian'&&dice.guardianResult==='win')diceGuardianAutoContinue();
 }
 function diceRoll(sides=20){dice.rolls++;let n=1+Math.floor(Math.random()*sides);if(sides===20&&dice.advantage){dice.advantage=false;n=Math.max(n,1+Math.floor(Math.random()*20))}return n}
