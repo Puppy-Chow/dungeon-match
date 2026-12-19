@@ -314,10 +314,14 @@ $('integration-test-dice').onclick=()=>{
  if(!storageReady||busy)return;
  if(trophies.diceEmblem){alert('Wayfinder Emblem already earned in this testing campaign. Use D20 Practice for more exploration.');return}
  if(!confirm('Set the testing adventure to a completed Dungeon 15 and open the D20 realm visit? Only this TEST campaign is changed.'))return;
+ // Set the eligible test stage, save it, then open the quest immediately.
  campaign='realms';stage=15;ended=true;won=true;enemy=0;maxenemy=foe()[2];count=foe()[4];hp=Math.max(1,hp);
  $('overlay').hidden=false;$('outcome').textContent=victoryHeading();$('outcome').style.color='#ffe081';$('result').textContent=victoryDetail();$('next').textContent=nextLabel();
  $('monster').textContent=foe()[0];$('name').textContent=foeDisplayName();$('ability').textContent=foe()[5];
  showRealmSideQuest();render();save();
+ // Previously we stopped here, leaving the invitation behind the victory overlay.
+ if(diceQuestEligible())openDice(true);
+ else alert('The D20 visit could not be opened. Please use the Trophy Room practice entry, or check the current test save.');
 };
 $('integration-test-sigil').onclick=()=>{
  if(!storageReady||busy)return;
