@@ -31,11 +31,22 @@
  .grip{touch-action:none;cursor:grab;padding:6px 4px}.count{position:absolute;right:1px;top:0;background:#f1bf69;color:#261b2c;border-radius:10px;min-width:14px;padding:1px 3px;font-size:10px}
  .window{position:fixed;left:16px;top:70px;width:min(320px,calc(100vw - 24px));height:350px;min-width:240px;min-height:175px;max-width:calc(100vw - 14px);max-height:calc(100dvh - 14px);background:#2e233dfc;border:1px solid #ae8ec3;border-radius:13px;box-shadow:0 10px 30px #0009;display:flex;flex-direction:column;overflow:hidden;resize:both}
  .handle{touch-action:none;cursor:grab;display:flex;align-items:center;gap:5px;background:#49365d;padding:6px 8px;flex:none;min-height:42px}.handle strong{flex:1;color:#efca86}.handle button{min-width:34px}
+ .mobile-tabs{display:none}
  .body{overflow:auto;padding:10px;flex:1;overscroll-behavior:contain}.summary{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;border-bottom:1px solid #755a87;padding-bottom:7px;margin-bottom:7px;color:#f4d28a}
  .row{display:flex;align-items:center;gap:7px;padding:7px 0;border-bottom:1px solid #564165;min-width:0}.ico{font-size:24px;width:32px;text-align:center;flex:none}.name{min-width:0;flex:1;font-weight:650;overflow-wrap:anywhere}.sub{font-size:11px;color:#c6b5ce;margin-top:2px}.rarity{font-size:11px;color:var(--rarity,#d7c8e0)}
  .section{font-weight:700;color:#efca86;margin:12px 0 4px}.pending{background:#473923;border:1px solid #cda760;border-radius:7px;padding:8px;color:#ffe1ab}.small{font-size:12px;color:#d2bfdc;margin:6px 0}.journal{display:block;text-align:center;background:#483754;padding:9px;border-radius:8px;margin-top:10px;text-decoration:none}
  .prefs label{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:8px 0;font-size:13px}.prefs input{width:19px;height:19px}.prefs select{min-width:110px;max-width:55%}
- @media(max-width:620px){.dock{right:7px;bottom:calc(7px + env(safe-area-inset-bottom))}.window{left:6px!important;right:6px!important;top:auto!important;bottom:calc(60px + env(safe-area-inset-bottom))!important;width:auto!important;height:min(48dvh,390px)!important;max-height:calc(100dvh - 82px);min-width:0;resize:none}.dockbtn{min-width:42px;font-size:10px}.handle button{min-height:44px}}
+ @media(max-width:620px){
+  .dock{right:8px;bottom:calc(82px + env(safe-area-inset-bottom));padding:4px;border-radius:14px}
+  .dock[data-panel-open=true]{display:none}
+  .dock .expanded{display:none!important}.dock .compact{display:flex!important;align-items:center;justify-content:center}
+  .window{left:6px!important;right:6px!important;top:6px!important;bottom:calc(6px + env(safe-area-inset-bottom))!important;width:auto!important;height:auto!important;max-width:none;max-height:none;min-width:0;min-height:0;resize:none;border-radius:16px}
+  .handle{cursor:default;min-height:54px;padding:7px 10px;font-size:16px}.handle button{min-width:44px;min-height:44px;font-size:0}.handle button::after{content:'×';font-size:25px;line-height:1}
+  .mobile-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:7px;background:#241b31;border-bottom:1px solid #755a87;flex:none}
+  .mobile-tabs button{min-width:0;min-height:50px;padding:5px 2px;font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+  .mobile-tabs button b{font-size:21px;line-height:1}.mobile-tabs button.active{background:#69517e;border-color:#efca86;color:#fff2bd}
+  .body{padding:12px 12px 22px;font-size:16px}.summary{padding-bottom:10px;margin-bottom:10px}.row{padding:10px 0}.ico{font-size:28px;width:38px}.sub,.rarity{font-size:12px}.section{font-size:17px;margin-top:16px}.journal{padding:12px;margin-top:14px}
+ }
  </style>
  <div class="dock" data-visibility="compact" data-orientation="horizontal" aria-label="Floating possessions dock">
  <button type="button" class="compact" aria-label="Expand possessions dock"><span class="compact-icon">🎒</span><span class="count compact-count" hidden></span></button>
@@ -54,7 +65,7 @@
  function drag(handle,target,onEnd){let d=null;handle.addEventListener('pointerdown',e=>{if(mobile()||e.button!==0||e.target.closest('button')&&handle!==$('.grip'))return;const r=target.getBoundingClientRect();d={id:e.pointerId,x:e.clientX,y:e.clientY,l:r.left,t:r.top};handle.setPointerCapture(e.pointerId);e.preventDefault()});handle.addEventListener('pointermove',e=>{if(!d||d.id!==e.pointerId)return;target.style.left=clamp(d.l+e.clientX-d.x,5,innerWidth-target.offsetWidth-5)+'px';target.style.top=clamp(d.t+e.clientY-d.y,5,innerHeight-target.offsetHeight-5)+'px';target.style.right='auto';target.style.bottom='auto'});const end=e=>{if(!d||d.id!==e.pointerId)return;d=null;onEnd(target.getBoundingClientRect());persist()};handle.addEventListener('pointerup',end);handle.addEventListener('pointercancel',end)}
  const wins={};
  function close(id){state.open[id]=false;if(id==='prefs')settingsOpen=false;if(state.autoHide&&!names.some(n=>state.open[n])&&!settingsOpen)state.visibility='compact';sync()}
- function makeWin(id,title){const win=el('div','window');win.hidden=true;win.dataset.win=id;win.setAttribute('role','region');win.setAttribute('aria-label',title);const head=el('div','handle'),label=el('strong','',title),min=el('button','','—');min.type='button';min.setAttribute('aria-label','Minimize '+title);min.onclick=()=>close(id);head.append(label,min);const body=el('div','body');win.append(head,body);root.append(win);wins[id]={win,body};drag(head,win,r=>state.positions[id]={x:r.x,y:r.y,w:r.width,h:r.height});if('ResizeObserver'in window)new ResizeObserver(()=>{if(win.hidden||mobile())return;const r=win.getBoundingClientRect();state.positions[id]={x:r.x,y:r.y,w:r.width,h:r.height};persist()}).observe(win);return body}
+ function makeWin(id,title){const win=el('div','window');win.hidden=true;win.dataset.win=id;win.setAttribute('role','dialog');win.setAttribute('aria-label',title);const head=el('div','handle'),label=el('strong','',title),min=el('button','','—');min.type='button';min.setAttribute('aria-label','Close '+title);min.onclick=()=>close(id);head.append(label,min);const tabs=el('nav','mobile-tabs');tabs.setAttribute('aria-label','Possessions sections');for(const tabId of [...names,'prefs']){const tabLabel=tabId==='prefs'?'Settings':labels[tabId],button=el('button');button.type='button';button.dataset.mobileOpen=tabId;button.setAttribute('aria-label','Open '+(tabId==='prefs'?'loot settings':tabLabel));button.append(el('b','',tabId==='prefs'?'⚙':icons[tabId]),el('span','',tabLabel));button.onclick=()=>tabId==='prefs'?openPrefs():open(tabId);tabs.append(button)}const body=el('div','body');win.append(head,tabs,body);root.append(win);wins[id]={win,body};drag(head,win,r=>state.positions[id]={x:r.x,y:r.y,w:r.width,h:r.height});if('ResizeObserver'in window)new ResizeObserver(()=>{if(win.hidden||mobile())return;const r=win.getBoundingClientRect();state.positions[id]={x:r.x,y:r.y,w:r.width,h:r.height};persist()}).observe(win);return body}
  makeWin('bag','🎒 Adventurer’s Bag');makeWin('case','💎 Collection Book');makeWin('trophy','🏆 Trophy Room');const prefs=makeWin('prefs','⚙ Loot dock settings');prefs.classList.add('prefs');
  function dropdown(label,values,selected,fn){const l=el('label','',label),sel=el('select');for(const [value,text] of values){const o=el('option','',text);o.value=value;sel.append(o)}sel.value=selected;sel.onchange=()=>{fn(sel.value);sync()};l.append(sel);prefs.append(l)}
  function check(label,value,fn){const l=el('label','',label),input=el('input');input.type='checkbox';input.checked=value;input.onchange=()=>{fn(input.checked);sync()};l.append(input);prefs.append(l)}
@@ -67,13 +78,14 @@
  function open(id){if(mobile()||state.mode==='group')names.forEach(n=>{if(n!==id)state.open[n]=false});state.open[id]=true;settingsOpen=false;state.visibility='expanded';wins[id].win.style.zIndex=String(++z+100);sync();
   if(id==='bag'){try{model.refresh();lastSeenToken=recentFinds(1)[0]?.token||'';unread=0;persist()}catch(e){console.warn('Recent finds unavailable',e)}}renderSafe()
  }
+ function openPrefs(){settingsOpen=true;names.forEach(n=>state.open[n]=false);state.visibility='expanded';wins.prefs.win.style.zIndex=String(++z+100);sync()}
  function sync(){dock.dataset.orientation=state.orientation;dock.dataset.visibility=state.visibility;
   // Explicit hidden state prevents a duplicate button even if CSS or later data rendering fails.
   $('.compact').hidden=state.visibility==='expanded';all('.expanded').forEach(b=>b.hidden=state.visibility!=='expanded');
   if(mobile()||state.mode==='group'){const first=names.find(n=>state.open[n]);names.forEach(n=>state.open[n]=!settingsOpen&&n===first)}
-  $('.compact-icon').textContent=state.visibility==='hidden'?'‹':icons[state.compactIcon];
+  $('.compact-icon').textContent=state.visibility==='hidden'?'‹':icons[state.compactIcon];dock.dataset.panelOpen=String(mobile()&&(settingsOpen||names.some(n=>state.open[n])));
  if(!mobile()&&Number.isFinite(state.dock.x)&&Number.isFinite(state.dock.y)){dock.style.left=clamp(state.dock.x,5,innerWidth-dock.offsetWidth-5)+'px';dock.style.top=clamp(state.dock.y,5,innerHeight-dock.offsetHeight-5)+'px';dock.style.right='auto';dock.style.bottom='auto'}else{dock.style.left='';dock.style.top='';dock.style.right='';dock.style.bottom=''}
- for(const id of [...names,'prefs']){const w=wins[id].win;w.hidden=id==='prefs'?!settingsOpen:!state.open[id];if(!w.hidden){if(!w.style.zIndex)w.style.zIndex=String(++z+100);position(w,id)}}persist()}
+ for(const id of [...names,'prefs']){const w=wins[id].win;w.hidden=id==='prefs'?!settingsOpen:!state.open[id];all('[data-mobile-open]').forEach(b=>b.classList.toggle('active',b.dataset.mobileOpen===(settingsOpen?'prefs':names.find(n=>state.open[n]))));if(!w.hidden){if(!w.style.zIndex)w.style.zIndex=String(++z+100);position(w,id)}}persist()}
  function row(parent,d,qty,desc){if(!d)d={icon:'?',name:'Item not available in this cached version'};const r=el('div','row'),icon=el('span','ico',d.icon),body=el('div','name',d.name);if(d.rarity){const rarity=el('div','rarity',d.rarity+' '+rarityMark(d));rarity.style.setProperty('--rarity',rarityColors[d.rarity]);body.append(rarity)}if(desc)body.append(el('div','sub',desc));r.append(icon,body,el('span','',qty||''));parent.append(r)}
  function heading(parent,txt){parent.append(el('div','section',txt))}
  function journal(parent){const a=el('a','journal','Open Adventurer’s Journal ↗');a.href='./player-framework-test.html';a.target='_blank';a.rel='noopener';parent.append(a)}
@@ -96,9 +108,9 @@
   const bagBadge=$('[data-count="bag"]');badge('bag',s.pending.length||unread);
   bagBadge.style.background=rarityColors[newRarity]||'#f1bf69';badge('case',Object.keys(s.collection).length);badge('trophy',Object.keys(s.trophies).length);const compact=$('.compact-count');compact.hidden=!(s.pending.length||unread);compact.textContent=s.pending.length||unread;compact.style.background=rarityColors[newRarity]||'#f1bf69';$('.compact').setAttribute('aria-label','Expand possessions dock'+(s.pending.length?', '+s.pending.length+' pending rewards':unread?', '+unread+' recent finds':''));
  }
- $('.compact').onclick=()=>{state.visibility='expanded';sync()};$('.collapse').onclick=()=>{state.visibility='compact';names.forEach(n=>state.open[n]=false);settingsOpen=false;sync()};
+ $('.compact').onclick=()=>{if(mobile())open(state.compactIcon);else{state.visibility='expanded';sync()}};$('.collapse').onclick=()=>{state.visibility='compact';names.forEach(n=>state.open[n]=false);settingsOpen=false;sync()};
  all('[data-open]').forEach(b=>b.onclick=()=>state.open[b.dataset.open]?close(b.dataset.open):open(b.dataset.open));
- $('.prefs-btn').onclick=()=>{settingsOpen=!settingsOpen;if(mobile())names.forEach(n=>state.open[n]=false);wins.prefs.win.style.zIndex=String(++z+100);sync()};
+ $('.prefs-btn').onclick=()=>settingsOpen?close('prefs'):openPrefs();
  dock.addEventListener('mouseenter',()=>{if(!mobile()&&state.hoverExpand&&state.visibility==='compact'){state.visibility='expanded';sync()}});
  dock.addEventListener('mouseleave',()=>{if(!mobile()&&state.hoverExpand&&state.autoHide&&!names.some(n=>state.open[n])&&!settingsOpen){state.visibility='compact';sync()}});
  drag($('.grip'),dock,r=>state.dock={x:r.x,y:r.y});
