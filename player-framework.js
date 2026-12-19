@@ -11,6 +11,14 @@
   const RARITIES = Object.freeze(['Common','Uncommon','Rare','Epic','Legendary']);
   const SLOTS = Object.freeze(['ring','necklace','hat','footwear','bottoms','tops']);
   const SOURCES = Object.freeze(['vault','monster','shop','test','test-ledger']);
+  const assetPolicies = Object.freeze({
+    'platform-emoji': Object.freeze({
+      source:'Unicode character rendered by the player device',
+      licenseStatus:'vendor-rendered-artwork',
+      commercialStatus:'replace-or-pin-before-commercial-release',
+      note:'The character is portable; the Apple, Google, Microsoft, Samsung or other artwork is not a project-owned asset.'
+    })
+  });
   // Sample equipment, Gold amounts and sell values are test fixtures, not game balancing.
   const catalog = {
     'health-potion': {name:'Health Potion',icon:'❤️',kind:'potion'},
@@ -47,6 +55,9 @@
     rune:{name:'Shield Mastery',icon:'🔮',quest:'Rune Trials',max:3},
     vault:{name:'Vault Explorer',icon:'🗝️',quest:'Treasure Vault',max:1}
   };
+  // All current item and trophy pictures are device-rendered emoji. Tag them
+  // explicitly so release tooling can distinguish placeholders from cleared art.
+  for (const value of [...Object.values(catalog),...Object.values(trophies)]) value.asset='platform-emoji';
   for (const value of [...Object.values(catalog),...Object.values(trophies)]) Object.freeze(value);
   Object.freeze(catalog); Object.freeze(trophies);
   const copy = value => JSON.parse(JSON.stringify(value));
@@ -166,5 +177,5 @@
     function refresh(){if(warning)return;try{state=read()}catch(e){warning='Player data could not be reloaded: '+e.message}}
     return {snapshot,recent,grant,grantTrophy,equip,unequip,transferPending,dispose,usePotion,exportData,importData,reset,refresh,get warning(){return warning}};
   }
-  return Object.freeze({SCHEMA,BASE_CAPACITY,POTION_LIMIT,STORAGE_KEY,RARITIES,SLOTS,rarityColors,rarityMark,catalog,trophies,create,validate,fresh});
+  return Object.freeze({SCHEMA,BASE_CAPACITY,POTION_LIMIT,STORAGE_KEY,RARITIES,SLOTS,rarityColors,rarityMark,assetPolicies,catalog,trophies,create,validate,fresh});
 });
