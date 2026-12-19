@@ -19,13 +19,30 @@ This is a practical release audit, not legal advice. “Commercially usable” s
 | Colored animated treasure chests | Treasure Vault | “Colorful Treasure Chests” by ChrisPpop | **Cleared — CC0 1.0** | Keep. Credit is optional but already displayed and should remain. |
 | Item and equipment pictures | Potions, collectibles, equipment, Gold, Zonks | Platform-rendered emoji | **Restricted rendering** | Replace or pin to an openly licensed set before using the pictures as shipped game art or in marketing. |
 | Trophy and mastery pictures | Trophy Room and quest rewards | Platform-rendered emoji | **Restricted rendering** | Same replacement requirement. |
-| Match-board symbols | Axe, shield, bow, sword, potion, spellbook, die, rune | Platform-rendered emoji | **Restricted rendering** | High-priority replacement because these are core brand visuals. |
+| Match-board symbols | Axe, shield, bow, sword, potion, spellbook, D20, rune | Campaign test: locally embedded Game-Icons.net art; live campaign: device emoji | **Cleared in test — CC BY 3.0**; live art still restricted rendering | Test the artwork before promoting it. Golden D20 shares the cleared D20 art. Special effect icons and other game screens remain outside this pass. |
 | Monsters, realms, spells, status icons, navigation icons | Campaign and side quests | Platform-rendered emoji | **Restricted rendering** | Replace in phases; avoid treating screenshots containing vendor emoji as project-owned artwork. |
 | Inline d20 favicon | Test/campaign HTML | Project-authored SVG geometry and CSS colors | **Project-authored** | Keep; retain the editable SVG source and add it to the brand source folder when created. |
 | `icon-192.png` and `icon-512.png` | Installed PWA/home-screen icon | No provenance record stored beside the files | **Provenance needed** | Re-export from the project-authored d20 SVG or document their existing source before commercial release. |
 | UI panels, borders, gradients, rarity glows, and animations | Entire game | Project HTML/CSS/JavaScript | **Project-authored** | Keep. Continue preserving source history. |
 | Text typeface | Entire game | Device `system-ui` font stack | **System-provided; not redistributed** | Fine for the web app. Do not package the underlying proprietary font files. |
 | Sound and music | — | None found | **No asset currently present** | Establish a license rule before adding audio. |
+
+## Core match tile art (campaign integration test only)
+
+Game-Icons.net icons made by Lorc and Delapouite, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The original black background was removed and the foreground recolored with gradients. The SVG path data is embedded in `campaign-integration-test.html`, so it has no third-party runtime request. Credits are also displayed in the test page.
+
+| Tile | Original artwork | Creator | Source blob SHA |
+|---|---|---|---|
+| D20 / Golden D20 | [D20](https://github.com/game-icons/icons/blob/master/delapouite/dice-twenty-faces-twenty.svg) | Delapouite | `e3079e84ab3a5646ca70a3e9a4c280f08d6234e8` |
+| Sword | [Crossed swords](https://github.com/game-icons/icons/blob/master/lorc/crossed-swords.svg) | Lorc | `38f2a8c74b206fc0285f470c1731e62aa0e310f2` |
+| Axe | [Battle axe](https://github.com/game-icons/icons/blob/master/lorc/battle-axe.svg) | Lorc | `444f7fc57a58eae8806dfe3cb86083d804165f07` |
+| Shield | [Edged shield](https://github.com/game-icons/icons/blob/master/lorc/edged-shield.svg) | Lorc | `a03378eb31de531fb81fe6fd85ca782ed1ff6a76` |
+| Bow | [Bow and arrow](https://github.com/game-icons/icons/blob/master/delapouite/bow-arrow.svg) | Delapouite | `9aa7c6bd21ca7109f65e1b8148cc1ab938d5d81f` |
+| Rune | [Crystal ball](https://github.com/game-icons/icons/blob/master/lorc/crystal-ball.svg) | Lorc | `7c0c8482ab0620171a53fdb3273f081ba37732a3` |
+| Potion | [Heart bottle](https://github.com/game-icons/icons/blob/master/lorc/heart-bottle.svg) | Lorc | `e920c3d5f0c5af5e505c8e674ad11d4a4998efd9` |
+| Spellbook | [Open book](https://github.com/game-icons/icons/blob/master/lorc/open-book.svg) | Lorc | `4bfefb16dd12b626449e589dd3117ae376f0d1a4` |
+
+Source license: [Game-Icons repository license](https://github.com/game-icons/icons/blob/master/license.txt). The normal and golden D20 share a source. The remaining board special symbols and all non-board art are unchanged.
 
 ## Catalog items currently using restricted rendering
 
