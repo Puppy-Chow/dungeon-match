@@ -309,7 +309,7 @@ function memoryStoreSession(){
 let mem={};function memoryStart(){ $('heading').textContent='🃏 Hall of Hidden Relics';$('description').textContent='Optional turn limits. Every two-card selection counts as one attempt. Matching pairs stay bright before disappearing; mismatches stay bright before flipping back.';let sel=document.createElement('select');sel.id='memsize';sel.setAttribute('aria-label','Memory Match grid size');[['4x4','Apprentice 4×4 · 8 pairs'],['5x6','Adventurer 5×6 · 15 pairs'],['8x8','Archmage 8×8 · 32 pairs']].forEach(([v,t])=>sel.add(new Option(t,v)));const sizeLabel=document.createElement('label');sizeLabel.className='board-size-label';sizeLabel.htmlFor='memsize';sizeLabel.textContent='🃏 Matching grid size';$('player-options').append(sizeLabel,sel);let lab=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.id='memlimit';lab.append(check,document.createTextNode(' Enable attempt limit'));$('player-options').append(lab);sel.value=['4x4','5x6','8x8'].includes(sidequestBoardPref('memorySize','4x4'))?sidequestBoardPref('memorySize','4x4'):'4x4';check.checked=!!sidequestBoardPref('memoryLimit',false);sel.onchange=()=>{sidequestSetBoardPref('memorySize',sel.value);memoryNew()};check.onchange=()=>{sidequestSetBoardPref('memoryLimit',check.checked);mem.limit=check.checked;memoryDraw()};boardAction('↻ Restart board',memoryReset);boardAction('▶ New shuffled board',memoryNew);
  if(memoryBridgeRewardMode){sel.value=memoryBridgeSize;sel.disabled=true;check.checked=false;check.disabled=true}
  const loaded=memoryLoadSession();
- const saved=memoryBridgeRewardMode&&loaded&&((loaded.rows+'x'+loaded.cols)!==memoryBridgeSize||loaded.done)?null:loaded;
+ const saved=memoryBridgeRewardMode&&loaded&&(loaded.rows+'x'+loaded.cols)!==memoryBridgeSize?null:loaded;
  if(saved){
   mem={...saved,gone:new Set(saved.gone),lock:false,flips:saved.flips.slice()};
   // The pair-reveal delay cannot run while another quest is active. Resolve it safely.
@@ -327,7 +327,12 @@ function memoryNew(){cancel();const [rows,cols]=$('memsize').value.split('x').ma
  panel.innerHTML='<strong>🏆 Board complete!</strong>';
  const line=document.createElement('p');line.textContent='Efficiency '+ratio+'% · '+mem.turns+' attempts · Perfect '+mem.pairs+' attempts';panel.append(line);
  const comparison=document.createElement('p');comparison.textContent=mem.previous?(ratio>mem.previous.best?'✨ New personal best!':ratio>=avg?'✨ Above your usual '+avg+'% average':'Previous average '+avg+'%'):'✨ First completed board of this size!';panel.append(comparison);
- const best=document.createElement('small');best.textContent='Personal best: '+mem.record.best+'% · '+mem.record.runs+' completed boards for '+size;panel.append(best);$('game').append(panel)
+ const best=document.createElement('small');best.textContent='Personal best: '+mem.record.best+'% · '+mem.record.runs+' completed boards for '+size;panel.append(best);$('game').append(panel);
+ if(memoryBridgeRewardMode&&!memoryBridgeNotified){
+  const claimLater=document.createElement('button');claimLater.type='button';claimLater.textContent='🏆 View / Claim Crystal of Clarity';claimLater.className='gold';
+  claimLater.onclick=()=>{memoryVictoryShown=false;memoryDraw('🏆 Victory ready to claim!')};
+  panel.append(claimLater)
+ }
  }memoryStoreSession();
  if(memoryBridgeMode&&mem.done&&mem.gone.size===mem.tiles.length&&!memoryVictoryShown){
   memoryVictoryShown=true;
