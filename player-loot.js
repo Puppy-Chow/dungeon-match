@@ -86,7 +86,7 @@
   $('.compact-icon').textContent=state.visibility==='hidden'?'‹':icons[state.compactIcon];dock.dataset.panelOpen=String(mobile()&&(settingsOpen||names.some(n=>state.open[n])));
  if(!mobile()&&Number.isFinite(state.dock.x)&&Number.isFinite(state.dock.y)){dock.style.left=clamp(state.dock.x,5,innerWidth-dock.offsetWidth-5)+'px';dock.style.top=clamp(state.dock.y,5,innerHeight-dock.offsetHeight-5)+'px';dock.style.right='auto';dock.style.bottom='auto'}else{dock.style.left='';dock.style.top='';dock.style.right='';dock.style.bottom=''}
  for(const id of [...names,'prefs']){const w=wins[id].win;w.hidden=id==='prefs'?!settingsOpen:!state.open[id];all('[data-mobile-open]').forEach(b=>b.classList.toggle('active',b.dataset.mobileOpen===(settingsOpen?'prefs':names.find(n=>state.open[n]))));if(!w.hidden){if(!w.style.zIndex)w.style.zIndex=String(++z+100);position(w,id)}}persist()}
- function row(parent,d,qty,desc){if(!d)d={icon:'?',name:'Item not available in this cached version'};const r=el('div','row'),icon=el('span','ico',d.icon),body=el('div','name',d.name);if(d.rarity){const rarity=el('div','rarity',d.rarity+' '+rarityMark(d));rarity.style.setProperty('--rarity',rarityColors[d.rarity]);body.append(rarity)}if(desc)body.append(el('div','sub',desc));r.append(icon,body,el('span','',qty||''));parent.append(r)}
+ function row(parent,d,qty,desc){if(!d)d={icon:'?',name:'Item not available in this cached version'};const r=el('div','row'),icon=el('span','ico',d.icon),body=el('div','name',d.name);if(!d.locked)F.paintIcon?.(icon,d,document,{mastery:d.mastery});if(d.rarity){const rarity=el('div','rarity',d.rarity+' '+rarityMark(d));rarity.style.setProperty('--rarity',rarityColors[d.rarity]);body.append(rarity)}if(desc)body.append(el('div','sub',desc));r.append(icon,body,el('span','',qty||''));parent.append(r)}
  function heading(parent,txt){parent.append(el('div','section',txt))}
  function journal(parent){const a=el('a','journal','Open Adventurer’s Journal ↗');a.href='./player-framework-test.html';a.target='_blank';a.rel='noopener';parent.append(a)}
  function badge(id,n){const b=$('[data-count="'+id+'"]');b.hidden=!n;b.textContent=n}
@@ -101,7 +101,7 @@
   heading(bag,'Equipped');for(const slot of F.SLOTS){const x=s.equipped[slot];if(x)row(bag,F.catalog[x.id],'',slot)}
   heading(bag,'Backpack');for(const x of s.backpack)row(bag,F.catalog[x.id],'');journal(bag);
   collection.append(el('div','summary',Object.keys(s.collection).length+' unique collectibles'));for(const [id,n] of Object.entries(s.collection))row(collection,F.catalog[id],'×'+n);if(!Object.keys(s.collection).length)collection.append(el('p','small','No collectibles yet.'));journal(collection);
-  trophy.append(el('div','summary','Shared journal trophies · '+Object.keys(s.trophies).length+'/5'));for(const [id,d] of Object.entries(F.trophies))row(trophy,{...d,icon:s.trophies[id]?d.icon:'🔒'},s.trophies[id]?d.max>1?'Tier '+s.trophies[id]:'Earned':'Locked');journal(trophy);
+  trophy.append(el('div','summary','Shared journal trophies · '+Object.keys(s.trophies).length+'/5'));for(const [id,d] of Object.entries(F.trophies))row(trophy,{...d,icon:s.trophies[id]?d.icon:'🔒',locked:!s.trophies[id],mastery:s.trophies[id]?(d.max===1?3:s.trophies[id]):0},s.trophies[id]?d.max>1?'Tier '+s.trophies[id]:'Earned':'Locked');journal(trophy);
   const last=recentFinds(5),lastSeenIndex=last.findIndex(r=>r.token===lastSeenToken);
   unread=lastSeenIndex<0?last.length:lastSeenIndex;
   const newRarity=unread?F.catalog[last[0]?.id]?.rarity:null;
