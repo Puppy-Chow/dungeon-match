@@ -106,7 +106,7 @@ body[data-unified-simple="true"] .guide{display:none}
 @media(max-width:420px){.integration-titlebar h1{font-size:18px}}
 .tile .core-art{display:block;width:82%;height:82%;max-width:100%;max-height:100%;pointer-events:none;filter:drop-shadow(0 2px 1px #0009)}
 </style></head><body><main>
-<div class="integration-titlebar"><h1>⚔ DUNGEON MATCH <span id="version">5.6.11 · Tile Art Test</span> · ELEMENTAL REALMS</h1><button id="integration-header-gear" type="button" aria-label="Open unified settings" title="Display, Board, and Game settings">⚙️</button></div>
+<div class="integration-titlebar"><h1>⚔ DUNGEON MATCH <span id="version">5.6.11 · Loot Art Test</span> · ELEMENTAL REALMS</h1><button id="integration-header-gear" type="button" aria-label="Open unified settings" title="Display, Board, and Game settings">⚙️</button></div>
 <div class="topstats"><div>Score<b id="score">0</b></div><div class="levelstat">Level<b id="level">1</b><div class="track" title="Progress to next level"><i id="xpbar"></i></div><small id="xpvalue">0%</small></div><div>Chain<b id="combo">×0</b></div><div>Turn<b id="turn">0</b></div></div>
 <div class="realmbar"><span id="realmname">🔥 FIRE REALM</span><span id="stage">DUNGEON 1 / 30</span></div>
 <div class="boss"><span id="monster"></span><h2 id="name"></h2><div id="ability"></div></div>
@@ -133,8 +133,8 @@ body[data-unified-simple="true"] .guide{display:none}
 <input id="importfile" type="file" accept=".json,application/json" hidden>
 <details class="campaignjournal" id="campaignjournal"><summary>🗺️ Campaign journey</summary><div id="journeycontent"></div><div class="minihub"><h3>🏆 Trophy Room & Mini-Game Hub</h3><p>Play available challenges here without advancing the campaign. Free play victories do not award trophies or alter your adventure.</p><label class="minitestlabel"><input type="checkbox" id="minitestmode"> Enable mini-game testing (practice only)</label><div class="minihubgames"><button id="replayclear" type="button">🃏 Hall of Hidden Relics</button><button id="replaysigil" type="button">💎 Shattered Sigil · Practice</button><button id="replaydice" type="button">🎲 D20 Trials · Practice</button><button id="replayrune" type="button">🔮 Rune Trials · Practice</button><button id="replayvault" type="button">🗝️ Treasure Vault · Practice</button></div><p id="minihubstatus" role="status"></p></div></details>
 <details class="guide"><summary>How to play</summary>Swap any neighboring relics, including diagonally. Match 3+ in any direction. Sword 4 damage, Axe 5, Bow 3, Shield +5 armor, Potion +6 HP, Rune +5 mana, Spellbook +8 mana, D20 +20% critical charge. All other normal relics deal 1 damage. Cascades multiply effects. Four creates a line spell; five or more creates a golden D20; intersecting lines create a bomb. Swap specials to activate. Hints are free; shuffle and all spells cost a turn. Freeze adds three turns to the normal countdown. Fireball and Chain Lightning require selecting a relic after casting. Undo restores the entire previous turn, including enemy attacks. Three uses per dungeon.</details>
-<details class="guide"><summary>Tile artwork credits</summary><p>Icons made by Lorc and Delapouite, from <a href="https://game-icons.net/">Game-Icons.net</a>, licensed under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Adapted with transparent backgrounds and colored shading for Dungeon Match.</p><p><a href="./ASSET-CATALOG.md">Asset catalog and individual artwork sources</a></p></details>
-<script src="./player-framework.js?v=2.1.0"></script>
+<details class="guide"><summary>Tile artwork credits</summary><p>Icons made by Lorc and Delapouite, from <a href="https://game-icons.net/">Game-Icons.net</a>, licensed under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Adapted with transparent backgrounds and colored shading for Dungeon Match.</p><p><a href="./ASSET-CATALOG.md">Asset catalog and individual artwork sources</a></p><p><a href="./player-framework-test.html#art">Preview the full loot artwork gallery</a> · Artwork by Lorc, Delapouite and Twemoji contributors.</p></details>
+<script src="./player-framework.js?v=2.3.0"></script>
 <script>
 // Game-Icons.net artwork (CC BY 3.0): Lorc and Delapouite. Full credits below and in ASSET-CATALOG.md.
 // The original opaque black background was removed; foreground shading is a Dungeon Match adaptation.
@@ -597,4 +597,4 @@ window.addEventListener('message',event=>{
 });
 integrateSyncSettings();
 
-</script><script src="./player-loot.js?v=2.2.0"></script></main></body></html>
+</script><script src="./player-loot.js?v=2.3.0"></script></main></body></html>
