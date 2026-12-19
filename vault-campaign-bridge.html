@@ -187,6 +187,32 @@ body.vault-bridge .vault-collection{margin-top:14px;background:#30243a;border:1p
 body.vault-bridge .vault-discoveries{max-height:260px;overflow:auto}
 body.vault-bridge .vault-discoveries p{border-bottom:1px solid #584462;padding:7px 0;margin:0}
 body.vault-bridge .vault-visit-progress{text-align:center;color:#eed2a2;margin-top:12px;font-size:13px}
+
+/* Licensed chest sprites; colors belong to the chest, not the selection tile. */
+.vault-chest.chest-red,.vault-chest.chest-blue,.vault-chest.chest-green{background:linear-gradient(#ffffff08,#00000015);border:1px solid #745d88;box-shadow:none;justify-content:flex-start;min-width:0;padding:6px 3px 8px}
+.vault-chest.vault-picked{outline:2px solid #ffe082;outline-offset:1px;box-shadow:0 0 14px #e7bb5740}
+.vault-chest:disabled{opacity:1}
+.vault-chest strong{color:#f8e6c0}
+.vault-chest small{white-space:normal;overflow-wrap:anywhere;min-height:2.5em;line-height:1.25}
+.vault-visual{position:relative;width:100%;max-width:132px;aspect-ratio:1;display:grid;place-items:center;isolation:isolate}
+.vault-sprite{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 5px 3px #0007);transform-origin:50% 75%}
+.vault-prize-icon{position:absolute;z-index:1;top:9%;left:0;right:0;text-align:center;font-size:clamp(24px,7vw,44px);line-height:1.15;filter:drop-shadow(0 0 8px #ffe6a988);pointer-events:none}
+.vault-prize-icon[hidden]{display:none!important}
+.vault-prize-icon[data-kind="zonk"]{filter:drop-shadow(0 0 9px #e5a3ea)}
+.vault-prize-icon[data-kind="potion"]{filter:drop-shadow(0 0 9px #b5e0ff)}
+.vault-prize-icon[data-kind="empty"]{filter:none;opacity:.85}
+.vault-rattle .vault-sprite{animation:vaultRattle .42s ease-in-out}
+.vault-prize-icon.vault-emerge{animation:vaultEmerge .42s ease-out both}
+.vault-prize-icon.vault-emerge[data-kind="zonk"]{animation:vaultZonk .48s ease-out both}
+.vault-prize-icon.vault-emerge[data-kind="empty"]{animation:vaultDust .42s ease-out both}
+.vault-result{height:auto;min-height:60px;overflow-wrap:anywhere}
+.vault-art-credit{text-align:center;font-size:11px;color:#c6b5ce;margin:0}
+.vault-art-credit a{color:#f0cf8a}
+@keyframes vaultRattle{0%,100%{transform:rotate(0)}20%,60%{transform:rotate(-5deg) scale(1.04)}40%,80%{transform:rotate(5deg) scale(1.04)}}
+@keyframes vaultEmerge{from{transform:translateY(34%) scale(.65);opacity:0}to{transform:none;opacity:1}}
+@keyframes vaultZonk{0%{transform:translateY(34%) scale(.6);opacity:0}70%{transform:translateY(-12%) scale(1.12);opacity:1}100%{transform:none;opacity:1}}
+@keyframes vaultDust{from{transform:translateY(20%) scale(.6);opacity:0}to{transform:none;opacity:.85}}
+@media(prefers-reduced-motion:reduce){.vault-rattle .vault-sprite,.vault-prize-icon.vault-emerge{animation:none!important}}
 </style></head><body><main><h1>⚔️ Dungeon Match — Mini-Game Development Lab</h1><p class="note">Isolated testing environment. Nothing here reads or changes your adventure save, score, trophies, or main combat screen. Experimental rules are not yet approved for release.</p><div class="vault-bridge-banner"><strong>🗝️ Treasure Vault · Campaign Integration Test</strong><button id="vault-bridge-return" type="button">↶ Return</button></div><nav id="tabs" aria-label="Choose development test"><button data-game="memory">🃏 Memory</button><button data-game="clear">🧩 Clear Board</button><button data-game="boss">🐉 Final Boss</button><button data-game="dice">🎲 D20</button><button data-game="rune">🔮 Rune</button><button data-game="vault">🗝️ Vault</button></nav><section><div class="quest-titlebar"><h2 id="heading"></h2><button type="button" id="quest-settings-trigger" class="quest-gear" aria-label="Open Side Quest settings" aria-haspopup="dialog" title="Settings">⚙️</button></div><p class="muted" id="description"></p><div id="status" class="status" role="status" aria-live="polite"></div><div id="game"></div><div id="actions" class="actions player-actions"></div><div id="board-actions-home"></div><details id="board-actions-panel" class="board-actions-panel"><summary>🎛️ Board Actions <span>Restart, continue, checkpoint</span></summary><div id="board-actions-list" class="board-actions-list"></div></details><details id="player-options-panel" class="player-options-panel"><summary>⚙️ Player Options <span class="player-options-hint">Optional settings</span></summary><div id="player-options" class="actions player-options" aria-label="Player preferences"></div></details><details id="testing-tools" class="testing-tools"><summary>🧪 Testing Tools <span class="testing-tools-badge">DEVELOPER · LAB ONLY</span></summary><div class="testing-tools-body"><p>Experimental layouts, reset options, and prototype settings. These controls are not part of the finished game.</p><div id="controls" class="actions testing-controls"></div></div></details><details id="accessibility-panel" class="accessibility-panel"><summary>♿ Accessibility & Display <span class="accessibility-summary-hint">Shared across all Side Quests</span></summary><div class="accessibility-panel-body"><label>Text size <select id="access-text-size"><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option><option value="xl">Extra Large</option></select></label><label>Brightness <select id="access-brightness"><option value="normal">Normal</option><option value="dim">Dim</option><option value="dimmer">Extra dim</option></select></label><label><input id="access-contrast" type="checkbox"> High contrast</label><label><input id="access-reduced-motion" type="checkbox"> Reduce animations</label><label><input id="access-simple" type="checkbox"> Simplified interface</label><button id="access-reset" type="button">Restore display defaults</button><p>These settings affect only the Testing Lab display, not campaign saves or gameplay rewards.</p></div></details></section><p class="muted">Testing only · Isolated prototype · Adventure progress is unaffected</p></main><dialog id="quest-settings-dialog" class="quest-settings-dialog" aria-labelledby="quest-settings-title"><div class="quest-settings-window"><div class="quest-settings-head"><strong id="quest-settings-title">⚙️ Game Settings</strong><button type="button" id="quest-settings-close" class="quest-close" aria-label="Close settings">✕</button></div><div role="tablist" aria-label="Settings sections" class="quest-settings-tabs"><button type="button" role="tab" id="setting-tab-display" aria-controls="setting-pane-display" data-settings-tab="display">Display</button><button type="button" role="tab" id="setting-tab-board" aria-controls="setting-pane-board" data-settings-tab="board">Board</button><button type="button" role="tab" id="setting-tab-game" aria-controls="setting-pane-game" data-settings-tab="game">Game</button></div><div class="quest-settings-scroll"><section role="tabpanel" id="setting-pane-display" aria-labelledby="setting-tab-display"><div id="settings-display-host"></div></section><section role="tabpanel" id="setting-pane-board" aria-labelledby="setting-tab-board"><p id="settings-board-desc" class="muted">Settings for the current Side Quest.</p><div id="settings-board-host"></div></section><section role="tabpanel" id="setting-pane-game" aria-labelledby="setting-tab-game"><p class="muted">Interface choices and session controls. This Testing Lab never changes the main campaign.</p><button type="button" id="settings-collapse-all">Collapse optional panels</button><button type="button" id="settings-reset-layout">Restore default interface</button><p class="muted">Board restart, continue, and checkpoint controls are available from Board Actions beneath the game.</p></section></div></div></dialog><script src="./quest-celebration.js"></script><script>
 'use strict';const $=id=>document.getElementById(id),symbols=['⚔️','🛡️','🏹','🪄','🔮','💎','🗝️','📜','🧪','👑','🐉','🦇','🕷️','🦉','🔥','❄️','⚡','🌊','🌿','🌙','⭐','☀️','🪙','🪓','🗡️','🏰','🧿','💀','🧙','🦄','🐺','🍄'];let game='',timeout=null,interval=null,epoch=0;function cancel(){epoch++;clearTimeout(timeout);clearInterval(interval);timeout=interval=null;if(typeof closeSigilDialog==='function')closeSigilDialog()}function btn(label,fn,where='actions'){let b=document.createElement('button');b.textContent=label;b.onclick=fn;$(where).append(b);return b}function status(s){$('status').textContent=s}function grid(cols,tiles,click){let g=document.createElement('div');g.className='grid';g.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;tiles.forEach((t,i)=>{let b=document.createElement('button');b.type='button';b.textContent=t.text||'';b.className=t.class||'';b.disabled=!!t.disabled;b.setAttribute('aria-label',t.label||('Tile '+(i+1)));b.onclick=()=>click(i);g.append(b)});return g}function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}function shuffle(a,random=Math.random){for(let i=a.length-1;i>0;i--){let j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}// Display preferences are independent from campaign, expedition and reward saves.
 const SIDEQUEST_UI_KEY='dungeon-match-lab-display-v1';
@@ -1234,6 +1260,11 @@ const vaultBridgeReward=vaultBridgeEnabled&&vaultBridgeParams.get('mode')==='cam
 const VAULT_SESSION_KEY=vaultBridgeEnabled?(vaultBridgeReward?'dungeon-match-integration-vault-stage-'+vaultBridgeStage+'-v1':'dungeon-match-integration-vault-practice-v1'):'dungeon-match-lab-vault-play-v1';
 const VAULT_LEDGER_KEY=vaultBridgeEnabled?(vaultBridgeReward?'dungeon-match-integration-vault-campaign-ledger-v1':'dungeon-match-integration-vault-practice-ledger-v1'):'dungeon-match-lab-vault-ledger-v1';
 const vaultColors=['Red','Blue','Green'];
+// Chest frames: Colorful Treasure Chests by ChrisPpop (CC0 1.0).
+// https://chrisppop.itch.io/colorful-treasure-chests
+// https://creativecommons.org/publicdomain/zero/1.0/
+// Original PNGs embedded locally for offline play. Prize icons come from the existing catalog.
+const vaultChestSprites={"Red":{"closed":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAANZJREFUWIVjYBgFo2AUjIJRMNIBIxL7/0DYDXPA/9NHtBhMba4x9Ghr09TWkqtXGWB2MTAwMDLR1DYiwKgDWNAFFLi46OqAAQ+BAXcARhT4MzJiV0kvBxALWE+dQuH/NjOjjgPQDcYFTh/RQtVnQ5w+vA5ANxQfgJZkZOlFBvCimFSNs9duR+GnBnuSZT88BGDlc5qlIUFds46fxypOrF6kugAzDbj9IZwuZ+EQJ0cvWblgjakpQwhakK8xNSXHKPLLAXKzHUEHEJsNqQXIzobUAgPeJAMA2W40vIvK5akAAAAASUVORK5CYII=","halfFull":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAZ5JREFUWIVjYBgFIx0wovH/09teZAf8P31Ei8HU5hpDj7Y2TWwtuXqVAWYHzG4mmthEAmDBJqjAxTWwDvBnRE8amID11CkU/m8zM+o5AN1wbOD0ES1UPTaE9RDlAHSDcQFoQiJZHzpAyQWkaJy9djsKPzXYkyy7UUIAlkUys7Jw6prUcYaBlQ97cP/+ZMaQV2GCU+/0adOQsyEDhgMIgUkdZ+AWsfKh+vj3JzOGjQ5/GCYdOIPXEegAoyTEFQowy5HBvM9SDEm8z7AajO4INN/D7UUviBhNba4xnD6ixTB92jQMyzc6/EFRjMvyeZ+lUByMy3IMDhKAh8TvT8Tn74Sa1QwLWkJRxFj5TuG0HJcD8FqOzRJCAJ8jcKYBZMvxxTU62Ojwh8H/AGbaxuUI5DSAYnnGypNwCUKWz/ssBWejW55Qs5qBAZpLYOkLucyBuQQuQGyc4/IpIYBWhsBD4v/pI1r/oQ6hOUayC7MgolVjBAZKrl5F4Q94g2TUARhpgJ7NMYZBGQLEtAdp6gBi2oM0cwC57TpKANltQmrZDQDqBcaw5wvRfwAAAABJRU5ErkJggg==","halfEmpty":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAASxJREFUWIXtlr0OgjAUhS9GF57CGWaYGEx0cXLwGRxg5jGccfAZnF00cWCCGV/GoS6U9BdaaMFEvoShJLfn9HJKLsDMv+MwazS2LmkAlbkHQfSGs+9bUU2rCrAG1l5YUdJgKXq5dt1pDRwcNho8q6Kg1p8wNGeA3VxEmXt0TdRdo2SA3VhGHSTtOhbqFugUXm93an067ntpUx3AVyROktbKS5YJ36vUEdcQOAOqxEnCnbhLXAb3J1Ttgi7M6YV/QmsmZOJtoDL3UB3MwQ+xF4coA00HdtvN0MMDAEAQvXAHENsBaQZMiWMez1dnBqyJt5nABprvY0ucNEHQNMBo6HRCyYXQ1jCCSauKWk8+kMwGuAyMOY7BT3ZAZR60akBlHrRmoO9cN4TeM6Ep7S+L4qPYQ/nGewAAAABJRU5ErkJggg==","openFull":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAW9JREFUWIXtl61uwzAUhU+mhlRaHyBoOMUpCugbFI1PYyseHBwIGApIWTQ+1DcYCEpCm0eYBgamBrZSRnYjO71O8+O027QjBTix7/l8beXawJll9Bhb6IjFDaoG1i1D2QBQJJE9qLvjZpLvqKaTdnGTYwEA4G651Gq+CgL2/YVWlw76B+gF4HspfC89DwAZr+f7XhCdAHwvxc3DCwBg8TqSgAYHIKPnx2vlt8EAjhl0WY7GAFzgMLekdpflaAQgbjhRt5dvbP8wtxpDKAFWQYDPj3cpEM1QJdqYBEZjVb9hqMpxEtlw3Ay77Yw14TZgncxJDIrZqBxXzcPcUqa7qvV8z2ZKBSEugWRO6UTNWouApKo5xdltZ3DcjEpyeeghkvIFl/Y2Mz0mcxKLzTITRRLZxTfI4I/gdXggeZpOW8+qje43G6n9u8vxnwA42ANX4/FJAX5eBhZGn9uaBgAzjvmepwAY+lrGScz30JdS1vsL9/elBfaYhcwAAAAASUVORK5CYII=","openEmpty":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAANdJREFUWIVjYBhgwEiB3v/UMAubJnSDqQ0YcXIYGBj+nz6iRVPbTW2uodjLgkcR1QE2z2F1AAMDA0NmVhZVLZ8+bRpWcSaq2kIGGHXAqANGHTDqgAF3AM6iGFfRSW2AtTo+fUSLwdTmGoOLswNVLNmz9wADzEyiqmNqWk7IEcgOoJnl+BwBcwC8FUQry5EdgQTgAfD/9BGt/1CH0Bwj2YWZC3q0tWkaAiVXr6LwB7wcGHUARhpQ4OKiqwMGXwj4M1LSW6OCA1hPnRo4B9C6W4YNoNQFA2E3AKMdWTOVYXZuAAAAAElFTkSuQmCC"},"Blue":{"closed":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAMdJREFUWIVjYBgFo2AUjIJRMNIBIxL7/0DYDXPA/9NHtBhMba4xROc9pKmtSyfJM8DsYmBgYGSiqW1EgFEHsKALcOjK0dUBAx4CA+4AjCj4Y/R0YB1ALFhoLIPCjz/7hDoOQDcYFzh9RAuFb0qkPrwOQDcUH4CWZGTpRQbwophUjbPXbkfhpwZ7kmU/PARIqQuWTpLHKk6sXqS6gLoFETl6ycoFybP/M6QGM2KIkQPILgfQs90fBvLKD7KzIbUA2dmQWmDAm2QA1NU3jSt8XKEAAAAASUVORK5CYII=","halfFull":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAaBJREFUWIVjYBgFIx0wovH/09teZAf8P31Ei8HU5hpDdN5Dmti6dJI8A8wOmN1MNLGJBMCCTZBDV25gHfDH6ClBjQuNZVD48WefUM8B6IZjA6ePaKHwTYnQQ5QD0A3GBaAJiWR96AAlF5Cicfba7Sj81GBPsuxGCQFYFsnMysKpa1LHGQZWvlNY5X5/MmPIqzDBqXf6tGnI2ZABwwGEwKSOM3CLWPlQffz7kxnDRoc/DJMOnMHrCHSAURLiCgWY5chg3mcphiTeZ1gNRncEmu/h9qIXRIymNtcYTh/RYpg+bRqG5Rsd/qAoxmX5vM9SKA7GZTkGBwnAQ+L3JzMcSjBBQs1qhgUtoShirHyncFqOywF4LcdmCSGAzxE40wCy5fjiGh1sdPjD4H8AM23jcgRyGkCxPGPlSbgEIcvnfZaCs9EtT6hZzcAAzSWw9IVc5sBcAhcgNs5x+ZQQQCtD4CHx//QRrf9Qh9AcI9mFWRDRqjECA0snyaPwB7xBMuoAjDRAz+YYw6AMAWLagzR1ADHtQZo5gNx2HSWA7DYhtewGAFeYyJnYNOHCAAAAAElFTkSuQmCC","halfEmpty":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAS1JREFUWIVjYBgFIx0wovH/09teZAf8P31Ei8HU5hpDdN5Dmti6dJI8A8wOmN1MNLGJBMCCTZBDV25gHfDH6ClBjQuNZVD48WefUM8B6IZjA6ePaKHwTYnQQ5QD0A3GBaAJiWR96AAlF5Cicfba7Sj81GBPsuxGCQFYFsnMysKrc/q0aVjFidGHlA0ZMBxALMjMysLwMSHLcQGMkpDYUCAVoPkea0lIM0fgshwf+H/6iNZ/aMKkGCOZhQGwpQF4CLg4O1DqeQYGBgYGU5sDsBD4jx4CONMAtSyHgT17DxBMAzSzHJ8jYA6Axw+tLEd2BBKABwBVEx0piRIjEdKqMQIDSyfJo/AHvEEy6gCMNEDP5hjDoAwBYtqDNHUAMe1BmjmA3HYdJYDsNiG17AYA+WalwZ4IOF4AAAAASUVORK5CYII=","openFull":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAW1JREFUWIVjYBhgwEiB3v/UMAubJnSDqQ0YcXIYGBj+nz6iRVPbTW2uodjLgkcR1QE2z2F1AAMDA0NmVhZVLZ8+bRpWcSaq2kIGGHUARQ6Y1HGGYVLHmYFxAMzijQ5/KHIEWQ6Y1HGGIaFmNQMDAwOD/wEWFAfR3AEwixa0hOKUo5kDCFlATnQQ7QBsBs/7LIXCJyc6iHIAcoJDBkm8z7Cqn/dZimhH4HTA9GnTGD68eYFiEMyHuAAsYcIcBtOLqxhmwFUdnz6ixWBqc43h9yczrJZgS4D4ACvfKQaYmURVx+iWz/sshTO40cFGhz9YQwqXI5CjAMVyWHAy4IlrZAfCALrlMHN+fzJjMLW5BquS4Y0emEvgAtiCnRSfEgKsfKeQufCQ+H/6iNZ/qENojpHswmyQROc9JNlXpIClk+RR+EO7Oh4WDsBIAxy6cnR1wOALgT9GTwfWAQuNZQbOAbTulmEDyJURrTulWO0GABdxpj0LvMgWAAAAAElFTkSuQmCC","openEmpty":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAANVJREFUWIVjYBhgwEiB3v/UMAubJnSDqQ0YcXIYGBj+nz6iRVPbTW2uodjLgkcR1QE2z2F1AAMDA0NmVhZVLZ8+bRpWcSaq2kIGGHXAqANGHTDqgAF3AM6iGFfRSW2AtTo+fUSLwdTmGoOLswNVLNmz9wADzEyiqmNqWk7IEcgOoJnl+BwBcwC8FUQry5EdgQTgAfD/9BGt/1CH0Bwj2YWZC6LzHtI0BJZOkkfhD3g5MOoAjDTAoStHVwcMvhD4Y/R0YB2w0Fhm4BxA624ZNoBSFwyE3QDCiFprMyv7/gAAAABJRU5ErkJggg=="},"Green":{"closed":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAM9JREFUWIVjYBgFo2AUjIJRMNIBIxL7/0DYDXPA/9NHtBhMba4xeLUq0tTWbdX3GWB2MTAwMDLR1DYiwKgDWNAFFCz56eqAAQ+BAXcARhQ4OWrT1MJpDBfwO4BYEMK4FIW/5n80WeZgOADdYFzg9BEtFL4pkfrwOgDdUHwAWpKRpRcZwItiUjXOXrsdhZ8a7EmW/fAQIKUu2FZ9H6s4sXqR6gLqFkTk6CUrF2TtM2BIdfLEECMHkF0OOP0nr7wgWA4Qmw2pBcjOhtQCA94kAwB1OzShHS4dVAAAAABJRU5ErkJggg==","halfFull":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAapJREFUWIVjYBgFIx0wovH/09teZAf8P31Ei8HU5hqDV6siTWzdVn2fAWYHzG4mmthEAmDBJqhgyT+wDnBy1CaoMYRxKQp/zf9ognqmMVwgzgHohmMDp49oofBNidCDDWA4AN1gXACakEjWhw5QcgEpGmev3Y7CTw32JMtulBCAZZHMrCycuiZ1nGFg5TuFVe73JzOGvAoTnHqnT5uGnA0ZMBxACEzqOAO3iJUP1ce/P5kxbHT4wzDpwBm8jkAHGCUhrlCAWY4M5n2WYkjifYbVYHRHoPkebi96QcRoanON4fQRLYbp06ZhWL7R4Q+KYlyWz/ssheJgXJZjcJAAPCR+fzLDoQQTJNSsZljQEooixsp3CqfluByA13JslhAC+ByBMw0gW44vrtHBRoc/DP4HMNM2LkcgpwEUyzNWnoRLELJ83mcpOBvd8oSa1QwM0FwCS1/IZQ7MJXABYuMcl08JAbQyBB4S/08f0foPdQjNMZJdmAURrRojMLCt+j4Kf8AbJKMOwEgD9GyOMQzKECCmPUgJQG8XYjiAmPYgNQFGi4jegOw2IbXsBgB6b8kwH+2PCgAAAABJRU5ErkJggg==","halfEmpty":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAATdJREFUWIVjYBgFIx0wovH/09teZAf8P31Ei8HU5hqDV6siTWzdVn2fAWYHzG4mmthEAmDBJqhgyT+wDnBy1CaoMYRxKQp/zf9ognqmMVwgzgHohmMDp49oofBNidCDDWA4AN1gXACakEjWhw5QcgEpGmev3Y7CTw32JMtulBCAZZHMrCy8OqdPm4ZVnBh9SNmQAcMBxILMrCwMHxOyHBfAKAmJDQVSAZrvsZaENHMELsvxgf+nj2j9hyZMijGSWRgAWxqAh4CLswOlnmdgYGBgMLU5AAuB/+ghgDMNUMtyGNiz9wDBNEAzy/E5AuYAePzQynJkRyABeABQNdGRkigxEiGtGiMwsK36Pgp/wBskow7ASAP0bI4xDMoQIKY9SAlAbxdiOICY9iA1AUaLiN6A7DYhtewGABxMpliqXQVeAAAAAElFTkSuQmCC","openFull":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAXVJREFUWIXtl69Pw0AUx78lm2T4KrBFdwlJxUBiMOAJjv0LICGpruhcg0GhZtCIqrUCVYsjCARZ5ZYUw2vuunddfx0DwjepuGvvfT/37tJ3B2xYRouxWRexuEHFwF3LUDYAZFFoaXW3nUTy7ZV81Lm4ybEAAHA5HndqPvF9tn+rU5cG+gdoBeC5MTw33gwAGU9Hy1YQjQA8N8b59QMA4OSpJwFpByCju5sz5TttAOsMmixHZQAucJCaUrvJclQCEDecqIvtV/b7IDUrQygBJr6Pj/c3KRDNUCXamARGY1W/YajKcRRasJ0Ei/mQNeE2YJn6gxkoZqVyXDQPUlOZ7qKmoyWbKRWEuASSOaUTJWstApKK5hRnMR/CdhIqyfmhh0jyDi7tdWa6Tv3BTGzmmcii0Mq+QLQ/gtfqgeT4dq/2rOro8epFav/ucvwnAFb2wO7BzrcC/LwMHB3uazX08VwOcGrcawUoSgLQfS3jJBYj3ZdS1vsTmNmmXd7LIN0AAAAASUVORK5CYII=","openEmpty":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAN5JREFUWIVjYBhgwEiB3v/UMAubJnSDqQ0YcXIYGBj+nz6iRVPbTW2uodjLgkcR1QE2z2F1AAMDA0NmVhZVLZ8+bRpWcSaq2kIGGHXAqANGHTDqgAF3AM6iGFfRSW2AtTo+fUSLwdTmGoOLswNVLNmz9wADzEyiqmNqWk7IEcgOoJnl+BwBcwC8FUQry5EdgQTgAfD/9BGt/1CH0Bwj2YWZC7xaFWkaAtuq76PwB7wcGHUARhpQsOSnqwMGXwg4OWrT1MJpDBfwOyCEcSlNHYAOUBxA624ZNoBSFwyE3QBD/1qLrkyRTAAAAABJRU5ErkJggg=="}};
 const vaultCatalog=[
  {id:'health-potion',name:'❤️ Health Potion',type:'potion',icon:'❤️'},
  {id:'mana-potion',name:'🔮 Mana Potion',type:'potion',icon:'🔮'},
@@ -1303,7 +1334,7 @@ function vaultPick(i){if(vault.phase!=='choose'||i<0||i>2)return;
  vault.phase='deal';
  const chatter=['Will you trust your first choice?','The best prize may already be in your hands.','A Zonk may be worth more than it looks.','The Vaultmaster knows. The Vaultmaster will not tell.'];
  vault.log='🎩 '+chatter[Math.floor(Math.random()*chatter.length)]+' I reveal the '+vaultColors[vault.reveal]+' chest: '+vaultById[vault.prizes[vault.reveal]].name+'. Keep or switch?';
- vaultSave();vaultDraw()
+ vaultSave();vaultDraw(vault.reveal)
 }
 function vaultClaimChest(switchChest){if(vault.phase!=='deal')return;
  const chosen=switchChest?[0,1,2].find(i=>i!==vault.selected&&i!==vault.reveal):vault.selected;
@@ -1311,7 +1342,7 @@ function vaultClaimChest(switchChest){if(vault.phase!=='deal')return;
  vault.selected=chosen;const item=vaultById[vault.prizes[chosen]];
  vault.discoveries.push(item.id);vaultWriteDiscovery(item.id);vault.phase='result';
  vault.log=(switchChest?'🔄 Switched! ':'🎁 Stayed! ')+vaultColors[chosen]+' held '+item.name+'. '+(item.type==='zonk'?'ZONK! A cuddly consolation prize.':item.type==='empty'?'An empty chest! Better luck next time.':'A new discovery for your collection.');
- vaultSave();vaultDraw()
+ vaultSave();vaultDraw(chosen)
 }
 function vaultExit(){if(vault.phase!=='result')return;vault.phase='end';vault.log='🏆 Vault expedition complete. '+vault.discoveries.length+' discoveries recorded.';vaultSave();vaultDraw()}
 function vaultNextRound(){if(vault.phase!=='result'||vault.round>=5)return;vault.round++;vaultRound()}
@@ -1324,35 +1355,76 @@ function vaultCollectionPanel(){
  else for(const entry of entries){const p=document.createElement('p');p.textContent=vaultById[entry.id].name+' · '+(vaultBridgeReward?'Campaign':'Practice')+' visit · Round '+entry.round;list.append(p)}
  const note=document.createElement('p');note.className='muted';note.textContent='Ledger only: not an equipped item, potion inventory, or Gold balance.';list.append(note);details.append(list);return details
 }
-function vaultDraw(){
+// A presentation-only reveal: game state and the ledger are committed before animation.
+// Reopening a saved session renders the final frame without replaying the reveal.
+function vaultPrizeVisual(name,item,seen,animate){
+ const frames=vaultChestSprites[name],full=item.type==='gold';
+ const visual=document.createElement('div');visual.className='vault-visual';
+ const image=document.createElement('img');image.className='vault-sprite';image.alt='';image.draggable=false;
+ image.src=seen&&!animate?(full?frames.openFull:frames.openEmpty):frames.closed;
+ const icon=document.createElement('span');icon.className='vault-prize-icon';icon.dataset.kind=item.type;icon.setAttribute('aria-hidden','true');
+ icon.textContent=item.type==='empty'?'💨':item.icon;icon.hidden=!seen||animate||full;
+ visual.append(image,icon);
+ return {visual,image,icon,frames,full};
+}
+function vaultAnimatePrize(nodes,onFinish){
+ const {visual,image,icon,frames,full}=nodes;
+ const show=()=>{image.src=full?frames.openFull:frames.openEmpty;icon.hidden=full};
+ if(sidequestDisplay.motion||window.matchMedia('(prefers-reduced-motion: reduce)').matches){show();onFinish();return}
+ const stillHere=()=>visual.isConnected;
+ visual.classList.add('vault-rattle');
+ setTimeout(()=>{if(!stillHere())return;visual.classList.remove('vault-rattle');image.src=full?frames.halfFull:frames.halfEmpty},420);
+ setTimeout(()=>{if(!stillHere())return;show();if(!full)icon.classList.add('vault-emerge')},720);
+ setTimeout(()=>{if(stillHere())onFinish()},1120);
+}
+function vaultDraw(animateIndex=-1){
  status('🗝️ Treasure Vault · Round '+vault.round+'/5 · '+vault.discoveries.length+' discoveries');
  $('game').replaceChildren();$('actions').replaceChildren();
  const frame=document.createElement('div');frame.className='vault-board';
  const header=document.createElement('div');header.className='vault-header';header.textContent='🎩 THE VAULTMASTER SAYS…';frame.append(header);
  const chests=document.createElement('div');chests.className='vault-chests';
+ let pendingReveal=null;
  vaultColors.forEach((name,i)=>{
   const button=document.createElement('button');button.type='button';button.className='vault-chest chest-'+name.toLowerCase();
   if(i===vault.selected)button.classList.add('vault-picked');
   const seen=i===vault.reveal||(vault.phase==='result'&&i===vault.selected)||(vault.phase==='end'&&i===vault.selected);
   const item=vaultById[vault.prizes[i]];
-  const image=document.createElement('span');image.className='vault-emoji';image.textContent=seen?item.icon:'🧰';
+  const animate=seen&&i===animateIndex;
+  const nodes=vaultPrizeVisual(name,item,seen,animate);
   const title=document.createElement('strong');title.textContent=name;
-  const clue=document.createElement('small');clue.textContent=seen?item.name:(i===vault.selected?'YOUR PICK':'?');
-  button.append(image,title,clue);button.disabled=vault.phase!=='choose';button.onclick=()=>vaultPick(i);chests.append(button)
+  const clue=document.createElement('small');clue.textContent=animate?'Opening…':seen?item.name:(i===vault.selected?'YOUR PICK':'?');
+  button.setAttribute('aria-label',name+' chest'+(seen&&!animate?': '+item.name:''));
+  if(animate)pendingReveal={...nodes,clue,item,button,name};
+  button.append(nodes.visual,title,clue);button.disabled=vault.phase!=='choose';button.onclick=()=>vaultPick(i);chests.append(button)
  });
  frame.append(chests);
- const result=document.createElement('div');result.className='vault-result';result.textContent=vault.log;frame.append(result);$('game').append(frame);
+ const result=document.createElement('div');result.className='vault-result';result.setAttribute('role','status');result.setAttribute('aria-live','polite');result.textContent=pendingReveal?'🎩 The Vaultmaster is opening a chest…':vault.log;frame.append(result);$('game').append(frame);
  const actions=document.createElement('div');actions.className='vault-main-actions';
- const action=(label,fn,primary=false)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(primary)b.className='gold';b.onclick=fn;actions.append(b)};
+ const action=(label,fn,primary=false)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(primary)b.className='gold';b.onclick=fn;b.disabled=!!pendingReveal;actions.append(b)};
  if(vault.phase==='deal'){action('🎁 Keep '+vaultColors[vault.selected],()=>vaultClaimChest(false),true);action('🔄 Switch',()=>vaultClaimChest(true))}
  else if(vault.phase==='result'){action('🏦 Bank discoveries and leave',vaultExit,true);if(vault.round<5)action('🎲 Try another chest',vaultNextRound);else action('🏆 Finish',vaultExit)}
  else if(vault.phase==='end'){action(vaultBridgeReward?'🏆 View / Claim Vault Explorer':'🎁 Review victory',()=>{vaultVictoryShown=false;vaultCelebrate()},true);action('↻ Play another vault',vaultNew)}
  frame.append(actions);
  const progress=document.createElement('div');progress.className='vault-visit-progress';
- progress.textContent='Expedition discoveries: '+(vault.discoveries.map(id=>vaultById[id].icon).join(' ')||'None yet');
+ const discoveryText=ids=>'Expedition discoveries: '+(ids.map(id=>vaultById[id].icon).join(' ')||'None yet');
+ progress.textContent=discoveryText(pendingReveal&&vault.phase==='result'?vault.discoveries.slice(0,-1):vault.discoveries);
  frame.append(progress);
- $('game').append(vaultCollectionPanel());
+ const credit=document.createElement('p');credit.className='vault-art-credit';
+ const link=document.createElement('a');link.href='https://chrisppop.itch.io/colorful-treasure-chests';link.target='_blank';link.rel='noopener noreferrer';link.textContent='ChrisPpop · CC0';
+ credit.append('Chest art: ',link);frame.append(credit);
+ const ledgerPanel=vaultCollectionPanel();ledgerPanel.hidden=!!pendingReveal&&vault.phase==='result';$('game').append(ledgerPanel);
  vaultSave();
+ if(pendingReveal){
+  const reveal=pendingReveal;
+  // Capture the text and phase associated with this render, not a later game state.
+  const finalLog=vault.log;
+  vaultAnimatePrize(reveal,()=>{
+   reveal.clue.textContent=reveal.item.name;
+   reveal.button.setAttribute('aria-label',reveal.name+' chest: '+reveal.item.name);
+   result.textContent=finalLog;progress.textContent=discoveryText(vault.discoveries);ledgerPanel.hidden=false;
+   Array.from(actions.children).forEach(button=>button.disabled=false);
+  });
+ }
  if(vault.phase==='end')vaultCelebrate()
 }
 let hasSigilCheckpoint=false;try{const c=JSON.parse(localStorage.getItem(CLEAR_SESSION_KEY)||'null');hasSigilCheckpoint=c?.version===1&&clearValidSnapshot(c.current)}catch(e){}
