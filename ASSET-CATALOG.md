@@ -17,8 +17,8 @@ This is a practical release audit, not legal advice. “Commercially usable” s
 | Asset group | Where used | Current source | Status | Commercial-release action |
 |---|---|---|---|---|
 | Colored animated treasure chests | Treasure Vault | “Colorful Treasure Chests” by ChrisPpop | **Cleared — CC0 1.0** | Keep. Credit is optional but already displayed and should remain. |
-| Item and equipment pictures | Potions, collectibles, equipment, Gold, Zonks | Platform-rendered emoji | **Restricted rendering** | Replace or pin to an openly licensed set before using the pictures as shipped game art or in marketing. |
-| Trophy and mastery pictures | Trophy Room and quest rewards | Platform-rendered emoji | **Restricted rendering** | Same replacement requirement. |
+| Item and equipment pictures | Potions, collectibles, equipment, Gold, Zonks | Embedded Game-Icons.net and Twemoji | **Cleared in test — CC BY 3.0 / 4.0** | Preserve attribution; review art before promoting to production. |
+| Trophy and mastery pictures | Test Trophy Room and journal | Embedded Game-Icons.net; other side-quest trophy UI unchanged | **Cleared in test journal — CC BY 3.0** | Extend to remaining trophy screens in a future pass. |
 | Match-board symbols | Axe, shield, bow, sword, potion, spellbook, D20, rune | Campaign test: locally embedded Game-Icons.net art; live campaign: device emoji | **Cleared in test — CC BY 3.0**; live art still restricted rendering | Test the artwork before promoting it. Golden D20 shares the cleared D20 art. Special effect icons and other game screens remain outside this pass. |
 | Monsters, realms, spells, status icons, navigation icons | Campaign and side quests | Platform-rendered emoji | **Restricted rendering** | Replace in phases; avoid treating screenshots containing vendor emoji as project-owned artwork. |
 | Inline d20 favicon | Test/campaign HTML | Project-authored SVG geometry and CSS colors | **Project-authored** | Keep; retain the editable SVG source and add it to the brand source folder when created. |
@@ -44,17 +44,45 @@ Game-Icons.net icons made by Lorc and Delapouite, licensed under [CC BY 3.0](htt
 
 Source license: [Game-Icons repository license](https://github.com/game-icons/icons/blob/master/license.txt). The normal and golden D20 share a source. The remaining board special symbols and all non-board art are unchanged.
 
-## Catalog items currently using restricted rendering
+## Loot catalog artwork (shared test framework only)
 
-Every current `catalog` and `trophies` entry in `player-framework.js` uses `asset: "platform-emoji"`. This includes:
+All 22 item and 5 trophy entries have embedded, attributed test artwork. The original emoji field remains a text/accessibility fallback for older cached clients; it is not the intended art. Item IDs, counts, rewards, rarity, save schema and ownership logic are unchanged. Locked trophies and undiscovered collectibles remain concealed in the journal. The read-only art gallery previews all artwork without granting anything.
 
-- Health, Mana, and Shield Potions
-- Baby Dragon, Mimic, Baby Owlbear, and elemental dragon plush collectibles
-- Ancient Key, Moonstone Relic, Sealed Scroll, Rubber Chicken, Empty Chest, and Gold
-- Copper Ring, Moon Necklace, Mage Hat, Trail Boots, Runic Leggings, and Dragonweave Tunic
-- Crystal of Clarity, Shattered Sigil Mastery, Wayfinder Emblem, Shield Mastery, and Vault Explorer
+The five dragon variants use the same Twemoji dragon face with recolored scales (gray, green, ice blue, purple and gold). These, the owl, mimic, and chicken are illustrative placeholders, not bespoke plush or rubber-toy illustrations. Game-Icons silhouettes have transparent backgrounds and color shading; high rarity adds an increasingly strong border or glow. Trophy mastery frames use bronze, silver and gold separately from item rarity. The existing CC0 chest sprites are unchanged.
 
-The characters themselves remain useful as labels and accessibility fallbacks. The restriction applies to relying on whichever proprietary color artwork the device draws.
+Icons made by Lorc and Delapouite, [Game-Icons.net](https://game-icons.net/), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Color graphics by [Twemoji contributors](https://github.com/jdecked/twemoji), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source artwork is embedded with no network request. Game-Icons original backgrounds were removed; palette and gradient adaptations are by Dungeon Match. Twemoji dragon colors were modified; owl, chicken and dust art are unchanged.
+
+| Catalog ID | Individual source | Attribution / license | Source blob SHA |
+|---|---|---|---|
+| `health-potion` | [lorc/heart-bottle.svg](https://github.com/game-icons/icons/blob/master/lorc/heart-bottle.svg) | Lorc · CC BY 3.0 | `e920c3d5f0c5af5e505c8e674ad11d4a4998efd9` |
+| `mana-potion` | [lorc/round-bottom-flask.svg](https://github.com/game-icons/icons/blob/master/lorc/round-bottom-flask.svg) | Lorc · CC BY 3.0 | `5b1eca4d40a85bfe9e12e9564f1841080792dc52` |
+| `shield-potion` | [lorc/edged-shield.svg](https://github.com/game-icons/icons/blob/master/lorc/edged-shield.svg) | Lorc · CC BY 3.0 | `a03378eb31de531fb81fe6fd85ca782ed1ff6a76` |
+| `baby-dragon` | [assets/svg/1f432.svg](https://github.com/jdecked/twemoji/blob/main/assets/svg/1f432.svg) | Twemoji contributors · CC BY 4.0 | `1c1b4347daa1cde112991ca2989aeabf3903027a` |
+| `forest-dragon` | [assets/svg/1f432.svg](https://github.com/jdecked/twemoji/blob/main/assets/svg/1f432.svg) | Twemoji contributors · CC BY 4.0 | `1c1b4347daa1cde112991ca2989aeabf3903027a` |
+| `frost-dragon` | [assets/svg/1f432.svg](https://github.com/jdecked/twemoji/blob/main/assets/svg/1f432.svg) | Twemoji contributors · CC BY 4.0 | `1c1b4347daa1cde112991ca2989aeabf3903027a` |
+| `arcane-dragon` | [assets/svg/1f432.svg](https://github.com/jdecked/twemoji/blob/main/assets/svg/1f432.svg) | Twemoji contributors · CC BY 4.0 | `1c1b4347daa1cde112991ca2989aeabf3903027a` |
+| `golden-dragon` | [assets/svg/1f432.svg](https://github.com/jdecked/twemoji/blob/main/assets/svg/1f432.svg) | Twemoji contributors · CC BY 4.0 | `1c1b4347daa1cde112991ca2989aeabf3903027a` |
+| `mimic-plush` | [delapouite/mimic-chest.svg](https://github.com/game-icons/icons/blob/master/delapouite/mimic-chest.svg) | Delapouite · CC BY 3.0 | `a75b5f1da5c043cea5b99a5e7345a28e8d884ef4` |
+| `baby-owlbear` | [assets/svg/1f989.svg](https://github.com/jdecked/twemoji/blob/main/assets/svg/1f989.svg) | Twemoji contributors · CC BY 4.0 | `bb0d461ab47a7663615da4e10f1cdef481c88b8b` |
+| `ancient-key` | [lorc/key.svg](https://github.com/game-icons/icons/blob/master/lorc/key.svg) | Lorc · CC BY 3.0 | `f17b52e4d322460b33339bff456faa15227222ca` |
+| `moonstone` | [lorc/moon.svg](https://github.com/game-icons/icons/blob/master/lorc/moon.svg) | Lorc · CC BY 3.0 | `0a0af1ad23a6f860e26623a0a6dee10654c0c774` |
+| `sealed-scroll` | [lorc/scroll-unfurled.svg](https://github.com/game-icons/icons/blob/master/lorc/scroll-unfurled.svg) | Lorc · CC BY 3.0 | `4449606db04aece54f6ab47e65a57d5283c948ff` |
+| `rubber-chicken` | [assets/svg/1f414.svg](https://github.com/jdecked/twemoji/blob/main/assets/svg/1f414.svg) | Twemoji contributors · CC BY 4.0 | `b08f7a2b02d39c0341ff42f0cac10ea172dd8932` |
+| `empty-chest` | [assets/svg/1f4a8.svg](https://github.com/jdecked/twemoji/blob/main/assets/svg/1f4a8.svg) | Twemoji contributors · CC BY 4.0 | `006e04ad4191b257d9cf63b5403a0953c77d67f5` |
+| `gold-25` | [delapouite/coins.svg](https://github.com/game-icons/icons/blob/master/delapouite/coins.svg) | Delapouite · CC BY 3.0 | `a91560ded153b20f52633aafe8fbe1ba70b8e693` |
+| `copper-ring` | [delapouite/power-ring.svg](https://github.com/game-icons/icons/blob/master/delapouite/power-ring.svg) | Delapouite · CC BY 3.0 | `f49c0b4d056a8f032a06b3d194a617f927bb1946` |
+| `moon-necklace` | [lorc/gem-pendant.svg](https://github.com/game-icons/icons/blob/master/lorc/gem-pendant.svg) | Lorc · CC BY 3.0 | `bb1fa7d45b1dc36aa1d113c33c55c9372eac8302` |
+| `mage-hat` | [lorc/pointy-hat.svg](https://github.com/game-icons/icons/blob/master/lorc/pointy-hat.svg) | Lorc · CC BY 3.0 | `a07060ea7b7289755c4fe1c0b8bb25112733309f` |
+| `trail-boots` | [lorc/boots.svg](https://github.com/game-icons/icons/blob/master/lorc/boots.svg) | Lorc · CC BY 3.0 | `737cbbfd0fa2110ccd4a3c46efadd07fd7121cd9` |
+| `runic-bottoms` | [lorc/trousers.svg](https://github.com/game-icons/icons/blob/master/lorc/trousers.svg) | Lorc · CC BY 3.0 | `92c23742d1e72f93e2e8afcfad46bf75d15a62ee` |
+| `dragon-top` | [lorc/armor-vest.svg](https://github.com/game-icons/icons/blob/master/lorc/armor-vest.svg) | Lorc · CC BY 3.0 | `2c734e062045f72cb154f99891f86659cea5ac2e` |
+| `clarity` | [lorc/crystal-ball.svg](https://github.com/game-icons/icons/blob/master/lorc/crystal-ball.svg) | Lorc · CC BY 3.0 | `7c0c8482ab0620171a53fdb3273f081ba37732a3` |
+| `sigil` | [lorc/cut-diamond.svg](https://github.com/game-icons/icons/blob/master/lorc/cut-diamond.svg) | Lorc · CC BY 3.0 | `6e3ba7252298fd87425e5c21a4200fecabd9cf64` |
+| `dice` | [delapouite/dice-twenty-faces-twenty.svg](https://github.com/game-icons/icons/blob/master/delapouite/dice-twenty-faces-twenty.svg) | Delapouite · CC BY 3.0 | `e3079e84ab3a5646ca70a3e9a4c280f08d6234e8` |
+| `rune` | [lorc/checked-shield.svg](https://github.com/game-icons/icons/blob/master/lorc/checked-shield.svg) | Lorc · CC BY 3.0 | `f7de7935b441b6830e0fdac469da304457d100ea` |
+| `vault` | [lorc/trophy.svg](https://github.com/game-icons/icons/blob/master/lorc/trophy.svg) | Lorc · CC BY 3.0 | `2476e59525e6d8293b0044c4485f7b4bec119d2a` |
+
+Remaining vendor-rendered art includes non-board combat/status/spell/monster symbols, auxiliary navigation and side-quest imagery. Live campaign artwork has not been promoted from the test.
 
 ## Recommended commercially publishable replacement stack
 
