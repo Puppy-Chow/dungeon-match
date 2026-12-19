@@ -197,7 +197,11 @@ body.vault-bridge .vault-visit-progress{text-align:center;color:#eed2a2;margin-t
 .vault-visual{position:relative;width:100%;max-width:132px;aspect-ratio:1;display:grid;place-items:center;isolation:isolate}
 .vault-sprite{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 5px 3px #0007);transform-origin:50% 75%}
 .vault-prize-icon{position:absolute;z-index:1;top:9%;left:0;right:0;text-align:center;font-size:clamp(24px,7vw,44px);line-height:1.15;filter:drop-shadow(0 0 8px #ffe6a988);pointer-events:none}
-.vault-prize-icon[hidden]{display:none!important}
+ .vault-prize-icon[hidden],.vault-rarity-aura[hidden]{display:none!important}
+.vault-rarity-aura{position:absolute;inset:12% 14% 22%;border-radius:50%;background:radial-gradient(ellipse,var(--rarity),transparent 68%);opacity:.37;filter:blur(8px);pointer-events:none;z-index:-1}
+.vault-visual[data-rarity="Epic"] .vault-rarity-aura{opacity:.6}
+.vault-visual[data-rarity="Legendary"] .vault-rarity-aura{opacity:.8;filter:blur(5px)}
+
 .vault-prize-icon[data-kind="zonk"]{filter:drop-shadow(0 0 9px #e5a3ea)}
 .vault-prize-icon[data-kind="potion"]{filter:drop-shadow(0 0 9px #b5e0ff)}
 .vault-prize-icon[data-kind="empty"]{filter:none;opacity:.85}
@@ -213,7 +217,7 @@ body.vault-bridge .vault-visit-progress{text-align:center;color:#eed2a2;margin-t
 @keyframes vaultZonk{0%{transform:translateY(34%) scale(.6);opacity:0}70%{transform:translateY(-12%) scale(1.12);opacity:1}100%{transform:none;opacity:1}}
 @keyframes vaultDust{from{transform:translateY(20%) scale(.6);opacity:0}to{transform:none;opacity:.85}}
 @media(prefers-reduced-motion:reduce){.vault-rattle .vault-sprite,.vault-prize-icon.vault-emerge{animation:none!important}}
-</style></head><body><main><h1>⚔️ Dungeon Match — Mini-Game Development Lab</h1><p class="note">Isolated testing environment. Nothing here reads or changes your adventure save, score, trophies, or main combat screen. Experimental rules are not yet approved for release.</p><div class="vault-bridge-banner"><strong>🗝️ Treasure Vault · Campaign Integration Test</strong><button id="vault-bridge-return" type="button">↶ Return</button></div><nav id="tabs" aria-label="Choose development test"><button data-game="memory">🃏 Memory</button><button data-game="clear">🧩 Clear Board</button><button data-game="boss">🐉 Final Boss</button><button data-game="dice">🎲 D20</button><button data-game="rune">🔮 Rune</button><button data-game="vault">🗝️ Vault</button></nav><section><div class="quest-titlebar"><h2 id="heading"></h2><button type="button" id="quest-settings-trigger" class="quest-gear" aria-label="Open Side Quest settings" aria-haspopup="dialog" title="Settings">⚙️</button></div><p class="muted" id="description"></p><div id="status" class="status" role="status" aria-live="polite"></div><div id="game"></div><div id="actions" class="actions player-actions"></div><div id="board-actions-home"></div><details id="board-actions-panel" class="board-actions-panel"><summary>🎛️ Board Actions <span>Restart, continue, checkpoint</span></summary><div id="board-actions-list" class="board-actions-list"></div></details><details id="player-options-panel" class="player-options-panel"><summary>⚙️ Player Options <span class="player-options-hint">Optional settings</span></summary><div id="player-options" class="actions player-options" aria-label="Player preferences"></div></details><details id="testing-tools" class="testing-tools"><summary>🧪 Testing Tools <span class="testing-tools-badge">DEVELOPER · LAB ONLY</span></summary><div class="testing-tools-body"><p>Experimental layouts, reset options, and prototype settings. These controls are not part of the finished game.</p><div id="controls" class="actions testing-controls"></div></div></details><details id="accessibility-panel" class="accessibility-panel"><summary>♿ Accessibility & Display <span class="accessibility-summary-hint">Shared across all Side Quests</span></summary><div class="accessibility-panel-body"><label>Text size <select id="access-text-size"><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option><option value="xl">Extra Large</option></select></label><label>Brightness <select id="access-brightness"><option value="normal">Normal</option><option value="dim">Dim</option><option value="dimmer">Extra dim</option></select></label><label><input id="access-contrast" type="checkbox"> High contrast</label><label><input id="access-reduced-motion" type="checkbox"> Reduce animations</label><label><input id="access-simple" type="checkbox"> Simplified interface</label><button id="access-reset" type="button">Restore display defaults</button><p>These settings affect only the Testing Lab display, not campaign saves or gameplay rewards.</p></div></details></section><p class="muted">Testing only · Isolated prototype · Adventure progress is unaffected</p></main><dialog id="quest-settings-dialog" class="quest-settings-dialog" aria-labelledby="quest-settings-title"><div class="quest-settings-window"><div class="quest-settings-head"><strong id="quest-settings-title">⚙️ Game Settings</strong><button type="button" id="quest-settings-close" class="quest-close" aria-label="Close settings">✕</button></div><div role="tablist" aria-label="Settings sections" class="quest-settings-tabs"><button type="button" role="tab" id="setting-tab-display" aria-controls="setting-pane-display" data-settings-tab="display">Display</button><button type="button" role="tab" id="setting-tab-board" aria-controls="setting-pane-board" data-settings-tab="board">Board</button><button type="button" role="tab" id="setting-tab-game" aria-controls="setting-pane-game" data-settings-tab="game">Game</button></div><div class="quest-settings-scroll"><section role="tabpanel" id="setting-pane-display" aria-labelledby="setting-tab-display"><div id="settings-display-host"></div></section><section role="tabpanel" id="setting-pane-board" aria-labelledby="setting-tab-board"><p id="settings-board-desc" class="muted">Settings for the current Side Quest.</p><div id="settings-board-host"></div></section><section role="tabpanel" id="setting-pane-game" aria-labelledby="setting-tab-game"><p class="muted">Interface choices and session controls. This Testing Lab never changes the main campaign.</p><button type="button" id="settings-collapse-all">Collapse optional panels</button><button type="button" id="settings-reset-layout">Restore default interface</button><p class="muted">Board restart, continue, and checkpoint controls are available from Board Actions beneath the game.</p></section></div></div></dialog><script src="./quest-celebration.js"></script><script>
+</style></head><body><main><h1>⚔️ Dungeon Match — Mini-Game Development Lab</h1><p class="note">Isolated testing environment. Nothing here reads or changes your adventure save, score, trophies, or main combat screen. Experimental rules are not yet approved for release.</p><div class="vault-bridge-banner"><strong>🗝️ Treasure Vault · Campaign Integration Test</strong><button id="vault-bridge-return" type="button">↶ Return</button></div><nav id="tabs" aria-label="Choose development test"><button data-game="memory">🃏 Memory</button><button data-game="clear">🧩 Clear Board</button><button data-game="boss">🐉 Final Boss</button><button data-game="dice">🎲 D20</button><button data-game="rune">🔮 Rune</button><button data-game="vault">🗝️ Vault</button></nav><section><div class="quest-titlebar"><h2 id="heading"></h2><button type="button" id="quest-settings-trigger" class="quest-gear" aria-label="Open Side Quest settings" aria-haspopup="dialog" title="Settings">⚙️</button></div><p class="muted" id="description"></p><div id="status" class="status" role="status" aria-live="polite"></div><div id="game"></div><div id="actions" class="actions player-actions"></div><div id="board-actions-home"></div><details id="board-actions-panel" class="board-actions-panel"><summary>🎛️ Board Actions <span>Restart, continue, checkpoint</span></summary><div id="board-actions-list" class="board-actions-list"></div></details><details id="player-options-panel" class="player-options-panel"><summary>⚙️ Player Options <span class="player-options-hint">Optional settings</span></summary><div id="player-options" class="actions player-options" aria-label="Player preferences"></div></details><details id="testing-tools" class="testing-tools"><summary>🧪 Testing Tools <span class="testing-tools-badge">DEVELOPER · LAB ONLY</span></summary><div class="testing-tools-body"><p>Experimental layouts, reset options, and prototype settings. These controls are not part of the finished game.</p><div id="controls" class="actions testing-controls"></div></div></details><details id="accessibility-panel" class="accessibility-panel"><summary>♿ Accessibility & Display <span class="accessibility-summary-hint">Shared across all Side Quests</span></summary><div class="accessibility-panel-body"><label>Text size <select id="access-text-size"><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option><option value="xl">Extra Large</option></select></label><label>Brightness <select id="access-brightness"><option value="normal">Normal</option><option value="dim">Dim</option><option value="dimmer">Extra dim</option></select></label><label><input id="access-contrast" type="checkbox"> High contrast</label><label><input id="access-reduced-motion" type="checkbox"> Reduce animations</label><label><input id="access-simple" type="checkbox"> Simplified interface</label><button id="access-reset" type="button">Restore display defaults</button><p>These settings affect only the Testing Lab display, not campaign saves or gameplay rewards.</p></div></details></section><p class="muted">Testing only · Isolated prototype · Adventure progress is unaffected</p></main><dialog id="quest-settings-dialog" class="quest-settings-dialog" aria-labelledby="quest-settings-title"><div class="quest-settings-window"><div class="quest-settings-head"><strong id="quest-settings-title">⚙️ Game Settings</strong><button type="button" id="quest-settings-close" class="quest-close" aria-label="Close settings">✕</button></div><div role="tablist" aria-label="Settings sections" class="quest-settings-tabs"><button type="button" role="tab" id="setting-tab-display" aria-controls="setting-pane-display" data-settings-tab="display">Display</button><button type="button" role="tab" id="setting-tab-board" aria-controls="setting-pane-board" data-settings-tab="board">Board</button><button type="button" role="tab" id="setting-tab-game" aria-controls="setting-pane-game" data-settings-tab="game">Game</button></div><div class="quest-settings-scroll"><section role="tabpanel" id="setting-pane-display" aria-labelledby="setting-tab-display"><div id="settings-display-host"></div></section><section role="tabpanel" id="setting-pane-board" aria-labelledby="setting-tab-board"><p id="settings-board-desc" class="muted">Settings for the current Side Quest.</p><div id="settings-board-host"></div></section><section role="tabpanel" id="setting-pane-game" aria-labelledby="setting-tab-game"><p class="muted">Interface choices and session controls. This Testing Lab never changes the main campaign.</p><button type="button" id="settings-collapse-all">Collapse optional panels</button><button type="button" id="settings-reset-layout">Restore default interface</button><p class="muted">Board restart, continue, and checkpoint controls are available from Board Actions beneath the game.</p></section></div></div></dialog><script src="./player-framework.js"></script><script src="./quest-celebration.js"></script><script>
 'use strict';const $=id=>document.getElementById(id),symbols=['⚔️','🛡️','🏹','🪄','🔮','💎','🗝️','📜','🧪','👑','🐉','🦇','🕷️','🦉','🔥','❄️','⚡','🌊','🌿','🌙','⭐','☀️','🪙','🪓','🗡️','🏰','🧿','💀','🧙','🦄','🐺','🍄'];let game='',timeout=null,interval=null,epoch=0;function cancel(){epoch++;clearTimeout(timeout);clearInterval(interval);timeout=interval=null;if(typeof closeSigilDialog==='function')closeSigilDialog()}function btn(label,fn,where='actions'){let b=document.createElement('button');b.textContent=label;b.onclick=fn;$(where).append(b);return b}function status(s){$('status').textContent=s}function grid(cols,tiles,click){let g=document.createElement('div');g.className='grid';g.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;tiles.forEach((t,i)=>{let b=document.createElement('button');b.type='button';b.textContent=t.text||'';b.className=t.class||'';b.disabled=!!t.disabled;b.setAttribute('aria-label',t.label||('Tile '+(i+1)));b.onclick=()=>click(i);g.append(b)});return g}function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}function shuffle(a,random=Math.random){for(let i=a.length-1;i>0;i--){let j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}// Display preferences are independent from campaign, expedition and reward saves.
 const SIDEQUEST_UI_KEY='dungeon-match-lab-display-v1';
 const SIDEQUEST_UI_DEFAULTS={text:'normal',brightness:'normal',contrast:false,motion:false,simple:false,ledgerOpen:false,visitOpen:false,accessOpen:false,optionsOpen:false,practiceMissingExpanded:false,simMissingExpanded:false,boardActionsOpen:false,settingsTab:'display',devOpen:false,relicPeekOpen:false,boardPrefs:{}};
@@ -1278,21 +1282,34 @@ const vaultCatalog=[
  {id:'sealed-scroll',name:'📜 Sealed Scroll',type:'curiosity',icon:'📜'},
  {id:'empty-chest',name:'📭 Empty Chest',type:'empty',icon:'📭'}
 ];
+const vaultFramework=window.DungeonPlayerFramework;
+const vaultOwner=vaultFramework?vaultFramework.create(localStorage):null;
+// Share the catalog, keeping the legacy Vault flavor names and icons for existing finds.
+if(vaultFramework)for(const [id,def] of Object.entries(vaultFramework.catalog)){
+ const existing=vaultCatalog.find(x=>x.id===id);
+ const data={id,name:existing?.name||def.icon+' '+def.name,icon:def.icon,type:def.kind==='collectible'&&def.group==='Plushies'?'zonk':def.kind,rarity:def.rarity};
+ if(existing)Object.assign(existing,data);else vaultCatalog.push(data);
+}
 const vaultById=Object.fromEntries(vaultCatalog.map(x=>[x.id,x]));
-const vaultPrizePool=['health-potion','mana-potion','shield-potion','baby-dragon','mimic-plush','baby-owlbear','rubber-chicken','ancient-key','moonstone','sealed-scroll','empty-chest'];
+// Provisional test weights, independent of chest color. No production drop rates yet.
+const weights={Common:8,Uncommon:5,Rare:3,Epic:2,Legendary:1};
+const vaultPrizePool=vaultCatalog.flatMap(item=>Array(item.rarity?weights[item.rarity]:item.type==='empty'||item.id==='rubber-chicken'?5:8).fill(item.id));
+function vaultVisitId(){return (window.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2))}
+function vaultRewardToken(v){return 'vault:'+ (vaultBridgeReward?'campaign':'practice')+':'+v.visitId+':'+v.round}
+
 let vault={},vaultVictoryShown=false,vaultClaimPending=false;
 function vaultValidSession(v){return v&&v.version===1&&Number.isInteger(v.round)&&v.round>=1&&v.round<=5&&
  ['choose','deal','result','end'].includes(v.phase)&&Number.isInteger(v.selected)&&v.selected>=-1&&v.selected<3&&
  Number.isInteger(v.reveal)&&v.reveal>=-1&&v.reveal<3&&Array.isArray(v.prizes)&&v.prizes.length===3&&v.prizes.every(x=>vaultById[x])&&
  Array.isArray(v.discoveries)&&v.discoveries.length<=5&&v.discoveries.every(x=>vaultById[x])&&
- typeof v.log==='string'&&v.log.length<900&&(!v.completed||v.phase==='end')&&
+ typeof v.log==='string'&&v.log.length<900&&(!v.visitId||typeof v.visitId==='string'&&/^[A-Za-z0-9-]{1,80}$/.test(v.visitId))&&(!v.pendingClaim||(v.phase==='deal'&&Number.isInteger(v.pendingClaim.chosen)&&v.pendingClaim.chosen>=0&&v.pendingClaim.chosen<3&&v.pendingClaim.chosen!==v.reveal&&typeof v.pendingClaim.switched==='boolean'))&&(!v.completed||v.phase==='end')&&
  (!v.completed||v.discoveries.length===v.round)}
 function vaultReadSession(){try{const x=JSON.parse(localStorage.getItem(VAULT_SESSION_KEY)||'null');return vaultValidSession(x)?x:null}catch(e){return null}}
-function vaultSave(){try{localStorage.setItem(VAULT_SESSION_KEY,JSON.stringify({...vault,version:1,completed:vault.phase==='end'}))}catch(e){console.warn('Vault session could not be saved',e)}}
+function vaultSave(){try{localStorage.setItem(VAULT_SESSION_KEY,JSON.stringify({...vault,version:1,completed:vault.phase==='end'}));return true}catch(e){console.warn('Vault session could not be saved',e);return false}}
 function vaultReadLedger(){try{const x=JSON.parse(localStorage.getItem(VAULT_LEDGER_KEY)||'[]');return Array.isArray(x)?x.filter(e=>e&&vaultById[e.id]&&Number.isInteger(e.stage)&&Number.isInteger(e.round)&&e.round>=1&&e.round<=5).slice(-250):[]}catch(e){return []}}
-function vaultWriteDiscovery(id){if(!vaultBridgeEnabled||!vaultById[id])return;
- const entry={id,stage:vaultBridgeStage,round:vault.round,date:new Date().toISOString()};
- try{localStorage.setItem(VAULT_LEDGER_KEY,JSON.stringify([...vaultReadLedger(),entry].slice(-250)))}catch(e){console.warn('Vault discovery ledger unavailable',e)}
+function vaultWriteDiscovery(id,token){if(!vaultBridgeEnabled||!vaultById[id])return;
+ const entry={id,stage:vaultBridgeStage,round:vault.round,date:new Date().toISOString(),rewardToken:token};
+ try{const ledger=vaultReadLedger();if(!ledger.some(x=>x.rewardToken===token))localStorage.setItem(VAULT_LEDGER_KEY,JSON.stringify([...ledger,entry].slice(-250)))}catch(e){console.warn('Vault discovery ledger unavailable',e)}
 }
 function vaultReturn(){if(vaultBridgeEnabled)parent.postMessage({source:'dungeon-vault-bridge-v1',type:'return',stage:vaultBridgeStage,token:vaultBridgeToken},location.origin)}
 function vaultClaim(){if(!vaultBridgeReward||vaultClaimPending||vault.phase!=='end'||vault.discoveries.length<1)return;
@@ -1306,7 +1323,7 @@ function vaultCelebrate(){if(!vaultBridgeEnabled||vaultVictoryShown||vault.phase
   icon:'🗝️',title:'Quest Complete!',quest:'🗝️ Treasure Vault',
   achievement:vault.discoveries.length+' chest '+(vault.discoveries.length===1?'result':'results')+' discovered · '+zonks+' Zonks!',
   reward:vaultBridgeReward?'🏆 Vault Explorer · Discovery Record':'🎁 Vault practice complete',
-  detail:'Discoveries are recorded in a test-only ledger. Potions are not yet usable, and Zonks are collectibles only. No Gold or equipment awarded.',
+  detail:'Treasures are owned in the isolated Adventurer’s Journal. Equipment and potions do not yet affect combat.',
   primaryLabel:vaultBridgeReward?'🏆 Claim Vault Explorer':'↶ Return to Campaign',
   onPrimary:vaultBridgeReward?vaultClaim:vaultReturn,
   secondaryLabel:'View discoveries / Claim later'
@@ -1314,15 +1331,16 @@ function vaultCelebrate(){if(!vaultBridgeEnabled||vaultVictoryShown||vault.phase
 }
 function vaultStart(){
  $('heading').textContent='🗝️ Treasure Vault — Make a Deal';
- $('description').textContent='Choose a chest, watch the Vaultmaster reveal another, then keep or switch. Find potions, curiosities, empty chests and adorable Zonk plushies. These are discoveries only until inventory is built.';
+ $('description').textContent='Choose a chest, watch the Vaultmaster reveal another, then keep or switch. In this test, your chosen reward is saved to the shared Adventurer’s Journal; combat and live saves stay untouched.';
  boardAction('↻ New vault',()=>{
+  if(vault.pendingClaim){status('Finish saving the current reward before starting another vault.');return}
   if(vaultBridgeReward&&vault.phase==='end'&&!confirm('Restart this completed Vault before claiming your campaign exploration record?'))return;
   if(vault.phase!=='end'&&vault.discoveries.length&&!confirm('Replace your saved Vault expedition? Previous discoveries remain in the ledger.'))return;
   vaultNew()
  });
- const saved=vaultReadSession();if(saved){vault={...saved};vaultDraw()}else vaultNew()
+ const saved=vaultReadSession();if(saved){vault={...saved};if(!vault.visitId){vault.visitId=vaultVisitId();vaultSave()}vaultDraw();if(vault.pendingClaim)vaultClaimChest(vault.pendingClaim.switched)}else vaultNew()
 }
-function vaultNew(){vaultVictoryShown=false;vaultClaimPending=false;vault={round:1,selected:-1,reveal:-1,phase:'choose',prizes:[],discoveries:[],log:'🎩 Pick a chest. The Vaultmaster will reveal another and offer you a choice.'};vaultRound()}
+function vaultNew(){vaultVictoryShown=false;vaultClaimPending=false;vault={visitId:vaultVisitId(),round:1,selected:-1,reveal:-1,phase:'choose',prizes:[],discoveries:[],log:'🎩 Pick a chest. The Vaultmaster will reveal another and offer you a choice.'};vaultRound()}
 function vaultRound(){
  vault.prizes=Array.from({length:3},()=>vaultPrizePool[Math.floor(Math.random()*vaultPrizePool.length)]);
  vault.selected=-1;vault.reveal=-1;vault.phase='choose';vaultSave();vaultDraw()
@@ -1336,12 +1354,26 @@ function vaultPick(i){if(vault.phase!=='choose'||i<0||i>2)return;
  vault.log='🎩 '+chatter[Math.floor(Math.random()*chatter.length)]+' I reveal the '+vaultColors[vault.reveal]+' chest: '+vaultById[vault.prizes[vault.reveal]].name+'. Keep or switch?';
  vaultSave();vaultDraw(vault.reveal)
 }
-function vaultClaimChest(switchChest){if(vault.phase!=='deal')return;
- const chosen=switchChest?[0,1,2].find(i=>i!==vault.selected&&i!==vault.reveal):vault.selected;
- if(!Number.isInteger(chosen))return;
- vault.selected=chosen;const item=vaultById[vault.prizes[chosen]];
- vault.discoveries.push(item.id);vaultWriteDiscovery(item.id);vault.phase='result';
- vault.log=(switchChest?'🔄 Switched! ':'🎁 Stayed! ')+vaultColors[chosen]+' held '+item.name+'. '+(item.type==='zonk'?'ZONK! A cuddly consolation prize.':item.type==='empty'?'An empty chest! Better luck next time.':'A new discovery for your collection.');
+function vaultClaimChest(switchChest){
+ if(vault.phase!=='deal')return;
+ if(!vault.visitId)vault.visitId=vaultVisitId();
+ const chosen=vault.pendingClaim?vault.pendingClaim.chosen:(switchChest?[0,1,2].find(i=>i!==vault.selected&&i!==vault.reveal):vault.selected);
+ if(!Number.isInteger(chosen)||chosen===vault.reveal)return;
+ const item=vaultById[vault.prizes[chosen]],token=vaultRewardToken(vault);
+ if(!vault.pendingClaim)vault.pendingClaim={chosen,switched:!!switchChest};
+ const switched=vault.pendingClaim.switched;
+ // Persist the selection before granting it. A reload retries the same receipt, never a different chest.
+ if(!vaultSave()){vaultDraw();status('Could not save your choice. Try again; no reward was granted.');return}
+ let reward;
+ if(vaultBridgeEnabled){
+  if(!vaultOwner){vaultDraw();status('Player journal unavailable. Reload after the framework files are available.');return}
+  try{vaultOwner.refresh();reward=vaultOwner.grant({id:item.id,source:'vault',token})}
+  catch(e){vaultDraw();status('Reward not saved: '+e.message+' — retry this same chest.');return}
+ }
+ vault.selected=chosen;vault.discoveries.push(item.id);vaultWriteDiscovery(item.id,vaultBridgeEnabled?token:undefined);
+ vault.phase='result';delete vault.pendingClaim;
+ const detail=reward?.pending?'Backpack full — reward held in Pending Rewards.':reward?.excess?'Potion pouch is full — no extra potion stored.':item.type==='empty'?'An empty chest! Better luck next time.':item.id==='rubber-chicken'?'ZONK! A humorous consolation prize.':vaultBridgeEnabled?'Saved to your Adventurer’s Journal!':'Discovery recorded.';
+ vault.log=(switched?'🔄 Switched! ':'🎁 Stayed! ')+vaultColors[chosen]+' held '+item.name+'. '+detail;
  vaultSave();vaultDraw(chosen)
 }
 function vaultExit(){if(vault.phase!=='result')return;vault.phase='end';vault.log='🏆 Vault expedition complete. '+vault.discoveries.length+' discoveries recorded.';vaultSave();vaultDraw()}
@@ -1353,27 +1385,30 @@ function vaultCollectionPanel(){
  const entries=vaultReadLedger().slice().reverse().slice(0,30);
  if(!entries.length){const p=document.createElement('p');p.textContent='No discoveries yet.';list.append(p)}
  else for(const entry of entries){const p=document.createElement('p');p.textContent=vaultById[entry.id].name+' · '+(vaultBridgeReward?'Campaign':'Practice')+' visit · Round '+entry.round;list.append(p)}
- const note=document.createElement('p');note.className='muted';note.textContent='Ledger only: not an equipped item, potion inventory, or Gold balance.';list.append(note);details.append(list);return details
+ const note=document.createElement('p');note.className='muted';note.textContent='New chosen rewards are saved in the shared test journal. Earlier entries remain discoveries.';list.append(note);details.append(list);return details
 }
 // A presentation-only reveal: game state and the ledger are committed before animation.
 // Reopening a saved session renders the final frame without replaying the reveal.
 function vaultPrizeVisual(name,item,seen,animate){
  const frames=vaultChestSprites[name],full=item.type==='gold';
  const visual=document.createElement('div');visual.className='vault-visual';
+ if(item.rarity&&seen){visual.dataset.rarity=item.rarity;visual.style.setProperty('--rarity',vaultFramework?.rarityColors[item.rarity]||'#f4c76e')}
+ const aura=document.createElement('span');aura.className='vault-rarity-aura';aura.hidden=!seen||animate||!item.rarity;
+ aura.setAttribute('aria-hidden','true');
  const image=document.createElement('img');image.className='vault-sprite';image.alt='';image.draggable=false;
  image.src=seen&&!animate?(full?frames.openFull:frames.openEmpty):frames.closed;
  const icon=document.createElement('span');icon.className='vault-prize-icon';icon.dataset.kind=item.type;icon.setAttribute('aria-hidden','true');
  icon.textContent=item.type==='empty'?'💨':item.icon;icon.hidden=!seen||animate||full;
- visual.append(image,icon);
- return {visual,image,icon,frames,full};
+ visual.append(aura,image,icon);
+ return {visual,image,icon,frames,full,aura};
 }
 function vaultAnimatePrize(nodes,onFinish){
- const {visual,image,icon,frames,full}=nodes;
- const show=()=>{image.src=full?frames.openFull:frames.openEmpty;icon.hidden=full};
+ const {visual,image,icon,frames,full,aura}=nodes;
+ const show=()=>{image.src=full?frames.openFull:frames.openEmpty;icon.hidden=full;aura.hidden=!visual.dataset.rarity};
  if(sidequestDisplay.motion||window.matchMedia('(prefers-reduced-motion: reduce)').matches){show();onFinish();return}
  const stillHere=()=>visual.isConnected;
  visual.classList.add('vault-rattle');
- setTimeout(()=>{if(!stillHere())return;visual.classList.remove('vault-rattle');image.src=full?frames.halfFull:frames.halfEmpty},420);
+ setTimeout(()=>{if(!stillHere())return;visual.classList.remove('vault-rattle');image.src=full?frames.halfFull:frames.halfEmpty;aura.hidden=!visual.dataset.rarity},420);
  setTimeout(()=>{if(!stillHere())return;show();if(!full)icon.classList.add('vault-emerge')},720);
  setTimeout(()=>{if(stillHere())onFinish()},1120);
 }
@@ -1392,7 +1427,8 @@ function vaultDraw(animateIndex=-1){
   const animate=seen&&i===animateIndex;
   const nodes=vaultPrizeVisual(name,item,seen,animate);
   const title=document.createElement('strong');title.textContent=name;
-  const clue=document.createElement('small');clue.textContent=animate?'Opening…':seen?item.name:(i===vault.selected?'YOUR PICK':'?');
+  const clue=document.createElement('small');clue.textContent=animate?'Opening…':seen?(item.name+(item.rarity?' · '+item.rarity:'')):(i===vault.selected?'YOUR PICK':'?');
+  if(seen&&item.rarity)clue.style.color=vaultFramework?.rarityColors[item.rarity]||'#f4c76e';
   button.setAttribute('aria-label',name+' chest'+(seen&&!animate?': '+item.name:''));
   if(animate)pendingReveal={...nodes,clue,item,button,name};
   button.append(nodes.visual,title,clue);button.disabled=vault.phase!=='choose';button.onclick=()=>vaultPick(i);chests.append(button)
@@ -1401,7 +1437,7 @@ function vaultDraw(animateIndex=-1){
  const result=document.createElement('div');result.className='vault-result';result.setAttribute('role','status');result.setAttribute('aria-live','polite');result.textContent=pendingReveal?'🎩 The Vaultmaster is opening a chest…':vault.log;frame.append(result);$('game').append(frame);
  const actions=document.createElement('div');actions.className='vault-main-actions';
  const action=(label,fn,primary=false)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(primary)b.className='gold';b.onclick=fn;b.disabled=!!pendingReveal;actions.append(b)};
- if(vault.phase==='deal'){action('🎁 Keep '+vaultColors[vault.selected],()=>vaultClaimChest(false),true);action('🔄 Switch',()=>vaultClaimChest(true))}
+ if(vault.phase==='deal'){if(vault.pendingClaim)action('↻ Retry saving reward',()=>vaultClaimChest(vault.pendingClaim.switched),true);else{action('🎁 Keep '+vaultColors[vault.selected],()=>vaultClaimChest(false),true);action('🔄 Switch',()=>vaultClaimChest(true))}}
  else if(vault.phase==='result'){action('🏦 Bank discoveries and leave',vaultExit,true);if(vault.round<5)action('🎲 Try another chest',vaultNextRound);else action('🏆 Finish',vaultExit)}
  else if(vault.phase==='end'){action(vaultBridgeReward?'🏆 View / Claim Vault Explorer':'🎁 Review victory',()=>{vaultVictoryShown=false;vaultCelebrate()},true);action('↻ Play another vault',vaultNew)}
  frame.append(actions);
@@ -1419,7 +1455,7 @@ function vaultDraw(animateIndex=-1){
   // Capture the text and phase associated with this render, not a later game state.
   const finalLog=vault.log;
   vaultAnimatePrize(reveal,()=>{
-   reveal.clue.textContent=reveal.item.name;
+   reveal.clue.textContent=reveal.item.name+(reveal.item.rarity?' · '+reveal.item.rarity:'');
    reveal.button.setAttribute('aria-label',reveal.name+' chest: '+reveal.item.name);
    result.textContent=finalLog;progress.textContent=discoveryText(vault.discoveries);ledgerPanel.hidden=false;
    Array.from(actions.children).forEach(button=>button.disabled=false);
