@@ -1,0 +1,1303 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dungeon Match — Development Lab</title><style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#16101f;color:#f7ebdb;font:15px system-ui;padding:12px}main{max-width:680px;margin:auto}h1{font-size:22px}h2{color:#ffe0a0;font-size:20px}p{line-height:1.5}button,select{font:inherit;background:#483458;color:white;border:1px solid #9375aa;border-radius:8px;padding:10px;cursor:pointer}button:disabled{cursor:default}button:focus-visible{outline:3px solid #ffe081}button.gold{background:#936422}section{background:#2a2036;border:1px solid #6d547e;border-radius:12px;padding:15px;margin:12px 0}nav{display:flex;flex-wrap:wrap;gap:6px}nav button{flex:1 1 120px}nav button[aria-pressed=true]{background:#936422;border-color:#ffe081}.muted{color:#c6b5ce;font-size:13px}.status{background:#1b1524;border-radius:8px;padding:10px;margin:12px 0;min-height:38px}.grid{display:grid;gap:4px;margin:12px auto;max-width:520px}.grid button{min-width:0;aspect-ratio:1;padding:0;display:grid;place-items:center;font-size:clamp(22px,6vw,38px);line-height:1;background:#49375d;touch-action:manipulation}.grid button.revealed{background:#33253f;border:3px solid #e7bd6a}.grid button.hidden{background:linear-gradient(130deg,#624479,#30203e)}.grid button.matched{visibility:hidden}.grid button.locked{opacity:.78;filter:saturate(.85);border-color:#725e87;pointer-events:none}.grid button.locked:disabled{opacity:.78}.lockcol span{display:grid;place-items:center;min-height:0}.lockcol span.open{color:#8af0ad;background:#173c31;border:1px solid #62c995;border-radius:6px;font-weight:800}.lockcol span.closed{color:#d5c5e0;background:#403049;border:1px solid #705b7f;border-radius:6px}.lockcol span.open .lockicon{font-size:18px;display:block;line-height:1}.lockcol span.closed .lockicon{font-size:18px;display:block;line-height:1}.grid button.selected{outline:3px solid #ffe081;outline-offset:-3px}.grid button:disabled:not(.matched):not(.locked){opacity:1}.rowwrap{display:grid;grid-template-columns:minmax(0,1fr) 28px;gap:4px;align-items:center}.lockcol{display:grid;grid-template-rows:repeat(8,1fr);height:100%;align-items:center;text-align:center}.lockcol span{font-size:10px;min-height:32px;display:flex;flex-direction:column;justify-content:center;line-height:1.1}.grid button.hinted{outline:3px solid #77e8b1;outline-offset:-3px;box-shadow:0 0 12px #5cf0a4}.actions{display:flex;flex-wrap:wrap;gap:8px}.meter{height:10px;border-radius:10px;background:#54445f;overflow:hidden}.meter i{display:block;height:100%;background:#f2b95e;width:100%}label{display:inline-flex;align-items:center;gap:7px;margin:6px 0}input[type=checkbox]{width:18px;height:18px}.note{border-left:3px solid #d6aa66;padding-left:12px}.relic{font-size:clamp(21px,5.5vw,35px)}
+.dice-map{max-width:470px;gap:3px}.dice-map button{font-size:clamp(15px,4vw,29px);border-radius:5px}.dice-map button.fog{background:#14101b;border-color:#262030}.dice-map button.wall{background:#51445c;border-color:#766985}.dice-map button.floor{background:#352a43;border-color:#806995}.dice-map button.hero{background:#86612b;border-color:#ffe081}.dice-map button.completed{background:#294b40;border-color:#69ad89}.dice-map button:disabled{opacity:1}.dice-pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}.dice-pad button{font-size:22px}.rune-board{max-width:470px;gap:3px}.rune-board button{font-size:clamp(15px,4vw,28px);border-radius:5px;opacity:1}.rune-board button.rune-done{background:#295a4b;border-color:#80d6a4}.rune-board button.rune-current{background:#61477d;border:2px solid #eac36e}.rune-board button.rune-future{background:#292436;color:#796b8a}.rune-pad{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;width:100%}.rune-pad button{font-size:25px}.guardian-grid{display:grid;grid-template-columns:repeat(3,64px);gap:6px}.guardian-grid button{width:64px;height:64px;font-size:29px}.guardian-grid button:disabled{opacity:1;background:#423354}.dice-stage{position:relative;isolation:isolate}.dice-stage .dice-map{margin:10px auto}.dice-fight{position:absolute;z-index:2;left:4%;right:4%;top:12%;min-height:60%;padding:12px;border:2px solid #d6aa66;border-radius:14px;background:rgba(29,20,43,.96);box-shadow:0 8px 30px #000a;display:flex;flex-direction:column;justify-content:center;gap:10px;text-align:center;pointer-events:none}.dice-fight-title{font-size:18px;color:#ffe0a0;font-weight:800;letter-spacing:.04em}.dice-duel{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:9px}.dice-duel>span{color:#ffce7a;font-weight:900}.dice-combatant{min-width:0;font-size:13px}.dice-combatant strong{display:block;margin-bottom:7px}.dice-combatant small{font-size:11px;color:#e7d8e8}.dice-health{height:12px;background:#493b54;border-radius:9px;overflow:hidden;margin-bottom:4px}.dice-health i{display:block;height:100%;background:#65d09b;transition:width .35s}.dice-health.enemy i{background:#e37d78}.dice-reveal{font-size:16px;color:#ffe4a1;font-weight:700}.dice-callout{padding:8px;background:#493253;border-radius:8px;font-size:13px;line-height:1.4}.dice-animate{animation:battleAppear .3s ease-out}.dice-animate .dice-reveal{animation:battleFlash .65s ease-out}@keyframes battleAppear{from{opacity:.25;transform:scale(.95)}to{opacity:1;transform:scale(1)}}@keyframes battleFlash{0%{filter:brightness(2.2)}100%{filter:brightness(1)}}@media(prefers-reduced-motion:reduce){.dice-animate,.dice-animate .dice-reveal{animation:none}.dice-health i{transition:none}}.clear-grid{border:2px solid #9b79ac;border-radius:10px;padding:4px;background:#221a2e}.clear-grid button.matched{visibility:visible;background:#241c30;border:1px solid #493953;pointer-events:none}.clear-feedback{height:54px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;color:#e5cda2;overflow:hidden;padding:4px 8px}.memory-summary{margin:12px 0;padding:12px;background:#213c33;border:1px solid #78caa0;border-radius:10px}.memory-summary p{margin:6px 0}.dice-result-splash{font-size:clamp(17px,4vw,27px);font-weight:900;color:#ffe19c;text-shadow:0 2px 8px #000}.dice-animate .dice-result-splash{animation:battleAppear .35s ease-out}.vault-board{background:#21192d;border:2px solid #78598b;border-radius:12px;padding:12px;min-height:300px;display:flex;flex-direction:column;justify-content:center;gap:20px}.vault-header{text-align:center;color:#f0cf8a;letter-spacing:.07em;font-weight:800}.vault-chests{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.vault-chest{padding:8px 3px;min-height:135px;display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;border:2px solid #d8a65b;border-radius:14px;box-shadow:inset 0 -16px 25px #0004}.vault-chest.chest-red{background:linear-gradient(#b84952,#45243f)}.vault-chest.chest-blue{background:linear-gradient(#4078bb,#25264c)}.vault-chest.chest-green{background:linear-gradient(#458767,#203e36)}.vault-lid{font-size:23px;color:#f2c973}.vault-emoji{font-size:clamp(28px,8vw,58px)}.vault-color{font-weight:800;color:#ffe9bb}.vault-clue{font-size:12px;color:#fff4db;min-height:24px}.vault-dim{filter:grayscale(.65);opacity:.7}.vault-result{height:60px;text-align:center;display:grid;place-items:center;background:#33263f;border-radius:8px;padding:5px;font-size:14px}.vault-peek-choices{display:flex;gap:6px;flex-wrap:wrap}@media(prefers-reduced-motion:reduce){.dice-animate .dice-result-splash{animation:none}}.rune-board button.rune-done{filter:grayscale(1);opacity:.72!important;background:#413a4d;border-color:#655b70}.rune-board button.rune-future{color:transparent;background:#2c2935;border-color:#453e4d}.guardian-grid{margin:10px auto;justify-content:center;grid-template-columns:repeat(3,minmax(0,65px))}.dice-fight:has(.guardian-grid){min-height:75%;top:4%;padding:7px;gap:5px}.dice-fight .guardian-grid button{height:56px;width:auto}.vault-chest.vault-picked{outline:3px solid #ffe082;outline-offset:1px}.vault-chest small{display:block;font-size:12px;color:#f8e6c0}.boss-encounter{padding:12px;text-align:center;border:1px solid #73558b;border-radius:12px;background:#211a2c}.boss-titan{font-size:64px}.boss-alert{padding:10px;background:#493150;color:#ffe3a6;border-radius:9px;min-height:50px}.clear-grid button.clear-match-full{animation:clearGlow .58s ease-out both;z-index:2;position:relative}.clear-grid button.clear-match-standard{outline:3px solid #ffdf89;box-shadow:0 0 10px #ffd77a}.rune-board button.rune-celebrate{animation:runeCelebrate 1.3s ease-in-out;border-color:#ffe38b;box-shadow:0 0 12px #ffca68;background:#806038}.guardian-grid{max-width:230px;margin:10px auto}.dice-fight:has(.guardian-grid){justify-content:center}.dice-fight .guardian-grid button{touch-action:manipulation}@keyframes clearGlow{0%{filter:brightness(1)}35%{filter:brightness(1.75);box-shadow:0 0 20px #ffde7b}100%{filter:brightness(1.1)}}@keyframes runeCelebrate{0%,100%{filter:brightness(1)}50%{filter:brightness(1.85)}}@media(prefers-reduced-motion:reduce){.clear-grid button.clear-match-full,.rune-board button.rune-celebrate{animation:none}}.memory-feedback{height:60px;min-height:60px;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px 10px;font-size:13px;color:#f0d6a9;overflow:hidden}.lockcol{grid-template-rows:repeat(8,minmax(0,1fr));padding:6px 0;gap:4px;align-self:stretch}.lockcol span{min-height:0!important;height:100%;padding:0 1px;overflow:hidden;box-sizing:border-box}.lockcol span .lockicon{font-size:clamp(11px,3vw,16px)!important}.dice-fight{max-height:91%;overflow-y:auto;justify-content:flex-start;top:4%;min-height:0;gap:7px}.dice-panel-controls{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;align-items:stretch}.dice-panel-controls button{flex:1 1 110px;min-height:38px;padding:7px 6px;border-color:#d6ae66}.dice-panel-controls .guardian-grid{flex-basis:100%}.dice-fight:has(.guardian-grid){max-height:96%;overflow-y:auto}.rune-board button.rune-future{background:#191620!important;border-color:#30293a!important;color:transparent!important;opacity:1!important}@media(max-width:430px){.dice-fight{left:2%;right:2%;padding:8px}.dice-panel-controls button{font-size:13px;min-height:36px}.lockcol{gap:3px}}.dice-fight,.dice-fight:has(.guardian-grid){position:fixed!important;z-index:100;top:50%!important;left:50%!important;right:auto!important;width:min(94vw,470px);max-width:470px;max-height:calc(100dvh - 20px)!important;min-height:0!important;transform:translate(-50%,-50%);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:16px 13px 12px!important;gap:7px!important;justify-content:center!important;box-shadow:0 12px 44px #000e;animation:none}.dice-fight-title{padding:0 28px;line-height:1.3}.dice-panel-controls{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:100%}.dice-panel-controls button{flex:1 1 90px;min-height:36px;padding:6px 4px}.dice-fight .guardian-grid{display:grid;grid-template-columns:repeat(3,54px);gap:4px;margin:3px auto 7px;flex:none;width:max-content}.dice-fight .guardian-grid button{width:54px;height:54px;min-height:54px;font-size:26px}.dice-fight .dice-auto-victory{color:#ffe3a5;font-weight:700;font-size:13px;margin:2px 0}.dice-fight .dice-callout{padding:6px;line-height:1.25;font-size:12px}.dice-fight .dice-result-splash{font-size:19px}.dice-fight .dice-exit-x{position:absolute;right:7px;top:7px;border:2px solid #f1cf79;color:#ffe19b;background:#493045;border-radius:50%;width:31px;height:31px;min-height:31px;padding:0;font-size:23px;font-weight:800;line-height:25px;cursor:pointer;z-index:5}.dice-map button.completed-hero{background:#294b40;border:2px solid #69ad89;font-size:clamp(13px,3vw,23px)}@media(max-height:590px){.dice-fight,.dice-fight:has(.guardian-grid){gap:3px!important;padding:8px!important;justify-content:flex-start!important}.dice-fight .guardian-grid{grid-template-columns:repeat(3,43px)}.dice-fight .guardian-grid button{width:43px;height:43px;min-height:43px;font-size:21px}.dice-panel-controls button{min-height:30px;padding:3px}.dice-fight .dice-duel{gap:3px}.dice-fight .dice-callout{font-size:11px}}@media(prefers-reduced-motion:reduce){.dice-fight{animation:none!important}}.dice-fight:has(.guardian-grid),.dice-fight:has(.guardian-grid) .dice-result-splash{animation:none!important;transition:none!important}.dice-fight .dice-exit-x[hidden]{display:none!important}.clear-collection{border:1px solid #8c72a7;border-radius:12px;background:#21172b;padding:10px;margin:0 0 12px}.clear-collection-head{display:flex;justify-content:space-between;gap:8px;align-items:center}.clear-collection-title{font-size:14px;font-weight:800;color:#ffe0a0}.clear-collection .clear-progress{height:9px;border-radius:8px;background:#493652;overflow:hidden;margin:8px 0}.clear-collection .clear-progress i{display:block;height:100%;background:#aa8cda;transition:width .2s}.clear-collection details{margin-top:6px}.clear-collection summary{cursor:pointer;font-size:13px;color:#f3d7ff;padding:5px 0}.clear-relics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:8px 0}.clear-relic{border:1px solid #746184;border-radius:7px;background:#392c46;text-align:center;padding:7px 2px;min-width:0}.clear-relic.missing{background:#211c28;border-color:#4d4255;opacity:.65}.clear-relic .emblem{display:block;font-size:22px;line-height:1.4}.clear-relic .relic-name{display:block;font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.clear-relic .relic-state{display:block;font-size:9px;color:#dfc4ea}.clear-collection-note{font-size:11px;color:#ccbbd4;line-height:1.4}.clear-collection-complete{color:#ffe082;font-weight:800;font-size:12px}@media(max-width:430px){.clear-relics{grid-template-columns:repeat(4,minmax(0,1fr))}.clear-relic .emblem{font-size:20px}}.sigil-expedition-dialog{width:min(430px,calc(100vw - 24px));max-height:min(85dvh,720px);overflow:auto;margin:auto;border:2px solid #c5a0df;border-radius:18px;background:linear-gradient(165deg,#382749,#21182e);color:#f8efff;box-shadow:0 20px 70px #000c;padding:22px;text-align:center}
+.sigil-expedition-dialog::backdrop{background:rgba(10,6,18,.77);backdrop-filter:blur(3px)}
+.sigil-expedition-dialog h3{font-size:clamp(21px,5vw,29px);color:#ffe0a0;margin:0 0 10px}
+.sigil-expedition-dialog p{line-height:1.55}.sigil-expedition-stat{border:1px solid #8e72a8;background:#2a2038;border-radius:12px;padding:14px;margin:14px 0;font-size:16px}
+.sigil-expedition-stat strong{font-size:30px;color:#f3d08c}
+.sigil-expedition-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin-top:16px}
+.sigil-expedition-actions button{min-height:44px}
+@media(prefers-reduced-motion:no-preference){.sigil-expedition-dialog[open]{animation:sigilAppear .18s ease-out}@keyframes sigilAppear{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}}
+.clear-ledger-tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}.clear-ledger-tier{border:1px solid #765a92;background:#30233e;padding:9px 7px;border-radius:9px;min-width:0}.clear-ledger-tier strong{font-size:12px;color:#ffe0a0}.clear-ledger-tier .clear-progress{margin:7px 0 4px}.clear-relic .relic-state{white-space:normal;line-height:1.4}@media(max-width:470px){.clear-ledger-tiers{grid-template-columns:1fr 1fr}.clear-ledger-tier:last-child{grid-column:span 2}}
+.sigil-visit-panel{margin-bottom:12px}.sigil-visit-panel p{margin:8px 0;font-size:13px}.sigil-visit-badge{background:#453850;border:1px solid #8e77a0;border-radius:7px;color:#ddc9f1;padding:4px 7px;font-size:10px;font-weight:800;letter-spacing:.06em}.sigil-visit-goal{background:#30243e;border-radius:8px;padding:9px;color:#ffe3a8;font-size:12px}.sigil-visit-panel .sigil-expedition-actions{justify-content:flex-start;margin:10px 0}.sigil-visit-panel .sigil-expedition-actions button{font-size:12px}.sigil-visit-panel button:disabled{opacity:.4;cursor:not-allowed}
+.rune-interaction{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;min-height:132px;width:100%;max-width:470px}
+.rune-interaction>.rune-primary,.rune-interaction>.rune-pad,.rune-interaction>.rune-study{grid-area:1/1}
+.rune-interaction>.rune-primary{justify-self:start;min-height:44px}
+.rune-interaction>.rune-study{margin:0}
+.rune-message{min-height:52px;display:flex;align-items:center}
+
+.sigil-targets{margin:12px 0;padding:12px;background:#332540;border:1px solid #9477b6;border-radius:10px}
+.sigil-targets-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.sigil-targets-title{color:#ffe0a0;font-size:14px}
+.sigil-targets-count{color:#dbc5ef;font-size:12px}
+.sigil-targets-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.sigil-target-item{display:flex;align-items:center;gap:8px;min-width:0;padding:8px;background:#241a31;border:1px solid #6e587f;border-radius:8px}
+.sigil-target-icon{font-size:23px;flex:none;line-height:1}
+.sigil-target-info{display:flex;flex:1;flex-direction:column;gap:2px;min-width:0}
+.sigil-target-info strong{font-size:12px;color:#fff0c8}
+.sigil-target-info span{font-size:11px;color:#d8c8df}
+.sigil-target-need{font-size:11px;font-weight:700;color:#ffd789;white-space:nowrap}
+.sigil-targets-note{font-size:12px;color:#ddcde9;margin:6px 0 0}
+@media(max-width:440px){.sigil-targets-list{grid-template-columns:minmax(0,1fr)}}
+
+/* Shattered Sigil — stable, centered playfield with no expanding panels above it. */
+.sigil-play-hud{height:38px;min-height:38px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:8px;background:#251b32;border:1px solid #71578e;margin:8px 0}
+.sigil-play-hud-text{font-size:12px;font-weight:700;color:#ffe4b1;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:100%;padding:0 8px;text-align:center}
+.sigil-playfield{width:min(100%,540px);margin:0 auto;grid-template-columns:minmax(0,1fr) 28px}
+.sigil-playfield .clear-grid{width:100%;max-width:none;margin:0}
+.sigil-play-feedback{height:54px;min-height:54px;max-width:540px;margin:3px auto 0}
+.sigil-visit-details,.sigil-collection-container{max-width:680px;margin:0 auto}
+.sigil-visit-details{margin-top:14px;border:1px solid #735c8c;border-radius:10px;background:#241b30}
+.sigil-visit-details>summary{padding:12px;cursor:pointer;font-weight:700;color:#ffe0a0}
+.sigil-visit-details-inner{padding:0 10px 8px}
+.sigil-visit-details-inner .sigil-visit-panel{margin:0}
+.sigil-collection-container{margin-top:12px}
+@media(max-width:480px){.sigil-play-hud-text{font-size:11px}.sigil-playfield{width:100%}}
+
+/* Testing controls are deliberately distinct from real player controls. */
+.testing-tools{background:#14383e;border:1px solid #448f95;border-radius:11px;margin:18px 0 6px;color:#d4f6f3}
+.testing-tools>summary{cursor:pointer;padding:12px 14px;color:#b4f1ea;font-weight:750;display:list-item}
+.testing-tools-badge{display:inline-block;border:1px solid #70b8ba;border-radius:5px;font-size:10px;letter-spacing:.04em;padding:3px 5px;margin-left:8px;color:#ccf8f4}
+.testing-tools-body{padding:0 12px 14px}
+.testing-tools-body p{font-size:12px;color:#b7dfdf;margin:0 0 10px}
+.testing-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.testing-tools button,.testing-tools select{background:#20545e;border-color:#59afb5;color:#efffff}
+.testing-tools button:hover,.testing-tools select:hover{background:#296c76}
+.testing-tools label{color:#d3faf5}
+.testing-tools input{accent-color:#62c4c6}
+.sigil-visit-panel{background:#16373d!important;border-color:#438c95!important}
+.sigil-visit-panel .sigil-visit-badge{background:#22555d;color:#b5f6f2;border-color:#5babb0}
+.sigil-visit-panel .sigil-visit-goal{background:#235059;color:#c9faf4}
+.sigil-visit-panel button{background:#23606a;border-color:#68b7bc;color:#e8ffff}
+.sigil-visit-panel button:hover{background:#2a7079}
+.sigil-visit-details{background:#193b42;border-color:#438c95}
+.sigil-visit-details>summary{color:#baf1eb}
+.sigil-player-actions{width:min(100%,540px);margin:8px auto 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.sigil-player-actions .player-action{border:1px solid #ae92c8;border-radius:9px;background:#58416e;color:#fff0d2;min-height:46px;font-size:14px;font-weight:750;padding:8px}
+.sigil-player-actions .player-action:disabled{opacity:.42}
+.sigil-player-actions .player-action:focus-visible{outline:3px solid #f5d18b;outline-offset:2px}
+.sigil-relic-peek{width:min(100%,540px);margin:5px auto 0}
+.sigil-relic-peek[hidden]{display:none!important}
+.sigil-relic-peek .sigil-targets{margin:7px 0}
+@media(max-width:420px){.sigil-player-actions .player-action{font-size:12px;padding:8px 4px}.testing-tools-badge{font-size:9px}}
+
+.player-options{margin:10px 0 0;padding:9px 10px;border:1px solid #80629c;background:#30233e;border-radius:9px;align-items:center;gap:9px}
+.player-options:empty,.player-options[hidden],.testing-tools[hidden]{display:none!important}
+.player-options label{color:#efdbf5;font-size:13px}
+.player-options button,.player-options select{background:#59416f;border-color:#b394cd;color:#fff2da}
+.player-options input{accent-color:#e3bd70}
+.player-actions:empty{display:none}
+
+/* Persistent shared accessibility controls, not a source of gameplay progress. */
+.accessibility-panel{background:#2f253c;border:1px solid #9a7bb1;border-radius:11px;margin:13px 0 6px}
+.accessibility-panel>summary{cursor:pointer;padding:12px 14px;color:#ffe0a0;font-weight:750}
+.accessibility-summary-hint{color:#cdbbda;font-size:11px;font-weight:400;margin-left:8px}
+.accessibility-panel-body{display:flex;flex-wrap:wrap;gap:8px 13px;padding:0 13px 13px;align-items:center}
+.accessibility-panel-body label{font-size:13px;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.accessibility-panel-body button,.accessibility-panel-body select{background:#59416f;color:#fff0d2;border-color:#ae92c8}
+.accessibility-panel-body p{width:100%;font-size:12px;color:#d0bddc;margin:0}
+.sigil-ledger-shell{background:#282034;border:1px solid #735a89;border-radius:10px;margin:12px auto 0;max-width:680px}
+.sigil-ledger-heading{cursor:pointer;padding:12px 13px;font-size:13px;font-weight:750;color:#ffe0a0}
+.sigil-ledger-shell>.sigil-collection-container{padding:0 10px 5px}
+.sigil-ledger-shell .clear-collection{margin:0}
+body[data-text-size="small"]{font-size:13px}
+body[data-text-size="normal"]{font-size:15px}
+body[data-text-size="large"]{font-size:17px}
+body[data-text-size="xl"]{font-size:19px}
+body[data-text-size="large"] .status,body[data-text-size="xl"] .status,
+body[data-text-size="large"] .sigil-play-hud-text,body[data-text-size="xl"] .sigil-play-hud-text,
+body[data-text-size="large"] .sigil-ledger-heading,body[data-text-size="xl"] .sigil-ledger-heading{font-size:1em}
+body[data-brightness="dim"] main{filter:brightness(.82)}
+body[data-brightness="dimmer"] main{filter:brightness(.67)}
+body[data-contrast="true"]{background:#08050e;color:#fff}
+body[data-contrast="true"] section{border-color:#f4d18f}
+body[data-contrast="true"] button:focus-visible{outline:3px solid #ffe988;outline-offset:3px}
+body[data-contrast="true"] .grid button{border:2px solid #e5caff}
+body[data-contrast="true"] .grid button.selected{outline:4px solid #ffea6d}
+body[data-contrast="true"] .sigil-play-hud,body[data-contrast="true"] .sigil-ledger-shell{border-color:#ffdc8f}
+body[data-motion="true"] *,body[data-motion="true"] *::before,body[data-motion="true"] *::after{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+body[data-simple="true"] #description,body[data-simple="true"] main>p.note{display:none}
+body[data-simple="true"] .sigil-play-feedback{font-size:12px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important}}
+
+.player-options-panel{margin:12px 0 0;background:#30233e;border:1px solid #8669a6;border-radius:9px}
+.player-options-panel>summary{padding:11px 12px;color:#ffdfa8;font-weight:700;cursor:pointer}
+.player-options-hint{font-size:11px;font-weight:400;color:#d3c4db;margin-left:7px}
+.player-options-panel[hidden]{display:none!important}
+.player-options-panel .player-options{margin:0 9px 10px}
+body[data-simple="true"] .accessibility-summary-hint{display:none}
+
+/* Mobile and large-text collection layout, without altering the playboard. */
+.clear-ledger-count{font-size:12px;line-height:1.35;color:#d9c9e4;margin:4px 0 8px}
+.sigil-target-item[hidden]{display:none!important}
+.sigil-targets-toggle{display:block;width:100%;min-height:44px;margin-top:10px;padding:9px 12px;font-size:13px;font-weight:700;background:#534066;border:1px solid #b294ce;color:#ffedc7;border-radius:8px;text-align:center}
+.sigil-targets-toggle:focus-visible{outline:3px solid #ffe188;outline-offset:2px}
+body[data-text-size="large"] .clear-ledger-tiers,body[data-text-size="xl"] .clear-ledger-tiers{grid-template-columns:minmax(0,1fr)}
+body[data-text-size="large"] .clear-ledger-tier:last-child,body[data-text-size="xl"] .clear-ledger-tier:last-child{grid-column:auto}
+body[data-text-size="large"] .clear-ledger-tier,body[data-text-size="xl"] .clear-ledger-tier{padding:9px 12px}
+body[data-text-size="large"] .clear-ledger-tier strong{font-size:15px}
+body[data-text-size="xl"] .clear-ledger-tier strong{font-size:17px}
+body[data-text-size="large"] .clear-ledger-tier .clear-collection-note{font-size:13px}
+body[data-text-size="xl"] .clear-ledger-tier .clear-collection-note{font-size:15px}
+body[data-text-size="large"] .sigil-targets-list,body[data-text-size="xl"] .sigil-targets-list{grid-template-columns:minmax(0,1fr)}
+body[data-text-size="large"] .sigil-target-info strong,body[data-text-size="large"] .sigil-target-need{font-size:15px}
+body[data-text-size="xl"] .sigil-target-info strong,body[data-text-size="xl"] .sigil-target-need{font-size:17px}
+body[data-text-size="large"] .sigil-target-info span{font-size:13px}
+body[data-text-size="xl"] .sigil-target-info span{font-size:15px}
+body[data-simple="true"] .clear-ledger-count{display:none}
+body[data-simple="true"] .clear-ledger-tier .clear-collection-note{display:none}
+
+/* Unified Side Quest settings and board-action interface. */
+.quest-titlebar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px}
+.quest-titlebar h2{margin:3px 0;min-width:0}
+.quest-gear{flex:none;width:46px;height:46px;border-radius:12px;padding:0;font-size:24px;background:#59416f;border:2px solid #b79acc;color:#ffe3ad}
+.quest-gear:focus-visible,.quest-close:focus-visible{outline:3px solid #ffe580;outline-offset:2px}
+.quest-settings-dialog{position:fixed;inset:0;margin:auto;width:min(95vw,480px);max-width:480px;max-height:min(87dvh,760px);padding:0;border:2px solid #b79acc;border-radius:15px;background:#2c2139;color:#f7ebdb;box-shadow:0 20px 75px #000b;overflow:hidden}
+.quest-settings-dialog::backdrop{background:rgba(5,4,10,.75)}
+.quest-settings-window{display:flex;flex-direction:column;max-height:min(87dvh,760px);min-height:0}
+.quest-settings-head{padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#392b49}
+.quest-settings-head strong{font-size:18px;color:#ffe1a1}
+.quest-close{font-size:22px;line-height:1;padding:6px 11px;min-width:40px;min-height:40px}
+.quest-settings-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:8px;background:#251a32}
+.quest-settings-tabs button{padding:10px 5px;min-height:44px;font-size:14px}
+.quest-settings-tabs button[aria-selected="true"]{background:#795583;border-color:#ffe0a0;color:#ffefcd;font-weight:800}
+.quest-settings-scroll{overflow-y:auto;overscroll-behavior:contain;padding:0 12px 12px;min-height:0}
+.quest-settings-scroll>section{margin:0;padding:12px 4px;background:none;border:0}
+.quest-settings-scroll [role="tabpanel"][hidden]{display:none!important}
+.quest-settings-scroll .accessibility-panel-body{display:flex;flex-direction:column;align-items:stretch;padding:0;gap:11px}
+.quest-settings-scroll .accessibility-panel-body label{justify-content:space-between;margin:0;padding:6px 0;min-height:40px}
+.quest-settings-scroll .accessibility-panel-body select{max-width:175px}
+.quest-settings-scroll #player-options{margin:0;padding:0;background:transparent;border:0;display:flex;flex-direction:column;align-items:stretch}
+.quest-settings-scroll #player-options label{justify-content:space-between}
+.quest-settings-scroll #player-options select{max-width:100%}
+.quest-settings-scroll [role="tabpanel"]>button{width:100%;margin:5px 0;min-height:44px}
+.board-actions-panel{width:min(100%,540px);margin:10px auto;background:#30233e;border:1px solid #9073ac;border-radius:10px}
+.board-actions-panel>summary{cursor:pointer;padding:12px;font-weight:750;color:#ffe0a0}
+.board-actions-panel>summary span{font-size:11px;font-weight:400;color:#d6c4e0;margin-left:5px}
+.board-actions-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 10px 10px}
+.board-management-action{min-height:46px;text-align:left;padding:10px 12px;background:#51406a;border:1px solid #a78bc4;font-weight:650;font-size:13px}
+.board-actions-panel[hidden],#accessibility-panel[hidden],#player-options-panel[hidden]{display:none!important}
+body[data-text-size="xl"] .board-actions-list,body[data-text-size="large"] .board-actions-list{grid-template-columns:minmax(0,1fr)}
+@media(max-width:360px){.board-actions-list{grid-template-columns:minmax(0,1fr)}.quest-titlebar h2{font-size:17px}.board-actions-panel>summary span{display:none}}
+
+/* Prominent board-size choice in floating Board settings. */
+.quest-settings-scroll .board-size-label{display:block!important;color:#ffe0a0;font-weight:750;font-size:15px;margin:9px 0 4px}
+.quest-settings-scroll #memsize{width:100%;min-height:48px;max-width:100%;font-size:15px;background:#4a3562;border:2px solid #bda1d1;color:#fff3dd}
+
+.dice-bridge-banner{display:flex;justify-content:space-between;align-items:center;gap:9px;padding:9px;background:#382849;border:1px solid #b79ac9;border-radius:10px}
+.dice-bridge-banner strong{font-size:13px;color:#ffe1a6}
+.dice-bridge-banner button{min-height:44px}
+body:has(.dice-bridge-banner) #tabs{display:none!important}
+</style></head><body><main><h1>⚔️ Dungeon Match — Mini-Game Development Lab</h1><p class="note">Isolated testing environment. Nothing here reads or changes your adventure save, score, trophies, or main combat screen. Experimental rules are not yet approved for release.</p><div class="dice-bridge-banner" id="dice-bridge-banner"><strong>🎲 D20 Trials · Campaign Integration Test</strong><button id="dice-bridge-return" type="button">↶ Return to campaign</button></div><nav id="tabs" aria-label="Choose development test"><button data-game="memory">🃏 Memory</button><button data-game="clear">🧩 Clear Board</button><button data-game="boss">🐉 Final Boss</button><button data-game="dice">🎲 D20</button><button data-game="rune">🔮 Rune</button><button data-game="vault">🗝️ Vault</button></nav><section><div class="quest-titlebar"><h2 id="heading"></h2><button type="button" id="quest-settings-trigger" class="quest-gear" aria-label="Open Side Quest settings" aria-haspopup="dialog" title="Settings">⚙️</button></div><p class="muted" id="description"></p><div id="status" class="status" role="status" aria-live="polite"></div><div id="game"></div><div id="actions" class="actions player-actions"></div><div id="board-actions-home"></div><details id="board-actions-panel" class="board-actions-panel"><summary>🎛️ Board Actions <span>Restart, continue, checkpoint</span></summary><div id="board-actions-list" class="board-actions-list"></div></details><details id="player-options-panel" class="player-options-panel"><summary>⚙️ Player Options <span class="player-options-hint">Optional settings</span></summary><div id="player-options" class="actions player-options" aria-label="Player preferences"></div></details><details id="testing-tools" class="testing-tools"><summary>🧪 Testing Tools <span class="testing-tools-badge">DEVELOPER · LAB ONLY</span></summary><div class="testing-tools-body"><p>Experimental layouts, reset options, and prototype settings. These controls are not part of the finished game.</p><div id="controls" class="actions testing-controls"></div></div></details><details id="accessibility-panel" class="accessibility-panel"><summary>♿ Accessibility & Display <span class="accessibility-summary-hint">Shared across all Side Quests</span></summary><div class="accessibility-panel-body"><label>Text size <select id="access-text-size"><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option><option value="xl">Extra Large</option></select></label><label>Brightness <select id="access-brightness"><option value="normal">Normal</option><option value="dim">Dim</option><option value="dimmer">Extra dim</option></select></label><label><input id="access-contrast" type="checkbox"> High contrast</label><label><input id="access-reduced-motion" type="checkbox"> Reduce animations</label><label><input id="access-simple" type="checkbox"> Simplified interface</label><button id="access-reset" type="button">Restore display defaults</button><p>These settings affect only the Testing Lab display, not campaign saves or gameplay rewards.</p></div></details></section><p class="muted">Testing only · Isolated prototype · Adventure progress is unaffected</p></main><dialog id="quest-settings-dialog" class="quest-settings-dialog" aria-labelledby="quest-settings-title"><div class="quest-settings-window"><div class="quest-settings-head"><strong id="quest-settings-title">⚙️ Game Settings</strong><button type="button" id="quest-settings-close" class="quest-close" aria-label="Close settings">✕</button></div><div role="tablist" aria-label="Settings sections" class="quest-settings-tabs"><button type="button" role="tab" id="setting-tab-display" aria-controls="setting-pane-display" data-settings-tab="display">Display</button><button type="button" role="tab" id="setting-tab-board" aria-controls="setting-pane-board" data-settings-tab="board">Board</button><button type="button" role="tab" id="setting-tab-game" aria-controls="setting-pane-game" data-settings-tab="game">Game</button></div><div class="quest-settings-scroll"><section role="tabpanel" id="setting-pane-display" aria-labelledby="setting-tab-display"><div id="settings-display-host"></div></section><section role="tabpanel" id="setting-pane-board" aria-labelledby="setting-tab-board"><p id="settings-board-desc" class="muted">Settings for the current Side Quest.</p><div id="settings-board-host"></div></section><section role="tabpanel" id="setting-pane-game" aria-labelledby="setting-tab-game"><p class="muted">Interface choices and session controls. This Testing Lab never changes the main campaign.</p><button type="button" id="settings-collapse-all">Collapse optional panels</button><button type="button" id="settings-reset-layout">Restore default interface</button><p class="muted">Board restart, continue, and checkpoint controls are available from Board Actions beneath the game.</p></section></div></div></dialog><script src="./quest-celebration.js"></script><script>
+'use strict';const $=id=>document.getElementById(id),symbols=['⚔️','🛡️','🏹','🪄','🔮','💎','🗝️','📜','🧪','👑','🐉','🦇','🕷️','🦉','🔥','❄️','⚡','🌊','🌿','🌙','⭐','☀️','🪙','🪓','🗡️','🏰','🧿','💀','🧙','🦄','🐺','🍄'];let game='',timeout=null,interval=null,epoch=0;function cancel(){epoch++;clearTimeout(timeout);clearInterval(interval);timeout=interval=null;if(typeof closeSigilDialog==='function')closeSigilDialog()}function btn(label,fn,where='actions'){let b=document.createElement('button');b.textContent=label;b.onclick=fn;$(where).append(b);return b}function status(s){$('status').textContent=s}function grid(cols,tiles,click){let g=document.createElement('div');g.className='grid';g.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;tiles.forEach((t,i)=>{let b=document.createElement('button');b.type='button';b.textContent=t.text||'';b.className=t.class||'';b.disabled=!!t.disabled;b.setAttribute('aria-label',t.label||('Tile '+(i+1)));b.onclick=()=>click(i);g.append(b)});return g}function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}function shuffle(a,random=Math.random){for(let i=a.length-1;i>0;i--){let j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}// Display preferences are independent from campaign, expedition and reward saves.
+const SIDEQUEST_UI_KEY='dungeon-match-lab-display-v1';
+const SIDEQUEST_UI_DEFAULTS={text:'normal',brightness:'normal',contrast:false,motion:false,simple:false,ledgerOpen:false,visitOpen:false,accessOpen:false,optionsOpen:false,practiceMissingExpanded:false,simMissingExpanded:false,boardActionsOpen:false,settingsTab:'display',devOpen:false,relicPeekOpen:false,boardPrefs:{}};
+function sidequestReadDisplay(){
+ try{const v=JSON.parse(localStorage.getItem(SIDEQUEST_UI_KEY)||'null');if(v&&typeof v==='object')return {...SIDEQUEST_UI_DEFAULTS,...v}}catch(e){}
+ return {...SIDEQUEST_UI_DEFAULTS}
+}
+let sidequestDisplay=sidequestReadDisplay();
+function sidequestSaveDisplay(){try{localStorage.setItem(SIDEQUEST_UI_KEY,JSON.stringify(sidequestDisplay))}catch(e){console.warn('Display settings not saved',e)}}
+function sidequestBoardPref(key,fallback){const p=sidequestDisplay.boardPrefs;return p&&Object.prototype.hasOwnProperty.call(p,key)?p[key]:fallback}
+function sidequestSetBoardPref(key,value){
+ if(!sidequestDisplay.boardPrefs||typeof sidequestDisplay.boardPrefs!=='object')sidequestDisplay.boardPrefs={};
+ sidequestDisplay.boardPrefs[key]=value;sidequestSaveDisplay()
+}
+function sidequestApplyDisplay(){
+ const p=sidequestDisplay;
+ if(!['small','normal','large','xl'].includes(p.text))p.text='normal';
+ if(!['normal','dim','dimmer'].includes(p.brightness))p.brightness='normal';
+ for(const k of ['contrast','motion','simple'])p[k]=!!p[k];
+ document.body.dataset.textSize=p.text;
+ document.body.dataset.brightness=p.brightness;
+ document.body.dataset.contrast=String(p.contrast);
+ document.body.dataset.motion=String(p.motion);
+ document.body.dataset.simple=String(p.simple);
+ // Always leave game controls, progress status and objective HUD visible.
+}
+function sidequestCollapseOptional(){
+ // Simplified mode starts with secondary panels closed; players can reopen any.
+ const prefs=$('player-options-panel'),lab=$('testing-tools'),visit=document.querySelector('.sigil-visit-details'),ledger=document.querySelector('.sigil-ledger-shell'),boardActions=$('board-actions-panel');
+ if(prefs)prefs.open=false;
+ if(lab)lab.open=false;
+ if(visit)visit.open=false;
+ if(ledger)ledger.open=false;
+ if(boardActions)boardActions.open=false;
+ const relicPeek=document.querySelector('.sigil-relic-peek');if(relicPeek){relicPeek.hidden=true;sidequestDisplay.relicPeekOpen=false;const button=document.querySelector('.sigil-player-actions button:last-child');if(button)button.setAttribute('aria-expanded','false')}
+}
+function sidequestInitAccessibility(){
+ const panel=$('accessibility-panel'),text=$('access-text-size'),bright=$('access-brightness');
+ const contrast=$('access-contrast'),motion=$('access-reduced-motion'),simple=$('access-simple');
+ const sync=()=>{text.value=sidequestDisplay.text;bright.value=sidequestDisplay.brightness;contrast.checked=!!sidequestDisplay.contrast;motion.checked=!!sidequestDisplay.motion;simple.checked=!!sidequestDisplay.simple;sidequestApplyDisplay()};
+ sync();
+ panel.open=!!sidequestDisplay.accessOpen;
+ panel.addEventListener('toggle',()=>{sidequestDisplay.accessOpen=panel.open;sidequestSaveDisplay()});
+ const on=(el,key,check=false)=>el.addEventListener('change',()=>{sidequestDisplay[key]=check?el.checked:el.value;sidequestApplyDisplay();sidequestSaveDisplay()});
+ const opts=$('player-options-panel');opts.open=!!sidequestDisplay.optionsOpen;
+ opts.addEventListener('toggle',()=>{sidequestDisplay.optionsOpen=opts.open;sidequestSaveDisplay()});
+ on(text,'text');on(bright,'brightness');on(contrast,'contrast',true);on(motion,'motion',true);simple.addEventListener('change',()=>{sidequestDisplay.simple=simple.checked;if(simple.checked)sidequestCollapseOptional();sidequestApplyDisplay();sidequestSaveDisplay()});
+ $('access-reset').onclick=()=>{sidequestDisplay={...SIDEQUEST_UI_DEFAULTS,ledgerOpen:sidequestDisplay.ledgerOpen,visitOpen:sidequestDisplay.visitOpen,accessOpen:panel.open};sync();sidequestSaveDisplay()};
+}
+function boardAction(label,callback){
+ const button=document.createElement('button');button.type='button';button.className='board-management-action';button.textContent=label;button.onclick=callback;$('board-actions-list').append(button);return button
+}
+function sidequestSettingsTab(tab){
+ if(!['display','board','game'].includes(tab))tab='display';
+ sidequestDisplay.settingsTab=tab;sidequestSaveDisplay();
+ document.querySelectorAll('[data-settings-tab]').forEach(button=>{
+  const on=button.dataset.settingsTab===tab;button.setAttribute('aria-selected',String(on));button.tabIndex=on?0:-1
+ });
+ for(const pane of ['display','board','game'])$('setting-pane-'+pane).hidden=pane!==tab;
+}
+function sidequestInitSettingsWindow(){
+ const dialog=$('quest-settings-dialog'),gear=$('quest-settings-trigger');
+ const displayBody=$('accessibility-panel').querySelector('.accessibility-panel-body');
+ $('settings-display-host').append(displayBody);
+ $('settings-board-host').append($('player-options'));
+ $('accessibility-panel').hidden=true;
+ $('player-options-panel').hidden=true;
+ gear.onclick=()=>{sidequestSettingsTab(sidequestDisplay.settingsTab);if(!dialog.open)dialog.showModal()};
+ $('quest-settings-close').onclick=()=>dialog.close();
+ dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close()});
+ document.querySelectorAll('[data-settings-tab]').forEach(button=>button.onclick=()=>sidequestSettingsTab(button.dataset.settingsTab));
+ $('settings-collapse-all').onclick=()=>{sidequestCollapseOptional();sidequestSaveDisplay()};
+ $('settings-reset-layout').onclick=()=>{
+  if(!confirm('Restore the interface layout and display preferences? Your gameplay saves and relics will remain unchanged.'))return;
+  sidequestDisplay={...SIDEQUEST_UI_DEFAULTS};
+  // Sync the existing accessibility widgets through their standard change handlers.
+  const fields=[['access-text-size','normal'],['access-brightness','normal']];
+  for(const [id,value] of fields){const e=$(id);e.value=value;e.dispatchEvent(new Event('change'))}
+  for(const id of ['access-contrast','access-reduced-motion','access-simple']){const e=$(id);e.checked=false;e.dispatchEvent(new Event('change'))}
+  sidequestCollapseOptional();sidequestSettingsTab('display');sidequestApplyDisplay();sidequestSaveDisplay();
+ };
+ const board=$('board-actions-panel');board.open=!!sidequestDisplay.boardActionsOpen;
+ board.addEventListener('toggle',()=>{sidequestDisplay.boardActionsOpen=board.open;sidequestSaveDisplay()});
+ const dev=$('testing-tools');dev.open=!!sidequestDisplay.devOpen;dev.addEventListener('toggle',()=>{sidequestDisplay.devOpen=dev.open;sidequestSaveDisplay()});
+ sidequestSettingsTab(sidequestDisplay.settingsTab)
+}
+function open(g){
+ // Resolve any pending card pair before switching away; cancel() stops its old timer.
+ if(game==='memory'&&g!=='memory'&&mem.lock)memorySettlePair();
+ if(game==='rune'&&g!=='rune'&&rune&&rune.sequence&&rune.sequence.length)runeStoreProgress();
+ cancel();const boardActions=$('board-actions-panel');if(boardActions)$('board-actions-home').append(boardActions);game=g;$('controls').replaceChildren();$('actions').replaceChildren();$('game').replaceChildren();$('player-options').replaceChildren();$('board-actions-list').replaceChildren();document.querySelectorAll('[data-game]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.game===g?'true':'false'));({memory:memoryStart,clear:clearStart,boss:bossStart,dice:diceStart,rune:runeStart,vault:vaultStart})[g]();$('testing-tools').hidden=!$('controls').children.length;
+ $('board-actions-panel').hidden=!$('board-actions-list').children.length;
+ $('settings-board-desc').textContent=$('player-options').children.length?'Options for this Side Quest. Changes to board size may restart the board.':'No adjustable board preferences for this Side Quest.';
+ if(diceBridgeEnabled)$('testing-tools').hidden=true;if(sidequestDisplay.simple)sidequestCollapseOptional()}document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>open(b.dataset.game));
+// Memory Match: a turn is every two revealed tiles, whether matched or not.
+// Isolated side-quest checkpoints. Existing personal-best and campaign keys are untouched.
+const MEMORY_SESSION_KEY='dungeon-match-lab-memory-session-v1';
+function memoryValidSession(v){
+ if(!v||v.version!==1||![8,15,32].includes(v.pairs))return false;
+ const size=v.rows+'x'+v.cols;if(!['4x4','5x6','8x8'].includes(size)||v.rows*v.cols!==v.pairs*2)return false;
+ const ids=a=>Array.isArray(a)&&a.length===v.pairs*2&&a.every(n=>Number.isInteger(n)&&n>=0&&n<v.pairs);
+ if(!ids(v.initial)||!ids(v.tiles)||v.initial.some((n,i)=>n!==v.tiles[i]))return false;
+ const counts=Array.from({length:v.pairs},(_,id)=>v.tiles.filter(n=>n===id).length);
+ if(counts.some(n=>n!==2))return false;
+ if(!Array.isArray(v.gone)||v.gone.some(n=>!Number.isInteger(n)||n<0||n>=v.tiles.length)||new Set(v.gone).size!==v.gone.length||v.gone.length%2)return false;
+ if(!Array.isArray(v.flips)||v.flips.length>2||v.flips.some(n=>!Number.isInteger(n)||n<0||n>=v.tiles.length||v.gone.includes(n))||new Set(v.flips).size!==v.flips.length)return false;
+ return Number.isInteger(v.turns)&&v.turns>=0&&typeof v.limit==='boolean'&&Number.isInteger(v.max)&&v.max>0&&typeof v.done==='boolean';
+}
+function memoryLoadSession(){
+ try{const v=JSON.parse(localStorage.getItem(MEMORY_SESSION_KEY)||'null');return memoryValidSession(v)?v:null}catch(e){return null}
+}
+function memoryStoreSession(){
+ if(!mem||!Array.isArray(mem.tiles))return;
+ const v={version:1,rows:mem.rows,cols:mem.cols,pairs:mem.pairs,initial:mem.initial.slice(),tiles:mem.tiles.slice(),gone:[...mem.gone],flips:mem.flips.slice(),turns:mem.turns,limit:mem.limit,max:mem.max,done:mem.done,resultSaved:!!mem.resultSaved,previous:mem.previous||null,record:mem.record||null};
+ try{localStorage.setItem(MEMORY_SESSION_KEY,JSON.stringify(v))}catch(e){console.warn('Memory Match checkpoint unavailable',e)}
+}
+let mem={};function memoryStart(){ $('heading').textContent='🃏 Hall of Hidden Relics';$('description').textContent='Optional turn limits. Every two-card selection counts as one attempt. Matching pairs stay bright before disappearing; mismatches stay bright before flipping back.';let sel=document.createElement('select');sel.id='memsize';sel.setAttribute('aria-label','Memory Match grid size');[['4x4','Apprentice 4×4 · 8 pairs'],['5x6','Adventurer 5×6 · 15 pairs'],['8x8','Archmage 8×8 · 32 pairs']].forEach(([v,t])=>sel.add(new Option(t,v)));const sizeLabel=document.createElement('label');sizeLabel.className='board-size-label';sizeLabel.htmlFor='memsize';sizeLabel.textContent='🃏 Matching grid size';$('player-options').append(sizeLabel,sel);let lab=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.id='memlimit';lab.append(check,document.createTextNode(' Enable attempt limit'));$('player-options').append(lab);sel.value=['4x4','5x6','8x8'].includes(sidequestBoardPref('memorySize','4x4'))?sidequestBoardPref('memorySize','4x4'):'4x4';check.checked=!!sidequestBoardPref('memoryLimit',false);sel.onchange=()=>{sidequestSetBoardPref('memorySize',sel.value);memoryNew()};check.onchange=()=>{sidequestSetBoardPref('memoryLimit',check.checked);mem.limit=check.checked;memoryDraw()};boardAction('↻ Restart board',memoryReset);boardAction('▶ New shuffled board',memoryNew);
+ const saved=memoryLoadSession();
+ if(saved){
+  mem={...saved,gone:new Set(saved.gone),lock:false,flips:saved.flips.slice()};
+  // The pair-reveal delay cannot run while another quest is active. Resolve it safely.
+  if(mem.flips.length===2)memorySettlePair();
+  else memoryDraw('↶ Your previous Memory Match board is ready.');
+  sel.value=mem.rows+'x'+mem.cols;check.checked=mem.limit;
+ }else memoryNew()}
+function memoryNew(){cancel();const [rows,cols]=$('memsize').value.split('x').map(Number),pairs=rows*cols/2;mem={rows,cols,pairs,initial:shuffle(Array.from({length:pairs},(_,i)=>[i,i]).flat()),limit:$('memlimit').checked,max:pairs===8?22:pairs===15?60:160};memoryReset()}function memoryReset(){cancel();mem.tiles=[...mem.initial];mem.flips=[];mem.gone=new Set;mem.turns=0;mem.lock=false;mem.done=false;mem.resultSaved=false;mem.previous=null;mem.record=null;memoryDraw()}function memoryDraw(message){status(`Attempts: ${mem.turns}${mem.limit?' / '+mem.max+' · Remaining '+Math.max(0,mem.max-mem.turns):' · Unlimited'} · Pairs left: ${mem.pairs-mem.gone.size/2}`);$('game').replaceChildren(grid(mem.cols,mem.tiles.map((v,i)=>{const gone=mem.gone.has(i),face=mem.flips.includes(i);return {text:gone?'':face?symbols[v]:'✦',class:gone?'matched':face?'revealed relic':'hidden',disabled:gone||mem.lock||mem.done,label:face?'Revealed '+symbols[v]:'Hidden relic'}}),memoryTap));const notice=document.createElement('div');notice.className='memory-feedback';notice.textContent=message||'Find matching relics. Every two selections count as an attempt.';$('game').append(notice);if(mem.done&&mem.gone.size===mem.tiles.length){
+ const ratio=Math.round(mem.pairs/Math.max(mem.pairs,mem.turns)*100),key='dungeon-match-memory-bests-v1',size=mem.rows+'x'+mem.cols;
+ let old={};try{old=JSON.parse(localStorage.getItem(key))||{}}catch(e){}
+ const previous=old[size]||null;
+ if(!mem.resultSaved){const entry={best:Math.max(previous?previous.best:0,ratio),runs:(previous?previous.runs:0)+1,total:(previous?previous.total:0)+ratio};old[size]=entry;try{localStorage.setItem(key,JSON.stringify(old))}catch(e){}mem.previous=previous;mem.record=entry;mem.resultSaved=true}
+ const panel=document.createElement('div');panel.className='memory-summary';
+ const avg=mem.previous?Math.round(mem.previous.total/mem.previous.runs):null;
+ panel.innerHTML='<strong>🏆 Board complete!</strong>';
+ const line=document.createElement('p');line.textContent='Efficiency '+ratio+'% · '+mem.turns+' attempts · Perfect '+mem.pairs+' attempts';panel.append(line);
+ const comparison=document.createElement('p');comparison.textContent=mem.previous?(ratio>mem.previous.best?'✨ New personal best!':ratio>=avg?'✨ Above your usual '+avg+'% average':'Previous average '+avg+'%'):'✨ First completed board of this size!';panel.append(comparison);
+ const best=document.createElement('small');best.textContent='Personal best: '+mem.record.best+'% · '+mem.record.runs+' completed boards for '+size;panel.append(best);$('game').append(panel)
+ }memoryStoreSession()
+}function memorySettlePair(){
+ if(!mem||mem.flips.length!==2)return;
+ const [a,b]=mem.flips,match=mem.tiles[a]===mem.tiles[b];
+ mem.lock=false;mem.flips=[];
+ if(match){mem.gone.add(a);mem.gone.add(b)}
+ if(mem.gone.size===mem.tiles.length){mem.done=true;memoryDraw('🏆 Victory in '+mem.turns+' attempts!')}
+ else if(mem.tiles.length-mem.gone.size===2){
+  const rest=mem.tiles.map((v,i)=>mem.gone.has(i)?-1:i).filter(i=>i>=0);
+  if(mem.tiles[rest[0]]===mem.tiles[rest[1]]){rest.forEach(i=>mem.gone.add(i));mem.done=true;memoryDraw('✨ Final pair automatically completed!')}
+  else memoryDraw();
+ }else if(mem.limit&&mem.turns>=mem.max){mem.done=true;memoryDraw('Attempts exhausted. Restart or try another board.')}
+ else memoryDraw();
+}
+function memoryTap(i){
+ if(mem.done||mem.lock||mem.flips.includes(i)||mem.gone.has(i))return;
+ mem.flips.push(i);
+ if(mem.flips.length===1){memoryDraw('Choose another relic.');return}
+ mem.turns++;mem.lock=true;
+ const [a,b]=mem.flips,match=mem.tiles[a]===mem.tiles[b],token=epoch;
+ memoryDraw(match?'✨ Matching pair — enjoy the reveal!':'Look closely: both relics remain at full brightness.');
+ timeout=setTimeout(()=>{if(token!==epoch||game!=='memory')return;memorySettlePair()},match?700:1500)
+}
+// Clear the Board: experimental layouts; solvability under all move sequences is unverified.
+// The bottom 3 rows have 8 pairs and 2 unmatched singles. Each new row reveals the
+// previous singles' counterparts, 1 complete pair and 2 new singles. Top row ends
+// with previous counterparts and 2 complete pairs. These layouts are experimental and not guaranteed winnable with adjacency and gravity.
+// Shattered Sigil lab collection is deliberately separate from campaign trophies.
+const CLEAR_COLLECTION_KEY='dungeon-match-lab-shattered-sigil-v1';
+const CLEAR_LEDGER_KEY='dungeon-match-lab-sigil-ledger-v1';
+// Independent, local-only Shattered Sigil expedition checkpoint (no campaign writes).
+const CLEAR_SESSION_KEY='dungeon-match-lab-sigil-expedition-v1';
+function clearValidSnapshot(x){
+ if(!x||!Array.isArray(x.tiles)||x.tiles.length!==48||!x.tiles.every(v=>v===null||(Number.isInteger(v)&&v>=0&&v<24)))return false;
+ const counts=Array.from({length:24},(_,i)=>x.tiles.filter(v=>v===i).length);
+ if(counts.some(n=>n!==0&&n!==2))return false;
+ const gone=x.tiles.filter(v=>v===null).length;
+ return gone%2===0&&Number.isInteger(x.cleared)&&x.cleared===gone&&
+ Number.isInteger(x.moves)&&x.moves>=0&&
+ Number.isInteger(x.unlocked)&&x.unlocked>=3&&x.unlocked<=8;
+}
+function clearCheckpoint(){
+ if(!clear||!Array.isArray(clear.tiles)||clear.busy||clear.selected>=0)return;
+ const current={tiles:clear.tiles.slice(),cleared:clear.cleared,unlocked:clear.unlocked,moves:clear.moves};
+ if(!clearValidSnapshot(current))return;
+ const history=(clear.history||[]).filter(clearValidSnapshot).slice(-100).map(h=>({...h,tiles:h.tiles.slice(),collected:Array.isArray(h.collected)?h.collected.filter(n=>Number.isInteger(n)&&n>=0&&n<24):[],ledger:Array.isArray(h.ledger)&&h.ledger.length===24?h.ledger.map(n=>Number.isInteger(n)?Math.max(0,Math.min(5,n)):0):null,visitIndex:Number.isInteger(h.visitIndex)?h.visitIndex:null,visitPhase:h.visitPhase,visitCounts:Array.isArray(h.visitCounts)&&h.visitCounts.length===24?h.visitCounts.map(n=>Number.isInteger(n)?Math.max(0,Math.min(5,n)):0):null}));
+ try{localStorage.setItem(CLEAR_SESSION_KEY,JSON.stringify({version:1,layout:$('layout')?.value,current,history,updated:Date.now()}))}catch(e){console.warn('Shattered Sigil checkpoint unavailable',e)}
+}
+function clearResumeCheckpoint(){
+ let data;try{data=JSON.parse(localStorage.getItem(CLEAR_SESSION_KEY)||'null')}catch(e){return false}
+ if(data?.version!==1||!clearValidSnapshot(data.current))return false;
+ const select=$('layout');if(!select||![...select.options].some(o=>o.value===data.layout))return false;
+ select.value=data.layout;
+ clear={rows:[],tiles:data.current.tiles.slice(),cleared:data.current.cleared,selected:-1,unlocked:data.current.unlocked,moves:data.current.moves,busy:false,history:Array.isArray(data.history)?data.history.filter(clearValidSnapshot).slice(-100):[],hint:null};
+ clearDraw('↶ Expedition restored from your last completed move.');return true;
+}
+
+const clearNames=['Sword','Shield','Bow','Wand','Rune','Gem','Key','Scroll','Potion','Crown','Dragon','Bat','Spider','Owl','Flame','Frost','Lightning','Wave','Leaf','Moon','Star','Sun','Coin','Axe'];
+const CLEAR_RELIC_TOTAL=24;
+// Curated candidate boards: full clear is NOT yet solver-certified.
+// Stored as 8x6 letter grids, mapped to the same 0..23 relic IDs as existing layouts.
+const CURATED_SIGIL_BOARDS=[
+ {id:'crossroads-01',name:'Crossroads',rows:['K P Q R S T','U V W X K P','Q R S T U V','W X D E G H','I J L M N O','A B A C D E','F G H F I J','L B M C N O']},
+ {id:'twin-paths-02',name:'Twin Paths',rows:['A M Q R S T','U V W X A M','Q R S T U V','W X C D E F','I J K L O P','B C D E F G','H I H J K L','B N O N P G']},
+ {id:'sigil-stair-03',name:'Sigil Stair',rows:['N P Q R S T','U V W X N P','Q R S T U V','W X B D F H','I J K L M O','A B C D E F','G H G I J K','A L C M E O']}
+];
+function curatedSigilTiles(board){
+ const tiles=board.rows.flatMap(row=>row.trim().split(/\s+/).map(c=>'ABCDEFGHIJKLMNOPQRSTUVWX'.indexOf(c)));
+ if(tiles.length!==48||tiles.some(n=>n<0)||Array.from({length:24},(_,i)=>tiles.filter(n=>n===i).length).some(n=>n!==2))throw Error('Invalid curated Shattered Sigil layout: '+board.id);
+ const adjacent=(a,b)=>{const dr=Math.abs(Math.floor(a/6)-Math.floor(b/6)),dc=Math.abs(a%6-b%6);return Math.max(dr,Math.min(dc,6-dc))===1};
+ for(let i=0;i<48;i++)for(let j=i+1;j<48;j++)if(tiles[i]===tiles[j]&&adjacent(i,j))throw Error('Curated board has immediately adjacent pair: '+board.id);
+ return tiles;
+}
+
+function clearReadCollection(){try{const data=JSON.parse(localStorage.getItem(CLEAR_COLLECTION_KEY));return new Set(Array.isArray(data)?data.filter(n=>Number.isInteger(n)&&n>=0&&n<CLEAR_RELIC_TOTAL):[])}catch(e){return new Set()}}
+let clearCollected=clearReadCollection(),clearCollectionOpen=true,clear={};
+// One-time migration: every previously discovered type starts at one copy.
+// Preserve the original key for the Floating Display Case.
+function clearReadLedger(){
+ let data=null;try{data=JSON.parse(localStorage.getItem(CLEAR_LEDGER_KEY)||'null')}catch(e){}
+ if(data?.version===1&&Array.isArray(data.counts)&&data.counts.length===CLEAR_RELIC_TOTAL&&data.counts.every(n=>Number.isInteger(n)&&n>=0&&n<=5))return data.counts.slice();
+ return Array.from({length:CLEAR_RELIC_TOTAL},(_,id)=>clearCollected.has(id)?1:0);
+}
+let clearLedger=clearReadLedger();
+function clearStoreCollection(){
+ try{
+  clearCollected=new Set(clearLedger.flatMap((n,i)=>n>0?[i]:[]));
+  localStorage.setItem(CLEAR_LEDGER_KEY,JSON.stringify({version:1,counts:clearLedger.slice(),updated:Date.now()}));
+  localStorage.setItem(CLEAR_COLLECTION_KEY,JSON.stringify([...clearCollected].sort((a,b)=>a-b)));
+ }catch(e){console.warn('Lab relic ledger could not be saved',e)}
+}
+function clearResetCollection(){
+ if(!confirm('Reset Shattered Sigil practice discoveries AND all 24 quantity counters? This cannot be undone. Your campaign is unchanged.'))return;
+ clearLedger=Array(CLEAR_RELIC_TOTAL).fill(0);clearCollected.clear();clear.history=[];
+ clearStoreCollection();clearDraw('Practice ledger reset. Matching pairs now begin at 0/5.');
+}
+function clearTierProgress(target){return clearLedger.reduce((sum,n)=>sum+Math.min(target,n),0)}
+function clearTierReady(target){return clearLedger.every(n=>n>=target)}
+
+/* Pure collection target math: pass practice or simulated counts explicitly. */
+function sigilMissingForTier(counts,target){
+ return counts.map((owned,id)=>({id,owned,needed:Math.max(0,target-owned)}))
+  .filter(x=>x.needed>0)
+  .sort((a,b)=>a.needed-b.needed||a.id-b.id);
+}
+function sigilTargetsPanel(counts,tier,mode){
+ const target=[0,1,3,5][tier],remaining=sigilMissingForTier(counts,target);
+ const pane=document.createElement('section');pane.className='sigil-targets';pane.setAttribute('aria-label','Relics needed for Tier '+['','I','II','III'][tier]);
+ const title=document.createElement('strong');title.className='sigil-targets-title';
+ if(!remaining.length){
+  title.textContent='✓ Tier '+['','I','II','III'][tier]+' collection complete!';
+  pane.append(title);
+  const note=document.createElement('p');note.className='sigil-targets-note';
+  note.textContent=mode==='simulator'?'Collection target met. The simulated reward may be claimed only during an active eligible visit.':'Collection target met. Practice play does not award campaign rewards.';
+  pane.append(note);return pane;
+ }
+ title.textContent='🎯 Still needed for Tier '+['','I','II','III'][tier];
+ const count=document.createElement('span');count.className='sigil-targets-count';count.textContent=remaining.length+' relic'+(remaining.length===1?'':'s')+' remaining';
+ const head=document.createElement('div');head.className='sigil-targets-head';head.append(title,count);pane.append(head);
+ const list=document.createElement('div');list.className='sigil-targets-list';
+ const previewLimit=4,hasMore=remaining.length>previewLimit;
+ const storageKey=mode==='simulator'?'simMissingExpanded':'practiceMissingExpanded';
+ const isExpanded=()=>!!sidequestDisplay[storageKey];
+ const elements=[];
+ for(const {id,owned,needed} of remaining){
+  const entry=document.createElement('div');entry.className='sigil-target-item';
+  const symbol=document.createElement('span');symbol.className='sigil-target-icon';symbol.textContent=symbols[id];
+  const info=document.createElement('div');info.className='sigil-target-info';
+  const label=document.createElement('strong');label.textContent=clearNames[id];
+  const progress=document.createElement('span');progress.textContent=owned+'/'+target+' collected';
+  info.append(label,progress);
+  const need=document.createElement('span');need.className='sigil-target-need';need.textContent='Need '+needed;
+  entry.append(symbol,info,need);list.append(entry);elements.push(entry)
+ }
+ pane.append(list);
+ if(hasMore){
+  const toggle=document.createElement('button');toggle.type='button';toggle.className='sigil-targets-toggle';
+  const sync=()=>{
+   const expanded=isExpanded();
+   elements.forEach((entry,index)=>entry.hidden=!expanded&&index>=previewLimit);
+   toggle.textContent=expanded?'Show fewer relics':'Show all '+remaining.length+' missing relics';
+   toggle.setAttribute('aria-expanded',String(expanded));
+  };
+  toggle.onclick=()=>{sidequestDisplay[storageKey]=!isExpanded();sidequestSaveDisplay();sync()};
+  pane.append(toggle);sync();
+ }
+ return pane
+}
+
+
+const SIGIL_VISIT_KEY='dungeon-match-lab-sigil-visits-v1';
+const SIGIL_TIER_REQUIREMENTS=[0,1,3,5];
+const SIGIL_TIER_DAMAGE=[0,2,4,5];
+function sigilInitialVisits(){return {version:2,index:0,phase:'available',tier:0,counts:Array(24).fill(0),history:[]}}
+function sigilValidVisits(s){
+ return s&&s.version===2&&Array.isArray(s.counts)&&s.counts.length===24&&s.counts.every(n=>Number.isInteger(n)&&n>=0&&n<=5)&&Number.isInteger(s.index)&&s.index>=0&&s.index<=1000&&
+ ['available','active','claimed','skipped'].includes(s.phase)&&Number.isInteger(s.tier)&&s.tier>=0&&s.tier<=3&&
+ Array.isArray(s.history)&&s.history.length<=1001&&s.history.every(h=>h&&Number.isInteger(h.stage)&&h.stage>=10&&(h.stage-10)%30===0&&['claimed','skipped'].includes(h.result)&&Number.isInteger(h.tier)&&h.tier>=0&&h.tier<=3);
+}
+function sigilLoadVisits(){
+ try{const v=JSON.parse(localStorage.getItem(SIGIL_VISIT_KEY)||'null');if(sigilValidVisits(v))return v}catch(e){}
+ return sigilInitialVisits();
+}
+let sigilVisits=sigilLoadVisits();
+function sigilStoreVisits(){try{localStorage.setItem(SIGIL_VISIT_KEY,JSON.stringify(sigilVisits))}catch(e){console.warn('Sigil simulated visit save unavailable',e)}}
+function sigilVisitStage(){return 10+sigilVisits.index*30}
+function sigilNextTier(){return Math.min(3,sigilVisits.tier+1)}
+function sigilVisitReady(){const next=sigilNextTier();return next<=3&&sigilVisits.tier<3&&sigilVisits.counts.every(n=>n>=SIGIL_TIER_REQUIREMENTS[next])}
+function sigilStartVisit(){
+ if(sigilVisits.phase!=='available'||sigilVisits.tier===3)return;
+ sigilVisits.phase='active';clear.history=[];sigilStoreVisits();clearDraw('💎 Eligible realm visit opened. Practice collection is available for reward simulation.')
+}
+function sigilClaimVisit(){
+ if(sigilVisits.phase!=='active'||!sigilVisitReady())return;
+ const next=sigilNextTier();sigilVisits.tier=next;sigilVisits.phase='claimed';clear.history=[];
+ sigilVisits.history.push({stage:sigilVisitStage(),result:'claimed',tier:next});
+ sigilStoreVisits();clearDraw('🏆 Simulated Tier '+['','I','II','III'][next]+' granted. This visit cannot grant another tier.')
+}
+function sigilLeaveVisit(){
+ if(sigilVisits.phase!=='active'&&sigilVisits.phase!=='available')return;
+ sigilVisits.phase='skipped';clear.history=[];sigilVisits.history.push({stage:sigilVisitStage(),result:'skipped',tier:sigilVisits.tier});
+ sigilStoreVisits();clearDraw('Expedition opportunity passed. Your practice collection remains intact for a later eligible visit.')
+}
+function sigilNextVisit(){
+ if(!['claimed','skipped'].includes(sigilVisits.phase)||sigilVisits.tier===3)return;
+ sigilVisits.index++;sigilVisits.phase='available';clear.history=[];sigilStoreVisits();
+ clearDraw('Next eligible realm transition loaded. Tier history and relic counts persisted.')
+}
+function sigilResetVisits(){
+ if(!confirm('Restart only the simulated Shattered Sigil realm visits? Your practice relic quantities, boards, and campaign saves will stay intact.'))return;
+ sigilVisits=sigilInitialVisits();clear.history=[];sigilStoreVisits();clearDraw('Simulated visit history reset to Dungeon 10 → 11.')
+}
+function sigilVisitPanel(){
+ const pane=document.createElement('section');pane.className='clear-collection sigil-visit-panel';
+ const head=document.createElement('div');head.className='clear-collection-head';
+ const title=document.createElement('strong');title.className='clear-collection-title';title.textContent='🏰 Eligible Visit Simulator';
+ const pill=document.createElement('span');pill.className='sigil-visit-badge';pill.textContent='LAB ONLY';head.append(title,pill);pane.append(head);
+ const stage=sigilVisitStage(),tier=sigilVisits.tier,next=sigilNextTier(),phase=sigilVisits.phase;
+ const summary=document.createElement('p');summary.textContent='Dungeon '+stage+' → '+(stage+1)+' · '+(tier?'Tier '+['','I','II','III'][tier]+' simulated':'No tier simulated yet')+' · '+SIGIL_TIER_DAMAGE[tier]+'% hypothetical match-damage bonus';pane.append(summary);
+ const phaseText=document.createElement('p');phaseText.className='clear-collection-note';
+ if(tier===3)phaseText.textContent='All three simulated mastery tiers obtained. No additional tier awards.';
+ else if(phase==='available')phaseText.textContent='Visit available. Opening it permits testing the next tier; skipping leaves current mastery unchanged.';
+ else if(phase==='active')phaseText.textContent='Visit active. Matched pairs now add to this visit simulator’s own relic counts, independently of practice.';
+ else if(phase==='claimed')phaseText.textContent='Tier claimed during this visit. A second claim is blocked; advance to the next eligible visit.';
+ else phaseText.textContent='Visit skipped or left without a reward. Your relic counts carry forward.';
+ pane.append(phaseText);
+ if(tier<3){
+  const target=SIGIL_TIER_REQUIREMENTS[next],progress=sigilVisits.counts.reduce((sum,n)=>sum+Math.min(target,n),0),total=target*24;
+  const goal=document.createElement('div');goal.className='sigil-visit-goal';goal.textContent='Next: Tier '+['','I','II','III'][next]+' · '+progress+'/'+total+' simulated copies toward '+target+' of each relic · '+(sigilVisitReady()?'Ready to claim when active':'Not yet ready');pane.append(goal);
+  pane.append(sigilTargetsPanel(sigilVisits.counts,next,'simulator'));
+ }
+ const buttons=document.createElement('div');buttons.className='sigil-expedition-actions';
+ const add=(text,callback,disabled=false)=>{const b=document.createElement('button');b.textContent=text;b.disabled=disabled;b.onclick=callback;buttons.append(b)};
+ if(tier<3&&phase==='available'){add('Open this visit',sigilStartVisit);add('Skip visit',sigilLeaveVisit)}
+ if(tier<3&&phase==='active'){add('🏆 Claim next tier (simulation)',sigilClaimVisit,!sigilVisitReady());add('Leave without reward',sigilLeaveVisit)}
+ if(tier<3&&['claimed','skipped'].includes(phase))add('Next eligible visit',sigilNextVisit);
+ add('Reset visit simulator',sigilResetVisits);
+ pane.append(buttons);
+ const last=sigilVisits.history.slice(-3);
+ if(last.length){const recent=document.createElement('div');recent.className='clear-collection-note';recent.textContent='Visit history: '+last.map(h=>'D'+h.stage+' '+h.result+(h.result==='claimed'?' Tier '+['','I','II','III'][h.tier]:'')).join(' · ');pane.append(recent)}
+ const note=document.createElement('p');note.className='clear-collection-note';note.textContent='This simulator has its own relic counts. Only pairs matched during an active visit add to those counts. Practice collections work separately and never award campaign trophies or damage. Visit rewards are hypothetical.';pane.append(note);
+ return pane
+}
+
+function clearCollectionPanel(){
+ const wrap=document.createElement('div');wrap.className='clear-collection';
+ const count=document.createElement('p');count.className='clear-ledger-count';
+ count.textContent=clearLedger.filter(n=>n>0).length+'/24 relic types collected · '+clearLedger.reduce((a,b)=>a+b,0)+'/120 copies';
+ wrap.append(count);
+ const tiers=document.createElement('div');tiers.className='clear-ledger-tiers';
+ for(const [target,name,reward] of [[1,'Tier I','+2%'],[3,'Tier II','+4%'],[5,'Tier III','+5%']]){
+  const earned=clearTierProgress(target),total=target*24,ready=clearTierReady(target);
+  const cell=document.createElement('div');cell.className='clear-ledger-tier';
+  const header=document.createElement('strong');header.textContent=name+' · '+earned+'/'+total;cell.append(header);
+  const line=document.createElement('div');line.className='clear-progress';line.setAttribute('role','progressbar');line.setAttribute('aria-label',name+' collection progress');line.setAttribute('aria-valuemin','0');line.setAttribute('aria-valuemax',String(total));line.setAttribute('aria-valuenow',String(earned));
+  const fill=document.createElement('i');fill.style.width=(100*earned/total)+'%';line.append(fill);cell.append(line);
+  const footer=document.createElement('span');footer.className='clear-collection-note';footer.textContent=(ready?'✓ Complete':'In progress')+' · '+reward+' proposed damage';cell.append(footer);tiers.append(cell);
+ }
+ wrap.append(tiers);
+ const nextTarget=clearLedger.every(n=>n>=5)?null:clearLedger.every(n=>n>=3)?3:clearLedger.every(n=>n>=1)?2:1;
+ if(nextTarget===null){
+  const all=document.createElement('div');all.className='sigil-targets';
+  const done=document.createElement('strong');done.className='sigil-targets-title';done.textContent='🏆 All 24 relics mastered!';
+  const note=document.createElement('p');note.className='sigil-targets-note';note.textContent='Your practice collection is complete. Campaign rewards remain separate.';
+  all.append(done,note);wrap.append(all);
+ }else wrap.append(sigilTargetsPanel(clearLedger,nextTarget,'practice'));
+ const detail=document.createElement('details');detail.open=clearCollectionOpen;detail.ontoggle=()=>{clearCollectionOpen=detail.open};
+ const summary=document.createElement('summary');summary.textContent='Show relic quantities · '+clearLedger.reduce((a,b)=>a+b,0)+'/120 copies';detail.append(summary);
+ const cells=document.createElement('div');cells.className='clear-relics';
+ for(let i=0;i<CLEAR_RELIC_TOTAL;i++){
+  const copies=clearLedger[i],cell=document.createElement('div');cell.className='clear-relic'+(copies?'':' missing');cell.title=clearNames[i]+' — '+copies+' of 5 copies';
+  const ico=document.createElement('span');ico.className='emblem';ico.textContent=symbols[i];
+  const name=document.createElement('span');name.className='relic-name';name.textContent=clearNames[i];
+  const st=document.createElement('span');st.className='relic-state';st.textContent=copies+'/5 '+('●'.repeat(copies))+('○'.repeat(5-copies));
+  cell.append(ico,name,st);cells.append(cell);
+ }
+ detail.append(cells);wrap.append(detail);
+ const note=document.createElement('div');note.className='clear-collection-note';note.textContent='Practice ledger only. Each matched pair adds one copy, capped at 5. Previous discoveries migrate as 1 copy each. Campaign tier rewards require eligible realm transitions and allow one tier per visit.';wrap.append(note);
+ return wrap
+}function clearStart(){$('heading').textContent='🧩 Clear the Board — Row Unlock Prototype';$('description').textContent='Eight rows × six columns. Upper rows are visible but locked. Bottom three rows begin open; rows unlock after progressively larger clearing milestones. Matching tiles disappear and all rows respond to gravity. Select two neighboring unlocked tiles to swap; unmatched swaps reverse. Identical neighboring tiles (including diagonals) can be cleared directly. Twelve experimental seeded layouts and three curated cross-screen candidates. The curated boards have valid opening opportunities, but full-board solvability is not yet verified. Expeditions finish when no legal moves remain; each recovered pair counts, even if the board is not cleared. Horizontal wraparound is standard: the first and last columns connect.';let anim=document.createElement('select');anim.id='clear-animation';[['full','Full — glow then clear'],['standard','Standard — quick flash'],['minimal','Eco — instant removal']].forEach(([v,t])=>anim.add(new Option(t,v)));try{anim.value=localStorage.getItem('dungeon-lab-clear-effects')||'standard'}catch(e){anim.value='standard'};anim.onchange=()=>{try{localStorage.setItem('dungeon-lab-clear-effects',anim.value)}catch(e){}};const animLabel=document.createElement('label');animLabel.append('Match effects ',anim);$('player-options').append(animLabel);let sel=document.createElement('select');sel.id='layout';let seeded=document.createElement('optgroup');seeded.label='Original experimental layouts';for(let i=1;i<=12;i++)seeded.append(new Option('Layout '+i,i));sel.append(seeded);let curated=document.createElement('optgroup');curated.label='Curated cross-screen candidates';for(const board of CURATED_SIGIL_BOARDS)curated.append(new Option('★ '+board.name+' (candidate)',board.id));sel.append(curated);$('controls').append(sel);sel.onchange=clearNew;boardAction('↻ Restart board',clearNew);boardAction('▶ Next board',()=>{const values=[...sel.options].map(o=>o.value),i=values.indexOf(sel.value);sel.value=values[(i+1)%values.length];clearNew()});btn('Reset lab collection',clearResetCollection,'controls');clearStoreCollection();if(!clearResumeCheckpoint())clearNew()}function clearNew(){cancel();
+ const choice=$('layout').value,board=CURATED_SIGIL_BOARDS.find(b=>b.id===choice);
+ if(board){const tiles=curatedSigilTiles(board);clear={rows:board.rows.map(r=>r.split(' ').map(c=>'ABCDEFGHIJKLMNOPQRSTUVWX'.indexOf(c))),tiles,cleared:0,selected:-1,unlocked:3,moves:0,busy:false,history:[],hint:null};clearDraw('★ '+board.name+' — curated candidate. Use swaps and gravity to seek distant pairs; full clear not yet guaranteed.');return}
+ const random=rng(1009+Number(choice)*7919);let rows=Array.from({length:8},()=>[]),id=0;const pair=()=>{const x=id++;return[x,x]};let singles=[];for(let j=0;j<8;j++)rows[7-Math.floor(j/3)].push(...pair()); // 8 pairs distributed in bottom three rows
+// Rebuild the 18 bottom cells exactly: 8 pairs plus 2 singles, shuffled across rows.
+let bottom=rows.slice(5).flat();rows[5]=[];rows[6]=[];rows[7]=[];let carry=id++;bottom.push(carry);let next=id++;bottom.push(next);shuffle(bottom,random);for(let r=5;r<=7;r++)rows[r]=bottom.splice(0,6);singles=[carry,next];for(let r=4;r>=0;r--){let arr=[...singles];if(r===0){arr.push(...pair(),...pair())}else{arr.push(...pair());singles=[id++,id++];arr.push(...singles)}rows[r]=shuffle(arr,random)}clear={rows,tiles:rows.flat(),cleared:0,selected:-1,unlocked:3,moves:0,busy:false,history:[],hint:null};
+if(id!==CLEAR_RELIC_TOTAL||clear.tiles.length!==48||Array.from({length:CLEAR_RELIC_TOTAL},(_,k)=>clear.tiles.filter(v=>v===k).length).some(n=>n!==2))throw Error('Shattered Sigil layout must have 24 distinct relic pairs');
+clearDraw()}
+// Row locks prevent selection only. Gravity applies to all eight rows.
+function clearGravity(){
+ for(let c=0;c<6;c++){
+  const keep=[];
+  for(let r=7;r>=0;r--){const v=clear.tiles[r*6+c];if(v!==null)keep.push(v)}
+  for(let r=7,k=0;r>=0;r--,k++)clear.tiles[r*6+c]=k<keep.length?keep[k]:null;
+ }
+}
+// Wraparound joins opposite columns in the same row; vertical edges never wrap.
+function clearWrap(){return true}
+function clearAdjacent(a,b,diagonal=true){
+ const dr=Math.abs(Math.floor(a/6)-Math.floor(b/6)),raw=Math.abs(a%6-b%6);
+ const dc=clearWrap()?Math.min(raw,6-raw):raw;
+ return diagonal?Math.max(dr,dc)===1:dr+dc===1;
+}
+function clearNeighbors(i){
+ const out=[];for(let j=0;j<48;j++)if(clearAdjacent(i,j))out.push(j);return out;
+}
+function clearMatchesAt(positions){
+ const matched=new Set();
+ for(const i of positions){
+  const v=clear.tiles[i];if(v===null)continue;
+  for(const j of clearNeighbors(i))if(clear.tiles[j]===v){matched.add(i);matched.add(j)}
+ }
+ return matched;
+}
+function clearAnimate(matches,finish){
+ const mode=$('clear-animation')?.value||'standard';
+ if(mode==='minimal'||sidequestDisplay.motion||window.matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}
+ clear.busy=true;clearDraw(mode==='full'?'✨ Matching relics glow before falling…':'✨ Match!');
+ const board=$('game').querySelector('.clear-grid');
+ for(const i of matches)board?.children[i]?.classList.add('clear-match-'+mode);
+ const token=epoch;
+ timeout=setTimeout(()=>{if(token!==epoch||game!=='clear')return;clear.busy=false;finish()},mode==='full'?580:180)
+}
+function clearRemove(matches){
+ // Count relic types only when the two matching tiles have really been removed.
+ const ids=new Map();
+ for(const i of matches){const v=clear.tiles[i];if(Number.isInteger(v))ids.set(v,(ids.get(v)||0)+1)}
+ const found=[...ids].filter(([id,n])=>n===2).map(([id])=>id);
+ for(const id of found)clearLedger[id]=Math.min(5,clearLedger[id]+1);
+ if(found.length&&sigilVisits.phase==='active'){
+  for(const id of found)sigilVisits.counts[id]=Math.min(5,sigilVisits.counts[id]+1);
+  sigilStoreVisits();
+ }
+ if(found.length){clearStoreCollection();clear.lastDiscovery='✨ Recovered '+found.map(id=>symbols[id]+' '+clearNames[id]+' ('+clearLedger[id]+'/5)').join(', ')+'!'}
+ else clear.lastDiscovery='';
+ for(const i of matches)clear.tiles[i]=null;
+ clear.cleared+=matches.size;
+ if(matches.size)clearGravity();
+}
+function clearSave(){
+ clear.history.push({tiles:clear.tiles.slice(),cleared:clear.cleared,unlocked:clear.unlocked,moves:clear.moves,collected:[...clearCollected],ledger:clearLedger.slice(),visitIndex:sigilVisits.index,visitPhase:sigilVisits.phase,visitCounts:sigilVisits.counts.slice()});
+ if(clear.history.length>100)clear.history.shift();
+ clear.hint=null;
+}
+function clearUndo(){
+ if(clear.busy)return;
+ const old=clear.history.pop();
+ if(!old){clearDraw('Nothing to undo yet.');return}
+ Object.assign(clear,old,{selected:-1,hint:null});
+ if(Array.isArray(old.ledger)&&old.ledger.length===24){clearLedger=old.ledger.slice();clearStoreCollection()}
+ if(old.visitPhase==='active'&&sigilVisits.phase==='active'&&old.visitIndex===sigilVisits.index&&Array.isArray(old.visitCounts)&&old.visitCounts.length===24){
+  sigilVisits.counts=old.visitCounts.slice();sigilStoreVisits()
+ }
+ else if(Array.isArray(old.collected)){// Old checkpoints lack quantity history. Never erase migrated quantities.
+  clearStoreCollection()
+ }
+ clearDraw('↶ Previous move restored; collection updated.');
+}
+function clearLegalMoves(){
+ const moves=[],minRow=8-clear.unlocked;
+ for(let i=minRow*6;i<48;i++){
+  if(clear.tiles[i]===null)continue;
+  for(let j=i+1;j<48;j++){
+   if(clear.tiles[j]===null)continue;
+   if(clear.tiles[i]===clear.tiles[j]&&clearAdjacent(i,j)){moves.push([i,j,'pair']);continue}
+   if(!clearAdjacent(i,j,false))continue;
+   [clear.tiles[i],clear.tiles[j]]=[clear.tiles[j],clear.tiles[i]];
+   const valid=clearMatchesAt([i,j]).size>0;
+   [clear.tiles[i],clear.tiles[j]]=[clear.tiles[j],clear.tiles[i]];
+   if(valid)moves.push([i,j,'swap']);
+  }
+ }
+ return moves;
+}
+function clearHint(){
+ if(clear.busy)return;
+ const moves=clearLegalMoves();
+ if(!moves.length){clear.hint=null;clearDraw();return}
+ const move=moves[0];clear.hint=move.slice(0,2);
+ clearDraw(move[2]==='pair'?'💡 Highlighted tiles are an adjacent matching pair.':'💡 Swap the two highlighted tiles to make a match.');
+}
+// Keep the playfield mounted. Changing progress text and panels must not
+// relocate the tiles, disrupt focus, or change the board's position on screen.
+let sigilBoardUI=null,sigilVisitDetailsOpen=false;
+function clearBuildBoardUI(){
+ const root=$('game');root.replaceChildren();
+ const hud=document.createElement('div');hud.className='sigil-play-hud';hud.setAttribute('aria-label','Current expedition targets');
+ const hudText=document.createElement('span');hudText.className='sigil-play-hud-text';hud.append(hudText);
+ const wrap=document.createElement('div');wrap.className='rowwrap sigil-playfield';
+ const board=document.createElement('div');board.className='grid clear-grid';board.style.gridTemplateColumns='repeat(6,minmax(0,1fr))';
+ const buttons=[];
+ for(let i=0;i<48;i++){
+  const btn=document.createElement('button');btn.type='button';btn.onclick=()=>clearTap(i);
+  board.append(btn);buttons.push(btn)
+ }
+ const locks=document.createElement('div');locks.className='lockcol';
+ const lockRows=[];
+ for(let r=0;r<8;r++){const span=document.createElement('span'),ico=document.createElement('span');ico.className='lockicon';span.append(ico);locks.append(span);lockRows.push({span,ico})}
+ wrap.append(board,locks);
+ const actionbar=document.createElement('div');actionbar.className='sigil-player-actions';actionbar.setAttribute('aria-label','Shattered Sigil player controls');
+ const undoButton=document.createElement('button');undoButton.type='button';undoButton.className='player-action';undoButton.textContent='↶ Undo';undoButton.onclick=clearUndo;
+ const hintButton=document.createElement('button');hintButton.type='button';hintButton.className='player-action';hintButton.textContent='💡 Hint';hintButton.onclick=clearHint;
+ const relicButton=document.createElement('button');relicButton.type='button';relicButton.className='player-action';relicButton.textContent='💎 Relics';relicButton.setAttribute('aria-expanded','false');
+ const relicPeek=document.createElement('div');relicPeek.className='sigil-relic-peek';relicPeek.hidden=sidequestDisplay.simple||!sidequestDisplay.relicPeekOpen;
+ relicButton.setAttribute('aria-expanded',String(!relicPeek.hidden));relicButton.onclick=()=>{relicPeek.hidden=!relicPeek.hidden;sidequestDisplay.relicPeekOpen=!relicPeek.hidden;sidequestSaveDisplay();relicButton.setAttribute('aria-expanded',String(!relicPeek.hidden));if(!relicPeek.hidden)clearUpdateRelicPeek(relicPeek)};
+ actionbar.append(undoButton,hintButton,relicButton);
+ const feedback=document.createElement('div');feedback.className='clear-feedback sigil-play-feedback';
+ const details=document.createElement('details');details.className='sigil-visit-details';details.open=!!sidequestDisplay.visitOpen;
+ const summary=document.createElement('summary');summary.textContent='🏰 Realm visit details, reward controls & relic targets';details.append(summary);
+ const inner=document.createElement('div');inner.className='sigil-visit-details-inner';details.append(inner);
+ details.addEventListener('toggle',()=>{sigilVisitDetailsOpen=details.open;sidequestDisplay.visitOpen=details.open;sidequestSaveDisplay()});
+ const ledger=document.createElement('details');ledger.className='sigil-ledger-shell';ledger.open=!!sidequestDisplay.ledgerOpen;
+ const ledgerSummary=document.createElement('summary');ledgerSummary.className='sigil-ledger-heading';ledger.append(ledgerSummary);
+ const collection=document.createElement('div');collection.className='sigil-collection-container';ledger.append(collection);
+ ledger.addEventListener('toggle',()=>{sidequestDisplay.ledgerOpen=ledger.open;sidequestSaveDisplay();if(ledger.open&&game==='clear')collection.replaceChildren(clearCollectionPanel())});
+ root.append(hud,wrap,actionbar,relicPeek,feedback,details,ledger);
+ // Keep Board Actions directly beneath the player action row, before long ledgers.
+ actionbar.after($('board-actions-panel'));
+ sigilBoardUI={hudText,buttons,lockRows,feedback,inner,collection,details,ledger,ledgerSummary,undoButton,hintButton,relicPeek};
+}
+function clearUpdateRelicPeek(pane){
+ pane.replaceChildren();
+ const tier=clearLedger.every(n=>n>=5)?null:clearLedger.every(n=>n>=3)?3:clearLedger.every(n=>n>=1)?2:1;
+ if(tier===null){
+  const done=document.createElement('strong');done.textContent='🏆 All 24 relics mastered in practice!';pane.append(done)
+ }else{
+  pane.append(sigilTargetsPanel(clearLedger,tier,'practice'))
+ }
+}
+function clearDraw(message){
+ const n=clear.cleared;
+ const newlyUnlocked=3+[8,16,24,32,40].filter(x=>n>=x).length;
+ if(newlyUnlocked!==clear.unlocked)clear.unlocked=newlyUnlocked;
+ status(`Cleared: ${n}/48 · Unlocked rows: ${clear.unlocked}/8 · Moves: ${clear.moves}`);
+ if(!sigilBoardUI||!sigilBoardUI.buttons[0].isConnected)clearBuildBoardUI();
+ const ui=sigilBoardUI;
+ ui.undoButton.disabled=clear.busy||!clear.history.length;
+ ui.hintButton.disabled=clear.busy||!clearLegalMoves().length;
+ if(!ui.relicPeek.hidden)clearUpdateRelicPeek(ui.relicPeek);
+ const targetTier=sigilVisits.tier<3?sigilVisits.tier+1:3,goal=SIGIL_TIER_REQUIREMENTS[targetTier];
+ const counts=sigilVisits.counts,progress=counts.reduce((sum,n)=>sum+Math.min(goal,n),0);
+ const missing=sigilVisits.tier<3?sigilMissingForTier(counts,goal).length:0;
+ const stage=sigilVisitStage(),phase=sigilVisits.phase;
+ ui.hudText.textContent=sigilVisits.tier===3?'🏆 Mastery III complete · simulator':`🏰 D${stage}→${stage+1} · ${phase} · Tier ${['','I','II','III'][targetTier]} ${progress}/${goal*24} · 🎯 ${missing} missing`;
+ const expeditionFinished=!clear.busy&&clearLegalMoves().length===0;
+ for(let i=0;i<48;i++){
+  const btn=ui.buttons[i],v=clear.tiles[i],r=Math.floor(i/6),locked=r<8-clear.unlocked,gone=v===null;
+  btn.textContent=gone?'':symbols[v%symbols.length];
+  btn.className=gone?'matched':locked?'locked':clear.hint&&clear.hint.includes(i)?'revealed hinted':clear.selected===i?'selected':'revealed';
+  btn.disabled=locked||gone||expeditionFinished;
+  btn.setAttribute('aria-label',gone?'Empty space':locked?'Visible locked relic, row '+(r+1):'Relic '+(v+1)+', row '+(r+1));
+ }
+ for(let r=0;r<8;r++){
+  const {span,ico}=ui.lockRows[r],locked=r<8-clear.unlocked;
+  span.className=locked?'closed':'open';ico.textContent=locked?'🔒':'🔓';
+  span.setAttribute('aria-label',(locked?'Row locked ':'Row unlocked ')+(r+1));
+  // The previous implementation supplied a second text node: LOCK/OPEN.
+  if(span.childNodes.length===1)span.append(document.createTextNode(locked?'LOCK':'OPEN'));
+  else span.lastChild.textContent=locked?'LOCK':'OPEN';
+ }
+ ui.feedback.textContent=message||'Match pairs or swap adjacent tiles; the board stays in place.';
+ if(clear.lastDiscovery){ui.feedback.textContent=clear.lastDiscovery;clear.lastDiscovery=''}
+ // All variable-height information is located BELOW the playfield.
+ ui.inner.replaceChildren(sigilVisitPanel());
+ const practiceTier=clearLedger.every(n=>n>=5)?null:clearLedger.every(n=>n>=3)?3:clearLedger.every(n=>n>=1)?2:1;
+ const practiceProgress=practiceTier===null?'Complete':clearTierProgress([0,1,3,5][practiceTier])+'/'+[0,24,72,120][practiceTier];
+ ui.ledgerSummary.textContent='💎 Shattered Sigil · Practice Progress Ledger · '+(practiceTier===null?'All relics mastered':'Tier '+['','I','II','III'][practiceTier]+' '+practiceProgress);
+ // Only redraw the potentially long ledger when it is actually visible.
+ if(ui.ledger.open)ui.collection.replaceChildren(clearCollectionPanel());
+ if(!clear.busy&&clear.selected<0)clearCheckpoint();
+ if(expeditionFinished)clearDrawExpeditionSummary()
+}
+// One modal summary per finished expedition. Keep the end state in view
+// instead of rendering results below the scrolling playfield.
+let sigilDialog=null;
+function closeSigilDialog(){if(!sigilDialog)return;const dialog=sigilDialog;sigilDialog=null;if(dialog.open)dialog.close();dialog.remove()}
+function clearDrawExpeditionSummary(){
+ const collected=clear.cleared/2,remaining=(48-clear.cleared)/2,complete=remaining===0;
+ // An already-open modal remains stable through redraws.
+ if(sigilDialog?.open)return;
+ const dialog=document.createElement('dialog');dialog.className='sigil-expedition-dialog';dialog.setAttribute('aria-label','Shattered Sigil expedition results');
+ const title=document.createElement('h3');title.textContent=complete?'🏆 All Relics Recovered!':'💎 Expedition Complete!';dialog.append(title);
+ const intro=document.createElement('p');intro.textContent=complete?'Every pair recovered from this board!':'No more legal moves. Your discoveries count, even without clearing the entire board.';dialog.append(intro);
+ const stat=document.createElement('div');stat.className='sigil-expedition-stat';
+ const big=document.createElement('strong');big.textContent=collected+' / 24';stat.append(big);
+ const details=document.createElement('div');details.textContent='pairs collected · '+remaining+' remaining · '+clear.moves+' moves';stat.append(details);dialog.append(stat);
+ const note=document.createElement('p');note.className='clear-collection-note';note.textContent='Testing Lab: practice quantities persist. Expand realm visit details below the board to test hypothetical tier awards; no campaign rewards are granted.';dialog.append(note);
+ const actions=document.createElement('div');actions.className='sigil-expedition-actions';
+ if(clear.history.length){const undo=document.createElement('button');undo.textContent='↶ Undo last move';undo.onclick=()=>{closeSigilDialog();clearUndo()};actions.append(undo)}
+ const another=document.createElement('button');another.textContent='▶ Play another board';another.className='gold';another.onclick=()=>{closeSigilDialog();const select=$('layout'),options=[...select.options].map(o=>o.value);select.value=options[(options.indexOf(select.value)+1)%options.length];clearNew()};actions.append(another);
+ const replay=document.createElement('button');replay.textContent='↻ Replay this board';replay.onclick=()=>{closeSigilDialog();clearNew()};actions.append(replay);
+ dialog.append(actions);document.body.append(dialog);sigilDialog=dialog;
+ dialog.addEventListener('cancel',event=>event.preventDefault()); // Require a clear decision; avoid losing the summary via Escape.
+ dialog.showModal();another.focus();
+}
+
+function clearTap(i){
+ if(clear.busy||clear.tiles[i]===null||Math.floor(i/6)<8-clear.unlocked)return;
+ if(clear.selected<0){clear.selected=i;clearDraw('Select a neighboring matching tile (diagonals count), or an orthogonal neighbor to swap. Opposite edges always connect.');return}
+ const j=clear.selected;clear.selected=-1;
+ if(i===j){clearDraw();return}
+ if(clear.tiles[i]===clear.tiles[j]&&clearAdjacent(i,j)){
+  clearSave();clear.moves++;clearAnimate(new Set([i,j]),()=>{clearRemove(new Set([i,j]));clearDraw(clear.cleared===48?'🏆 All tiles cleared in '+clear.moves+' moves!':'✨ Neighboring pair cleared. Gravity affects every row.')});
+  return;
+ }
+ if(!clearAdjacent(i,j,false)){
+  clearDraw('Choose an adjacent tile above, below, left or right to swap (including opposite edges).');return;
+ }
+ clear.moves++;
+ [clear.tiles[i],clear.tiles[j]]=[clear.tiles[j],clear.tiles[i]];
+ // A valid swap must create a matching neighbor for one of the moved tiles.
+ // Compare the moved tile's new value with all eight neighbors, including
+ // tiles the player did not select. Do not compare position sets before/after.
+ const after=clearMatchesAt([i,j]);
+ const newMatch=after.size>0;
+ if(newMatch){
+  // Store the board as it existed before the swap for Undo.
+  [clear.tiles[i],clear.tiles[j]]=[clear.tiles[j],clear.tiles[i]];
+  clearSave();
+  clear.history[clear.history.length-1].moves--;
+  [clear.tiles[i],clear.tiles[j]]=[clear.tiles[j],clear.tiles[i]];
+  clearAnimate(after,()=>{clearRemove(after);clearDraw(clear.cleared===48?'🏆 Board cleared in '+clear.moves+' moves!':'✨ Swap made a neighboring match! Gravity applied.')});
+ }else{
+  clear.busy=true;clearDraw('↔️ No new match — swapping back…');
+  const token=epoch;timeout=setTimeout(()=>{
+   if(token!==epoch||game!=='clear')return;
+   [clear.tiles[i],clear.tiles[j]]=[clear.tiles[j],clear.tiles[i]];
+   clear.busy=false;clearDraw('No match — swap reversed.');
+  },400);
+ }
+}
+// Final boss sandbox: no changes to actual campaign or combat.
+let boss={};
+function bossStart(){
+ $('heading').textContent='🐉 Dungeon 30 — Timed Boss Prototype';
+ $('description').textContent='A timeout costs 15 HP but also adds 2 seconds to the next move in the same attempt. Beat the Titan in five hits. The clock updates once per second and uses elapsed time for accuracy.';
+ boss={attempt:0,seconds:10,hp:100,enemyHits:5,remaining:10,active:false,deadline:0};
+ boardAction('↻ Restart encounter',bossBegin);btn('▶ Start encounter',bossBegin);bossDraw()
+}
+function bossDraw(message){
+ status('❤️ '+boss.hp+'/100 HP · 🐉 '+boss.enemyHits+' hits left · '+boss.seconds+'s per turn');
+ $('game').replaceChildren();
+ const pane=document.createElement('div');pane.className='boss-encounter';
+ const icon=document.createElement('div');icon.className='boss-titan';icon.textContent='🐉';pane.append(icon);
+ const time=document.createElement('h2');time.id='bossclock';time.textContent=boss.active?'⏳ '+boss.remaining+'s remaining':'Earth Titan';pane.append(time);
+ const bar=document.createElement('div');bar.className='meter';bar.innerHTML='<i id="bossmeter"></i>';bar.querySelector('i').style.width=(boss.active?boss.remaining/boss.seconds*100:100)+'%';pane.append(bar);
+ const health=document.createElement('p');health.textContent='❤️ '+boss.hp+'/100 · Titan '+boss.enemyHits+'/5 hits';pane.append(health);
+ const feedback=document.createElement('div');feedback.className='boss-alert';feedback.textContent=message||'The Titan awaits.';pane.append(feedback);$('game').append(pane);
+ if(boss.active){const hit=btn('⚔️ Make a move',bossMove,'game');hit.className='gold'}
+}
+function bossBegin(){
+ cancel();boss.attempt++;boss.seconds=10;boss.hp=100;boss.enemyHits=5;boss.active=true;boss.remaining=boss.seconds;boss.deadline=Date.now()+boss.seconds*1000;bossDraw('Battle begins!');bossTick()
+}
+function bossTick(){
+ const token=epoch;
+ interval=setInterval(()=>{
+  if(token!==epoch||!boss.active)return;
+  boss.remaining=Math.max(0,Math.ceil((boss.deadline-Date.now())/1000));
+  if(!boss.remaining){bossTimeout();return}
+  const el=$('bossclock'),meter=$('bossmeter');if(el)el.textContent='⏳ '+boss.remaining+'s remaining';if(meter)meter.style.width=boss.remaining/boss.seconds*100+'%'
+ },1000)
+}
+function bossMove(){
+ if(!boss.active)return;
+ if(Date.now()>=boss.deadline){bossTimeout();return}
+ boss.enemyHits--;
+ if(!boss.enemyHits){cancel();boss.active=false;bossDraw('🏆 Earth Titan defeated!');return}
+ boss.remaining=boss.seconds;boss.deadline=Date.now()+boss.seconds*1000;bossDraw('⚔️ Direct hit! Countdown restarted.')
+}
+function bossTimeout(){
+ if(!boss.active)return;
+ boss.hp=Math.max(0,boss.hp-15);
+ if(!boss.hp){cancel();boss.active=false;bossDraw('💀 Defeat! A new attempt restarts at 10 seconds.');return}
+ boss.seconds+=2;boss.remaining=boss.seconds;boss.deadline=Date.now()+boss.seconds*1000;bossDraw('💥 TIME EXPIRED! −15 HP; next turn gets '+boss.seconds+' seconds!')
+}
+// Early playable sketches of the other proposed mini-games, accessible regardless of campaign progress.
+// Standalone dice adventure: local browser save, independent of campaign.
+
+/* Fog-of-war dice maze: separate save from the main adventure. */
+const diceBridgeParams=new URLSearchParams(location.search);
+const diceBridgeEnabled=diceBridgeParams.get('bridge')==='campaign';
+const diceBridgeReward=diceBridgeEnabled&&diceBridgeParams.get('mode')==='campaign';
+const diceBridgeStage=Number(diceBridgeParams.get('stage'))||0;
+const diceBridgeToken=diceBridgeParams.get('token')||'';
+const diceBridgeValidReward=diceBridgeReward&&diceBridgeStage>=15&&(diceBridgeStage-15)%30===0&&diceBridgeToken.length>0;
+let diceBridgeVictoryShown=false,diceBridgeClaimPending=false;
+const diceKey=diceBridgeEnabled?(diceBridgeValidReward?'dungeon-match-integration-dice-campaign-stage-'+diceBridgeStage+'-v1':'dungeon-match-integration-dice-practice-v1'):'dungeon-match-lab-dice-maze-v2';
+function diceBridgeReturn(){if(diceBridgeEnabled)parent.postMessage({source:'dungeon-dice-bridge-v1',type:'return',token:diceBridgeToken,stage:diceBridgeStage},location.origin)}
+function diceBridgeClaim(){
+ if(!diceBridgeValidReward||diceBridgeClaimPending||dice.phase!=='victory')return;
+ diceBridgeClaimPending=true;diceSave();
+ parent.postMessage({source:'dungeon-dice-bridge-v1',type:'claim',token:diceBridgeToken,stage:diceBridgeStage},location.origin)
+}
+function diceBridgeCelebrate(){
+ if(!diceBridgeEnabled||diceBridgeVictoryShown||dice.phase!=='victory')return;
+ if(!window.DungeonQuestCelebrate)return;
+ diceBridgeVictoryShown=true;
+ window.DungeonQuestCelebrate.show({
+  icon:'🎲',title:'Victory!',quest:'🎲 Trials of the Forgotten Keep',
+  achievement:'You overcame the keep and discovered its treasure.',
+  reward:diceBridgeValidReward?'🏆 Wayfinder Emblem':'🏅 D20 Maze Completed',
+  detail:diceBridgeValidReward?'One-time campaign trophy (no combat bonus assigned in this test).':'Practice completion · no campaign rewards.',
+  primaryLabel:diceBridgeValidReward?'🏆 Claim Wayfinder Emblem':'↶ Return to Campaign',
+  onPrimary:diceBridgeValidReward?diceBridgeClaim:diceBridgeReturn,
+  secondaryLabel:'Explore your result / Claim later'
+ })
+}
+
+const diceMap=[
+"#########",
+"#.......#",
+"#.###.#.#",
+"#...#.#.#",
+"###.#...#",
+"#...###.#",
+"#.#.....#",
+"#.......#",
+"#########"
+];
+const diceEvents={'1,3':'gate','3,3':'goblin','5,1':'safe','7,5':'trap','7,7':'treasure','1,7':'guardian'};
+let dice={};
+function diceFresh(){return {pos:[1,1],hp:12,luck:2,monsterHp:9,phase:'walk',log:'Explore the keep. Dark tiles reveal as you approach.',seen:[],done:[],checkpoint:null,rolls:0,advantage:false,critical:false,stance:null,enemyStance:null,combatBonus:0,guardianBoard:Array(9).fill(''),guardianTurn:'player'}}
+function diceSave(){try{localStorage.setItem(diceKey,JSON.stringify(dice))}catch(e){status('Storage unavailable: this session may not persist.')}}
+function diceLoad(){try{const x=JSON.parse(localStorage.getItem(diceKey));return x&&Array.isArray(x.pos)&&Array.isArray(x.seen)&&Array.isArray(x.done)&&typeof x.hp==='number'&&typeof x.phase==='string'?x:null}catch(e){return null}}
+function diceReveal(){for(let r=Math.max(0,dice.pos[0]-1);r<=Math.min(8,dice.pos[0]+1);r++)for(let c=Math.max(0,dice.pos[1]-1);c<=Math.min(8,dice.pos[1]+1);c++){const k=r+','+c;if(!dice.seen.includes(k))dice.seen.push(k)}}
+let diceEffects=true;
+function diceStart(){
+ $('heading').textContent='🎲 Trials of the Forgotten Keep — Maze';
+ $('description').textContent='Explore a 9×9 dungeon with fog of war. Roll D20 checks at doors and traps, outsmart a goblin with combat stances, play a rune guardian in Tic-Tac-Toe, find the safe-room checkpoint, and uncover treasure. Auto-saves on this browser; main-game progress stays untouched.';
+ diceBridgeVictoryShown=false;dice=diceLoad()||diceFresh();if(dice.phase==='walk'&&dice.guardianResult==='win'){const key=dice.pos.join(',');if(!dice.done.includes(key))dice.done.push(key);dice.guardianResult=null}if(dice.guardianThinking){dice.guardianThinking=false;dice.log='Resume your rune duel.'}diceReveal();diceSave();
+ const fx=document.createElement('label');fx.innerHTML='<input type="checkbox"> Battle animations';$('player-options').append(fx);diceEffects=!!sidequestBoardPref('diceEffects',true);fx.querySelector('input').checked=diceEffects;fx.querySelector('input').onchange=e=>{diceEffects=e.target.checked;sidequestSetBoardPref('diceEffects',diceEffects);diceDraw()};
+ boardAction('✦ New maze adventure',()=>{if(diceLoad()&&!confirm('Replace your saved maze adventure?'))return;dice=diceFresh();diceReveal();diceSave();diceDraw() });
+ boardAction('▶ Continue saved adventure',()=>{dice=diceLoad()||diceFresh();diceReveal();diceDraw()});
+ const checkpointAction=boardAction('↶ Return to checkpoint',diceRestore);checkpointAction.id='dice-board-checkpoint';checkpointAction.disabled=!dice.checkpoint;
+ diceDraw();if(dice.phase==='guardian'&&dice.guardianResult==='win')diceGuardianAutoContinue();
+}
+function diceRoll(sides=20){dice.rolls++;let n=1+Math.floor(Math.random()*sides);if(sides===20&&dice.advantage){dice.advantage=false;n=Math.max(n,1+Math.floor(Math.random()*20))}return n}
+function diceCheck(name,bonus,target){const n=diceRoll();const ok=n+bonus>=target;dice.log=name+': d20 '+n+' + '+bonus+' = '+(n+bonus)+' vs '+target+(ok?' — success!':' — failed.');return ok}
+function diceEvent(){return diceEvents[dice.pos.join(',')]}
+function diceMove(dr,dc){
+ if(dice.phase!=='walk')return;
+ const r=dice.pos[0]+dr,c=dice.pos[1]+dc;
+ if(!diceMap[r]||diceMap[r][c]==='#'||!diceMap[r][c]){dice.log='A stone wall blocks your way.';diceDraw();return}
+ dice.previous=dice.pos.slice();dice.pos=[r,c];diceReveal();
+ const key=dice.pos.join(','),ev=diceEvents[key];
+ if(ev&&!dice.done.includes(key)){dice.phase=ev==='safe'?'walk':ev==='goblin'?'stance':ev;dice.log=ev==='gate'?'A sealed gate bars your way. Choose how to open it.':ev==='goblin'?'A goblin leaps from the shadows!':ev==='safe'?'You found the safe room. Checkpoint saved and 3 HP restored.':ev==='trap'?'An ancient trap blocks the corridor!':ev==='guardian'?'A rune guardian challenges you to a three-in-a-row duel!':'A glittering vault awaits!';if(ev==='safe'){dice.done.push(key);dice.hp=Math.min(12,dice.hp+3);dice.checkpoint={pos:dieCopy(dice.pos),hp:dice.hp,luck:dice.luck,monsterHp:dice.monsterHp,done:dieCopy(dice.done),seen:dieCopy(dice.seen),rolls:dice.rolls,phase:'walk',advantage:false,critical:false,stance:null,enemyStance:null,combatBonus:0,guardianBoard:Array(9).fill(''),guardianTurn:'player'};}}
+ else dice.log='You explore the stone corridors.';
+ diceSave();diceDraw()
+}
+function dieCopy(x){return JSON.parse(JSON.stringify(x))}
+function diceHurt(n){dice.hp=Math.max(0,dice.hp-n);if(!dice.hp){dice.defeatSource=diceEvent()||dice.phase;dice.phase='defeat';dice.log+=' You have fallen in the keep.'}}
+function diceResolve(ok,damage){
+ const ev=diceEvent(),key=dice.pos.join(',');
+ if(ok){dice.done.push(key);dice.phase=ev==='treasure'?'victory':'walk';dice.log+=' '+(ev==='gate'?'The gate opens.':ev==='trap'?'You pass the trap safely.':'The treasure is yours!')}
+ else{diceHurt(damage);if(dice.phase!=='defeat')dice.log+=' You lose '+damage+' HP. Try again.'}
+ diceSave();diceDraw()
+}
+function diceAction(kind){
+ if(dice.phase==='gate'){const ok=diceCheck(kind,kind==='Strength'?3:2,kind==='Strength'?15:12);diceResolve(ok,2)}
+ else if(dice.phase==='trap'){const ok=diceCheck(kind,kind==='Dexterity'?2:1,kind==='Dexterity'?14:12);diceResolve(ok,3)}
+ else if(dice.phase==='goblin'&&kind==='attack'){
+  const n=diceRoll(),bonus=3+(dice.combatBonus||0);dice.combatBonus=0;dice.critical=n===20;dice.log='Attack d20 '+n+' +'+bonus+' = '+(n+bonus)+' vs defense 12. ';
+  if(n===20||n+bonus>=12){dice.phase='damage';dice.log+=dice.critical?'Critical! Roll two damage dice.':'Hit! Roll for damage.'}
+  else{dice.log+='Miss. ';diceCounter();if(dice.phase!=='defeat')dice.phase='stance'}
+  diceSave();diceDraw()
+ }else if(dice.phase==='damage'){
+  const amount=diceRoll(6)+(dice.critical?diceRoll(6):0);dice.critical=false;dice.monsterHp=Math.max(0,dice.monsterHp-amount);
+  dice.log='You deal '+amount+' damage. Goblin HP: '+dice.monsterHp+'/9.';
+  if(dice.monsterHp===0){dice.done.push(dice.pos.join(','));dice.phase='walk';dice.stance=null;dice.enemyStance=null;dice.log+=' The goblin is defeated!'}
+  else{dice.phase='stance';diceCounter()}
+  diceSave();diceDraw()
+ }
+}
+const diceStances=['Attack','Defend','Magic'];
+function diceStance(choice){
+ if(dice.phase!=='stance')return;
+ // Goblins favor Attack; this is shown to the player as a tactical clue.
+ const enemy=['Attack','Attack','Defend','Magic'][Math.floor(Math.random()*4)];
+ const beats={Attack:'Magic',Magic:'Defend',Defend:'Attack'};
+ dice.stance=choice;dice.enemyStance=enemy;
+ if(choice===enemy){dice.combatBonus=0;dice.log='Both chose '+choice+'. Standoff: no bonus.'}
+ else if(beats[choice]===enemy){dice.combatBonus=3;dice.log=choice+' counters '+enemy+'! Gain +3 on your next D20 attack.'}
+ else{dice.combatBonus=-2;dice.log='Goblin '+enemy+' counters your '+choice+'. Your next D20 attack takes −2.'}
+ dice.phase='goblin';diceSave();diceDraw()
+}
+function diceGuardianWin(board,mark){
+ const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+ return lines.some(line=>line.every(i=>board[i]===mark))
+}
+function diceGuardianMove(i){
+ if(dice.phase!=='guardian'||dice.guardianThinking||dice.guardianResult)return;
+ const b=dice.guardianBoard||Array(9).fill('');if(b[i])return;
+ b[i]='✦';dice.log='Your rune ✦ appears. The guardian studies your move…';
+ if(diceGuardianWin(b,'✦')){dice.guardianResult='win';dice.log='✨ Three in a row! You defeated the guardian. The passage opens shortly…';diceSave();diceDraw();diceGuardianAutoContinue();return}
+ if(b.every(Boolean)){dice.guardianResult='draw';dice.log='⚖️ A draw. Review the board, then play again or leave.';diceSave();diceDraw();return}
+ dice.guardianThinking=true;diceSave();diceDraw();
+ const token=epoch;
+ timeout=setTimeout(()=>{
+  if(token!==epoch||game!=='dice'||dice.phase!=='guardian'||!dice.guardianThinking)return;
+  dice.guardianThinking=false;
+  const options=b.map((v,j)=>v?-1:j).filter(j=>j>=0);
+  const winning=(mark)=>options.find(j=>{const trial=b.slice();trial[j]=mark;return diceGuardianWin(trial,mark)});
+  // Slightly imperfect so this challenge remains winnable.
+  const pick=winning('◈')??(Math.random()<.82?winning('✦'):undefined)??([4,0,2,6,8,1,3,5,7].find(j=>!b[j]));
+  b[pick]='◈';
+  if(diceGuardianWin(b,'◈')){dice.guardianResult='lose';dice.log='💥 Guardian wins! You lose 2 HP when you continue or retry.'}
+  else if(b.every(Boolean)){dice.guardianResult='draw';dice.log='⚖️ The board is full. It is a draw. Try again or leave.'}
+  else dice.log='Guardian places ◈. Think carefully about your next rune.';
+  diceSave();diceDraw()
+ },diceEffects?1050:550)
+}
+function diceGuardianAutoContinue(){
+ const token=epoch;
+ timeout=setTimeout(()=>{
+  if(token!==epoch||game!=='dice'||dice.phase!=='guardian'||dice.guardianResult!=='win')return;
+  diceGuardianContinue('victory')
+ },2400)
+}
+function diceGuardianContinue(action){
+ if(dice.phase!=='guardian'||!dice.guardianResult)return;
+ const result=dice.guardianResult;dice.guardianResult=null;dice.guardianThinking=false;
+ if(result==='win'){
+  const key=Object.keys(diceEvents).find(k=>diceEvents[k]==='guardian')||dice.pos.join(',');
+  dice.pos=key.split(',').map(Number);if(!dice.done.includes(key))dice.done.push(key);
+  dice.phase='walk';dice.guardianBoard=Array(9).fill('');diceReveal();dice.log='🏆 Guardian defeated! You stand on its completed tile.'
+ }
+ else {
+  if(result==='lose'){dice.hp=Math.max(0,dice.hp-2);if(!dice.hp){dice.defeatSource='guardian';dice.phase='defeat';dice.log='The guardian’s attack defeated you.';diceSave();diceDraw();return}}
+  if(action==='exit'){diceLeaveEncounter();return}
+  dice.guardianBoard=Array(9).fill('');dice.log='A fresh rune board awaits. Take your time.'
+ }
+ diceSave();diceDraw()
+}
+function diceLeaveEncounter(){
+ if(dice.phase==='walk'||dice.phase==='victory'||dice.phase==='defeat')return;
+ dice.guardianThinking=false;dice.guardianResult=null;dice.guardianBoard=Array(9).fill('');
+ dice.phase='walk';dice.pos=Array.isArray(dice.previous)?dice.previous:[1,1];diceReveal();dice.log='You retreat to the corridor. Return when ready.';diceSave();diceDraw()
+}
+function diceSkipGuardian(){
+ if(dice.phase!=='guardian')return;
+ dice.guardianThinking=false;dice.guardianResult=null;dice.guardianBoard=Array(9).fill('');
+ const key=dice.pos.join(',');if(!dice.done.includes(key))dice.done.push(key);dice.phase='walk';dice.pos=Array.isArray(dice.previous)?dice.previous.slice():[1,1];dice.log='The guardian tile is marked complete; no trophy awarded in this test.';diceSave();diceDraw()
+}
+function diceCounter(){const n=diceRoll();if(n+2>=12){const dmg=diceRoll(4);dice.log+=' Goblin hits for '+dmg+' damage.';diceHurt(dmg)}else dice.log+=' Goblin misses.'}
+function diceLuck(){if(dice.luck<1||dice.advantage)return;dice.luck--;dice.advantage=true;dice.log='🍀 Advantage ready: next D20 rolls twice, keeping the higher result.';diceSave();diceDraw()}
+function diceRestore(){if(!dice.checkpoint)return;const cp=dieCopy(dice.checkpoint);dice={...dice,...cp,checkpoint:cp,log:'Returned to the safe room checkpoint.'};diceReveal();diceSave();diceDraw()}
+function diceDraw(){
+ if(diceBridgeEnabled&&dice.phase==='victory')diceBridgeCelebrate();
+ const cpAction=$('dice-board-checkpoint');if(cpAction)cpAction.disabled=!dice.checkpoint;
+ if(dice.phase==='guardian'){
+  const existing=$('game').querySelector('.dice-fight .guardian-grid');
+  if(existing){
+   status('❤️ '+dice.hp+'/12 · 🍀 '+dice.luck+' Luck · 🎲 '+dice.rolls+' rolls · '+dice.done.length+'/6 discoveries');
+   const panel=existing.closest('.dice-fight');
+   const call=panel.querySelector('.dice-callout');if(call)call.textContent=dice.log;
+   const splash=panel.querySelector('.dice-result-splash');
+   if(splash)splash.textContent=dice.guardianResult==='win'?'🏆 RUNE VICTORY!':dice.guardianResult==='lose'?'💀 GUARDIAN WINS':dice.guardianResult==='draw'?'⚖️ DRAW':dice.guardianThinking?'🔮 GUARDIAN THINKING…':'🔮 THREE IN A ROW';
+   existing.querySelectorAll('button').forEach((button,i)=>{button.textContent=(dice.guardianBoard||[])[i]||'·';button.disabled=!!dice.guardianBoard?.[i]||!!dice.guardianThinking||!!dice.guardianResult});
+   const controls=panel.querySelector('.dice-panel-controls');
+   if(controls){
+    controls.replaceChildren();
+    const action=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;controls.append(b)};
+    if(dice.guardianResult==='win'){const line=document.createElement('div');line.className='dice-auto-victory';line.textContent='✨ Victory! Returning to the maze…';controls.append(line)}
+    else if(dice.guardianResult){action('↻ Retry the rune duel',()=>diceGuardianContinue('retry'));action('↶ Retreat',()=>diceGuardianContinue('exit'))}
+    else if(dice.guardianThinking){const line=document.createElement('div');line.className='dice-auto-victory';line.textContent='The guardian is considering its move…';controls.append(line);action('⏭ Skip duel (lab only)',diceSkipGuardian)}
+    else action('⏭ Skip duel (lab only)',diceSkipGuardian);
+   }
+   const close=panel.querySelector('.dice-exit-x');if(close)close.hidden=dice.guardianResult==='win';
+   return;
+  }
+ }
+ status('❤️ '+dice.hp+'/12 · 🍀 '+dice.luck+' Luck · 🎲 '+dice.rolls+' rolls · '+dice.done.length+'/6 discoveries');
+ $('game').replaceChildren();$('actions').replaceChildren();
+ const board=document.createElement('div');board.className='grid dice-map';board.style.gridTemplateColumns='repeat(9,minmax(0,1fr))';
+ for(let r=0;r<9;r++)for(let c=0;c<9;c++){
+  const key=r+','+c,known=dice.seen.includes(key),here=dice.pos[0]===r&&dice.pos[1]===c,wall=diceMap[r][c]==='#',ev=diceEvents[key],done=dice.done.includes(key);
+  const b=document.createElement('button');b.type='button';b.className=!known?'fog':wall?'wall':here?(done?'hero completed-hero':'hero'):done?'completed':'floor';
+  b.textContent=!known?'':here?(done?'🧙✓':'🧙'):wall?'':ev?(done?'✓':({gate:'🚪',goblin:'👹',safe:'🛏️',trap:'⚠️',treasure:'💎',guardian:'🔮'}[ev])):'';
+  b.disabled=!known||wall||dice.phase!=='walk'||Math.abs(dice.pos[0]-r)+Math.abs(dice.pos[1]-c)!==1;
+  b.setAttribute('aria-label',!known?'Unexplored':wall?'Wall':here?'Your position':ev||'Passage');
+  if(!b.disabled)b.onclick=()=>diceMove(r-dice.pos[0],c-dice.pos[1]);
+  board.append(b)
+ }
+ const stage=document.createElement('div');stage.className='dice-stage';stage.append(board);
+ if(dice.phase!=='walk'){
+  const fight=document.createElement('div');fight.className='dice-fight'+(diceEffects?' dice-animate':'');
+  const title=document.createElement('div');title.className='dice-fight-title';
+  title.textContent=dice.phase==='guardian'||dice.phase==='defeat'&&dice.defeatSource==='guardian'?'🔮 RUNE GUARDIAN':dice.phase==='gate'||dice.phase==='defeat'&&dice.defeatSource==='gate'?'🚪 SEALED GATE':dice.phase==='trap'?'⚠️ TRAP':dice.phase==='treasure'?'💎 TREASURE':dice.phase==='victory'?'🏆 VICTORY':dice.phase==='defeat'?'💀 DEFEAT':'⚔️ GOBLIN BATTLE';
+  fight.append(title);
+  if(['stance','goblin','damage'].includes(dice.phase)||dice.phase==='defeat'&&dice.defeatSource==='goblin'){
+   const duel=document.createElement('div');duel.className='dice-duel';
+   const hero=document.createElement('div');hero.className='dice-combatant';hero.innerHTML='<strong>🧙 HERO</strong><div class="dice-health"><i></i></div><small></small>';
+   hero.querySelector('i').style.width=Math.max(0,dice.hp/12*100)+'%';hero.querySelector('small').textContent=dice.hp+'/12 HP';
+   const enemy=document.createElement('div');enemy.className='dice-combatant';enemy.innerHTML='<strong>👹 GOBLIN</strong><div class="dice-health enemy"><i></i></div><small></small>';
+   enemy.querySelector('i').style.width=Math.max(0,dice.monsterHp/9*100)+'%';enemy.querySelector('small').textContent=dice.monsterHp+'/9 HP';
+   const vs=document.createElement('span');vs.textContent='VS';duel.append(hero,vs,enemy);fight.append(duel);
+   if(dice.stance&&dice.enemyStance){
+    const choices=document.createElement('div');choices.className='dice-reveal';
+    const icons={Attack:'⚔️',Defend:'🛡️',Magic:'✨'};
+    choices.textContent=icons[dice.stance]+' '+dice.stance+'  ↔  '+icons[dice.enemyStance]+' '+dice.enemyStance;
+    fight.append(choices);
+   }
+  }
+  const call=document.createElement('div');call.className='dice-callout';call.textContent=dice.log;fight.append(call);const splash=document.createElement('div');splash.className='dice-result-splash';splash.textContent=dice.phase==='damage'?'🎲 HIT!':dice.phase==='victory'?'🏆 VICTORY!':dice.phase==='defeat'?'💀 DEFEAT':dice.phase==='guardian'?'🔮 THREE IN A ROW':dice.phase==='goblin'?(dice.combatBonus>0?'✨ ADVANTAGE +3':dice.combatBonus<0?'⚠️ COUNTERED −2':'⚔️ STANDOFF'):dice.phase==='stance'?'⚔️ CHOOSE YOUR MOVE':'🎲 MAKE YOUR CHOICE';fight.insertBefore(splash,call);
+  stage.append(fight);
+ }
+ $('game').append(stage);
+ const info=document.createElement('p');info.className='note';info.textContent=dice.log;if(dice.phase==='walk')$('game').append(info);
+ if(dice.phase==='walk'){
+  const pad=document.createElement('div');pad.className='dice-pad';$('actions').append(pad);
+  [['↑',-1,0],['←',0,-1],['↓',1,0],['→',0,1]].forEach(([label,dr,dc])=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>diceMove(dr,dc);pad.append(b)});
+  const help=document.createElement('p');help.className='muted';help.textContent='Move using arrows or tap an adjacent floor tile. Explored areas remain visible. Every move is saved.';$('game').append(help)
+ }else if(dice.phase==='gate'){
+  btn('💪 Strength +3 vs 15',()=>diceAction('Strength'));btn('🏹 Dexterity +2 vs 12',()=>diceAction('Dexterity'))
+ }else if(dice.phase==='stance'){
+  const t=document.createElement('p');t.className='muted';t.textContent='Attack > Magic · Magic > Defend · Defend > Attack. Winning earns +3; losing −2.';$('game').append(t);
+  diceStances.forEach(x=>btn(({Attack:'⚔️ ',Defend:'🛡️ ',Magic:'✨ '})[x]+x,()=>diceStance(x)));
+ }else if(dice.phase==='goblin'){
+  btn('🎲 Roll D20 attack ('+(3+(dice.combatBonus||0)>=0?'+':'')+(3+(dice.combatBonus||0))+')',()=>diceAction('attack'));const t=document.createElement('p');t.className='muted';t.textContent='Goblin HP '+dice.monsterHp+'/9 · Defense 12';$('game').append(t)
+ }else if(dice.phase==='damage')btn('🎲 Roll damage '+(dice.critical?'(2d6 critical)':'(d6)'),()=>diceAction('damage'));
+ else if(dice.phase==='trap'){btn('🏹 Dexterity +2 vs 14',()=>diceAction('Dexterity'));btn('👁️ Wisdom +1 vs 12',()=>diceAction('Wisdom'))}
+ else if(dice.phase==='guardian'){
+  const text=document.createElement('p');text.className='muted';text.textContent='✦ You · ◈ Guardian · Three in a row wins.';$('game').append(text);
+  const gb=document.createElement('div');gb.className='guardian-grid';const overlay=$('game').querySelector('.dice-fight');if(overlay){overlay.style.pointerEvents='auto';overlay.append(gb)}else $('actions').append(gb);
+  (dice.guardianBoard||Array(9).fill('')).forEach((v,i)=>{const b=document.createElement('button');b.textContent=v||'·';b.disabled=!!v||!!dice.guardianThinking||!!dice.guardianResult;b.onclick=()=>diceGuardianMove(i);gb.append(b)});
+  if(dice.guardianResult){if(dice.guardianResult!=='win'){btn('↻ Retry the rune duel',()=>diceGuardianContinue('retry'));btn('↶ Retreat',()=>diceGuardianContinue('exit'))}else{const cheer=document.createElement('p');cheer.className='dice-auto-victory';cheer.textContent='✨ Victory! Returning to the maze automatically…';$('actions').append(cheer)}}
+  else if(dice.guardianThinking){const message=document.createElement('p');message.className='muted';message.textContent='The guardian is considering its move…';$('actions').append(message)}
+  if(dice.guardianResult!=='win'){btn('⏭ Skip duel (lab only)',diceSkipGuardian)}
+ }
+ else if(dice.phase==='treasure'){btn('💎 Open treasure vault',()=>diceResolve(true,0))}
+ else if(dice.phase==='defeat'){if(dice.checkpoint){/* Checkpoint recovery is in Board Actions. */}btn('Restart maze',()=>{dice=diceFresh();diceReveal();diceSave();diceDraw()})}
+ else if(dice.phase==='victory')btn('🏆 Explore again',()=>{dice=diceFresh();diceReveal();diceSave();diceDraw()});
+ if(['gate','goblin','trap'].includes(dice.phase))btn('↶ Retreat',diceLeaveEncounter);
+ if(['gate','goblin','trap'].includes(dice.phase)&&dice.luck>0&&!dice.advantage)btn('🍀 Spend Luck: advantage on next D20',diceLuck);
+ // Checkpoint recovery is managed consistently in Board Actions.
+ if(dice.phase!=='walk'){
+  const panel=$('game').querySelector('.dice-fight');
+  if(panel){
+   panel.style.pointerEvents='auto';
+   if(!['defeat','victory'].includes(dice.phase)&&!(dice.phase==='guardian'&&dice.guardianResult==='win')){
+    const close=document.createElement('button');close.type='button';close.className='dice-exit-x';close.textContent='×';close.title='Leave encounter';close.setAttribute('aria-label','Leave encounter and return to the maze');close.onclick=diceLeaveEncounter;panel.append(close);
+   }
+   const controls=document.createElement('div');controls.className='dice-panel-controls';
+   while($('actions').firstChild)controls.append($('actions').firstChild);
+   panel.append(controls);
+  }
+ }
+}
+/* Eight rows of memory sequences; completed rows remain illuminated. */
+const runeGlyphs=['🔥','❄️','⚡','🌿','🌙','💎','🔮','⭐'];
+let rune={};
+const RUNE_SESSION_KEY='dungeon-match-lab-rune-session-v1';
+function runeValidSession(v){
+ if(!v||v.version!==1||!Number.isInteger(v.row)||v.row<0||v.row>8||
+  !Array.isArray(v.history)||v.history.length!==v.row||
+  !v.history.every((a,r)=>Array.isArray(a)&&a.length===Math.min(8,3+r)&&a.every(n=>Number.isInteger(n)&&n>=0&&n<8))||
+  !Array.isArray(v.sequence)||v.sequence.length>8||!v.sequence.every(n=>Number.isInteger(n)&&n>=0&&n<8)||
+  !Number.isInteger(v.input)||v.input<0||v.input>v.sequence.length||
+  !Number.isInteger(v.attempts)||v.attempts<1||v.attempts>3||
+  typeof v.showing!=='boolean'||typeof v.complete!=='boolean'||typeof v.celebrate!=='boolean'||typeof v.message!=='string'||v.message.length>300||
+  v.complete!==(v.row===8))return false;
+ return !v.sequence.length||v.sequence.length===Math.min(8,3+v.row);
+}
+function runeLoadProgress(){
+ try{const v=JSON.parse(localStorage.getItem(RUNE_SESSION_KEY)||'null');return runeValidSession(v)?v:null}catch(e){return null}
+}
+function runeStoreProgress(){
+ if(!rune||!Number.isInteger(rune.row))return;
+ const v={version:1,row:rune.row,history:rune.history.map(a=>a.slice()),sequence:rune.sequence.slice(),input:rune.input,attempts:rune.attempts,showing:rune.showing,complete:rune.complete,celebrate:rune.celebrate,message:rune.message};
+ try{localStorage.setItem(RUNE_SESSION_KEY,JSON.stringify(v))}catch(e){console.warn('Rune Trials checkpoint unavailable',e)}
+}
+function runeStart(fresh=false){
+ $('heading').textContent='🔮 Eight Rune Trials — 8×8 Memory Board';
+ $('description').textContent='Memorize the glowing runes, then repeat them using the rune buttons. Completed rows retain their rune icons greyed out. Unused cells stay blank. Three attempts per row; mistakes never erase completed rows.';
+ // Create stable elements once per Rune session; updating them in place avoids
+ // losing the focused button and triggering browser scroll anchoring.
+ $('controls').replaceChildren();$('actions').replaceChildren();$('game').replaceChildren();$('player-options').replaceChildren();
+ const saved=fresh?null:runeLoadProgress();
+ rune=saved?{...saved,history:saved.history.map(a=>a.slice()),sequence:saved.sequence.slice(),auto:true}:
+  {row:0,sequence:[],history:[],input:0,attempts:3,showing:false,complete:false,celebrate:false,auto:true,message:'Begin Row 1 to illuminate the board.'};
+ if(!$('board-actions-list').children.length)boardAction('↻ Restart rune trials',()=>{cancel();runeStart(true)});
+ const autoLabel=document.createElement('label'),autoCheck=document.createElement('input');
+ autoCheck.type='checkbox';autoCheck.checked=!!sidequestBoardPref('runeAuto',true);rune.auto=autoCheck.checked;autoCheck.onchange=()=>{rune.auto=autoCheck.checked;sidequestSetBoardPref('runeAuto',autoCheck.checked)};
+ autoLabel.append(autoCheck,document.createTextNode(' Automatically advance after row celebration'));$('player-options').append(autoLabel);
+ const board=document.createElement('div');board.className='grid rune-board';
+ board.style.gridTemplateColumns='repeat(8,minmax(0,1fr))';
+ const cells=[];
+ for(let i=0;i<64;i++){const b=document.createElement('button');b.type='button';b.disabled=true;board.append(b);cells.push(b)}
+ const note=document.createElement('p');note.className='note rune-message';note.setAttribute('aria-live','polite');
+ $('game').append(board,note);
+ const interaction=document.createElement('div');interaction.className='rune-interaction';
+ const action=document.createElement('button');action.type='button';action.className='rune-primary';
+ action.onclick=()=>{if(rune.complete){cancel();runeStart(true);return}rune.celebrate=false;runeNext()};
+ const pad=document.createElement('div');pad.className='rune-pad';
+ const choices=[];
+ runeGlyphs.forEach((glyph,i)=>{const b=document.createElement('button');b.type='button';b.textContent=glyph;b.setAttribute('aria-label','Rune '+(i+1));b.onclick=()=>runeTap(i);pad.append(b);choices.push(b)});
+ const study=document.createElement('p');study.className='muted rune-study';study.textContent='Study the current row. The runes will hide shortly.';
+ interaction.append(action,pad,study);$('actions').append(interaction);
+ rune.ui={cells,note,action,pad,choices,study};
+ runeDraw();
+ if(saved&&rune.showing)runeResumeShowing();
+ else if(saved&&rune.celebrate&&rune.auto)runeResumeCelebration();
+}
+function runeResumeShowing(){
+ // Re-display the same sequence on return, rather than generating another pattern.
+ const token=epoch;
+ timeout=setTimeout(()=>{if(token!==epoch||game!=='rune')return;rune.showing=false;rune.message='Repeat the sequence in order.';runeDraw()},1500+700*rune.sequence.length);
+}
+function runeResumeCelebration(){
+ const token=epoch;
+ timeout=setTimeout(()=>{if(token!==epoch||game!=='rune'||document.hidden)return;rune.celebrate=false;runeNext()},1700)
+}
+function runeNext(){
+ if(rune.row>=8||rune.showing)return;
+ cancel();rune.sequence=Array.from({length:Math.min(8,3+rune.row)},()=>Math.floor(Math.random()*8));rune.input=0;rune.showing=true;rune.celebrate=false;rune.message='Memorize the rune sequence!';
+ runeDraw();
+ runeResumeShowing()
+}
+function runeTap(i){
+ if(rune.showing||!rune.sequence.length||rune.complete)return;
+ if(i!==rune.sequence[rune.input]){
+  rune.attempts--;rune.sequence=[];rune.input=0;
+  rune.message=rune.attempts?'Incorrect rune. '+rune.attempts+' attempts remaining; retry this row.':'Three attempts used. Row resets; previous rows remain complete.';
+  if(!rune.attempts)rune.attempts=3;
+  runeDraw();return
+ }
+ rune.input++;
+ if(rune.input===rune.sequence.length){rune.history.push(rune.sequence.slice());rune.row++;rune.sequence=[];rune.input=0;rune.attempts=3;rune.complete=rune.row===8;rune.celebrate=!rune.complete;rune.message=rune.complete?'🏆 All eight rows complete!':'✨ ROW COMPLETE! Enjoy your runes…'}
+ else rune.message='Correct '+rune.input+'/'+rune.sequence.length+' runes.';
+ runeDraw();
+ if(rune.celebrate&&rune.auto)runeResumeCelebration()
+}
+function runeDraw(){
+ status('🔮 Rows completed '+rune.row+'/8 · '+(rune.complete?'Victory!':'Row '+(rune.row+1)+' · '+rune.attempts+' attempts'));
+ const ui=rune.ui;if(!ui)return;
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+  const b=ui.cells[r*8+c];
+  b.className=r<rune.row?(c<rune.history[r].length?(r===rune.row-1&&rune.celebrate?'rune-celebrate':'rune-done'):'rune-future'):r===rune.row&&c<Math.min(8,3+r)?'rune-current':'rune-future';
+  b.textContent=r<rune.row?(c<rune.history[r].length?runeGlyphs[rune.history[r][c]]:''):r===rune.row?(rune.showing?(c<rune.sequence.length?runeGlyphs[rune.sequence[c]]:''):(c<rune.sequence.length?(c<rune.input?'✓':'✧'):'')):'';
+ }
+ ui.note.textContent=rune.message;
+ const primary=rune.complete||!rune.sequence.length;
+ const selecting=!rune.complete&&rune.sequence.length&&!rune.showing;
+ ui.action.textContent=rune.complete?'Play again':rune.celebrate?'▶ Continue now':'▶ Begin Row '+(rune.row+1);
+ ui.action.style.visibility=primary?'visible':'hidden';ui.action.disabled=!primary;
+ ui.pad.style.visibility=selecting?'visible':'hidden';
+ ui.choices.forEach(b=>b.disabled=!selecting);
+ ui.study.style.visibility=!primary&&!selecting?'visible':'hidden';
+ runeStoreProgress();
+}
+let vault={};
+const vaultColors=['Red','Blue','Green'];
+const vaultPrizes=[{name:'💎 Treasure',value:100},{name:'🗝️ Golden key',value:65},{name:'🕷️ Trap',value:-65}];
+function vaultStart(){
+ $('heading').textContent='🗝️ Treasure Vault — Make a Deal';
+ $('description').textContent='Choose a chest, see the host reveal another, then keep or switch. Bank your winnings or risk another round. Five rounds maximum. Free-play points only.';
+ boardAction('↻ New vault',vaultNew);vaultNew()
+}
+function vaultNew(){vault={round:1,bank:0,selected:-1,reveal:-1,phase:'choose',prizes:[],log:'Pick a colored chest. The host may reveal a trap and offer a trade.'};vaultRound()}
+function vaultRound(){vault.prizes=shuffle(vaultPrizes.slice());vault.selected=-1;vault.reveal=-1;vault.phase='choose';vaultDraw()}
+function vaultPick(i){
+ if(vault.phase!=='choose')return;
+ vault.selected=i;const others=[0,1,2].filter(j=>j!==i);
+ const traps=others.filter(j=>vault.prizes[j].value<0);
+ vault.reveal=traps.length?traps[0]:others[Math.floor(Math.random()*others.length)];
+ vault.phase='deal';const chatter=['A fascinating choice. I wonder if you will keep it…','You look confident! Confidence has never stopped a trap before.','What if I told you one of these boxes might change your fortunes?','I could tell you which chest I would take. But would you trust me?'];vault.log='🎩 Vaultmaster: “'+chatter[Math.floor(Math.random()*chatter.length)]+'” I shall reveal '+vaultColors[vault.reveal]+'… '+vault.prizes[vault.reveal].name+'. Now, keep or switch?';vaultDraw()
+}
+function vaultClaim(switchChest){
+ if(vault.phase!=='deal')return;
+ const i=switchChest?[0,1,2].find(j=>j!==vault.selected&&j!==vault.reveal):vault.selected;
+ vault.selected=i;const prize=vault.prizes[i];vault.bank=Math.max(0,vault.bank+prize.value);vault.phase='result';
+ const line=prize.value>0?'I never doubted you! Well… not out loud.':'A zonk! How terribly unfortunate. For you.';vault.log='🎩 “'+line+'” '+(switchChest?'You switched. ':'You stayed. ')+vaultColors[i]+' held '+prize.name+' ('+(prize.value>0?'+':'')+prize.value+').';vaultDraw()
+}
+function vaultExit(){vault.phase='end';vault.log='🏆 You banked '+vault.bank+' treasure points across '+vault.round+' round(s).';vaultDraw()}
+function vaultDraw(){
+ status('🗝️ Treasure Vault · Round '+vault.round+'/5 · Bank '+vault.bank);
+ $('game').replaceChildren();$('actions').replaceChildren();
+ const frame=document.createElement('div');frame.className='vault-board';
+ const header=document.createElement('div');header.className='vault-header';header.textContent='🎩 THE VAULTMASTER SAYS…';frame.append(header);
+ const chests=document.createElement('div');chests.className='vault-chests';
+ vaultColors.forEach((name,i)=>{
+  const button=document.createElement('button');button.type='button';button.className='vault-chest chest-'+name.toLowerCase();
+  if(i===vault.selected)button.classList.add('vault-picked');
+  const seen=i===vault.reveal||vault.phase==='result'&&i===vault.selected;
+  const image=document.createElement('span');image.className='vault-emoji';image.textContent=seen?'🎁':'🧰';
+  const title=document.createElement('strong');title.textContent=name;
+  const clue=document.createElement('small');clue.textContent=seen?vault.prizes[i].name:(i===vault.selected?'YOUR PICK':'?');
+  button.append(image,title,clue);button.disabled=vault.phase!=='choose';button.onclick=()=>vaultPick(i);chests.append(button)
+ });
+ frame.append(chests);const result=document.createElement('div');result.className='vault-result';result.textContent=vault.log;frame.append(result);$('game').append(frame);
+ if(vault.phase==='deal'){btn('🎁 Keep '+vaultColors[vault.selected],()=>vaultClaim(false));btn('🔄 Switch',()=>vaultClaim(true))}
+ else if(vault.phase==='result'){btn('🏦 Bank and leave',vaultExit);if(vault.round<5)btn('🎲 Risk another round',()=>{vault.round++;vaultRound()});else btn('🏆 Finish',vaultExit)}
+ else if(vault.phase==='end')btn('Play again',vaultNew)
+}
+let hasSigilCheckpoint=false;try{const c=JSON.parse(localStorage.getItem(CLEAR_SESSION_KEY)||'null');hasSigilCheckpoint=c?.version===1&&clearValidSnapshot(c.current)}catch(e){}
+sidequestInitAccessibility();sidequestInitSettingsWindow();
+if(diceBridgeEnabled){
+ $('dice-bridge-return').onclick=diceBridgeReturn;
+ document.querySelector('main>h1').hidden=true;
+ document.querySelector('main>p.note').hidden=true;
+ $('tabs').hidden=true;
+ $('testing-tools').hidden=true;
+}
+open(diceBridgeEnabled?'dice':hasSigilCheckpoint?'clear':'memory');
+if(diceBridgeEnabled){$('testing-tools').hidden=true}
+
+</script></body></html>
