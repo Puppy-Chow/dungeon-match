@@ -16,7 +16,7 @@ button{cursor:pointer}button:disabled{cursor:default;opacity:.48}button:focus-vi
 nav button{font-size:12px;line-height:1.2;padding:5px 2px}nav button[aria-selected=true]{background:#936422;border-color:#f8d68e;font-weight:750}
 #panel{padding:12px}.group{padding:10px;background:#21182d;border:1px solid #5d456d;border-radius:10px;margin-bottom:12px}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.tile{min-width:0;min-height:90px;background:#392b49;border:1px solid #79598f;border-radius:9px;padding:6px 3px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;overflow-wrap:anywhere}
-.tile .icon{font-size:27px;line-height:1.1}.tile .name{font-size:11px;line-height:1.2}.tile .rarity{font-size:10px;color:#d7c8e0}.tile.empty{background:#211b2c;border:1px dashed #655374;color:#9f92a8;opacity:.8}
+.tile .icon{font-size:clamp(32px,5.8vw,48px);line-height:1.1}.tile .name{font-size:clamp(13px,2.5vw,17px);font-weight:700;line-height:1.2}.tile .rarity{font-size:11px;color:var(--rarity,#d7c8e0)}.tile .slot{font-size:11px;text-transform:uppercase;color:#c6b5ce}.tile .rarity-mark{font-size:10px;letter-spacing:1px;color:var(--rarity,#d7c8e0)}.tile .secondary{font-size:11px;background:#35263f;border-color:#806890;padding:4px 9px;min-height:44px;margin-top:4px}.tile{padding:10px 4px;gap:5px}.tile.empty{background:#211b2c;border:1px dashed #655374;color:#9f92a8;opacity:.8}
 .tile[aria-pressed=true]{border:2px solid #f4d28a;background:#594329}.tile[data-rarity="Common"]{border-color:#8c9099}.tile[data-rarity="Uncommon"]{border-color:#6ed69c}.tile[data-rarity="Rare"]{border-color:#72b5ff}.tile[data-rarity="Epic"]{border-color:#c999ff}.tile[data-rarity="Legendary"]{border-color:#f4c76e}
 .slotgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.slotgrid .tile{min-height:86px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #584462}.row:last-child{border:0}.row strong{color:#f4d28a}.row .icon{font-size:25px}.row .name{flex:1;min-width:0}.row small{color:#c6b5ce}
@@ -63,7 +63,7 @@ footer{text-align:center;font-size:12px;color:#c6b5ce;margin:12px 0}
 <input id="file" type="file" accept=".json,application/json" hidden>
 <p class="muted">Only this separate journal is saved or replaced. Live and integration campaign data are never modified.</p>
 </details>
-<footer>Test-only data · No combat bonuses, actual shop purchases or campaign trophy claims</footer>
+<footer>Test-only data · Shared test rewards · no combat bonuses or actual shop purchases</footer>
 </main>
 <script src="./player-framework.js"></script>
 <script>
@@ -83,10 +83,13 @@ function describe(id,r){const n=F.catalog[id].name;if(r.duplicate)return 'Alread
  if(r.excess)return 'Potion limit: '+r.accepted+' stored; '+r.excess+' not accepted.';
  return F.catalog[id].kind==='empty'?'Empty chest — no item granted.':F.catalog[id].kind==='zonk'?'Zonk! No inventory space used.':'Received '+n+(r.accepted>1?' × '+r.accepted:'')+'.'}
 function group(parent,title,cls=''){const g=make('div','group '+cls);g.append(make('h3','',title));parent.append(g);return g}
+function markRarity(node,d){
+ if(d?.rarity){node.dataset.rarity=d.rarity;node.style.setProperty('--rarity',F.rarityColors[d.rarity]);node.append(make('span','rarity',d.rarity),make('span','rarity-mark',F.rarityMark(d)))}
+}
 function tile(x,where,label){
  const d=F.catalog[x?.id];const b=make(x?'button':'div','tile'+(!x?' empty':''));
  if(x){b.type='button';b.dataset.rarity=d.rarity;b.setAttribute('aria-pressed',String(selected===x.uid));b.setAttribute('aria-label',d.name+' '+d.rarity);b.onclick=()=>{selected=selected===x.uid?null:x.uid;render()}}
- b.append(make('span','icon',d?.icon||'·'),make('span','name',d?.name||label||'Empty'));if(d)b.append(make('span','rarity',d.rarity));
+ b.append(make('span','icon',d?.icon||'·'),make('span','name',d?.name||label||'Empty'));if(d)markRarity(b,d);
  where.append(b);return b;
 }
 function itemActions(parent,x,pending){
@@ -113,7 +116,7 @@ function renderGear(p,s){
  p.append(make('h2','','Equipped gear'));p.append(make('p','muted','Worn equipment does not use a backpack slot. No combat attributes are applied yet.'));
  for(const [heading,slots] of [['Offensive',['ring','necklace','hat']],['Defensive',['footwear','bottoms','tops']]]){
   const g=group(p,heading),grid=make('div','slotgrid');g.append(grid);
-  for(const slot of slots){const x=s.equipped[slot],d=x?F.catalog[x.id]:null;const b=make('div','tile');if(d)b.dataset.rarity=d.rarity;b.append(make('span','icon',d?.icon||'·'),make('span','name',slot[0].toUpperCase()+slot.slice(1)),make('span','rarity',d?.name||'Empty'));if(x)addButton(b,'Unequip',()=>attempt(()=>{store.unequip(slot);return d.name+' returned to backpack.'}));grid.append(b)}
+  for(const slot of slots){const x=s.equipped[slot],d=x?F.catalog[x.id]:null;const b=make('div','tile');if(d)b.dataset.rarity=d.rarity;b.append(make('span','slot',slot),make('span','icon',d?.icon||'·'),make('span','name',d?.name||'Empty'));if(d)markRarity(b,d);if(x)addButton(b,'Unequip',()=>attempt(()=>{store.unequip(slot);return d.name+' returned to backpack.'}),'secondary');grid.append(b)}
  }
 }
 const ledgerKeys=['dungeon-match-integration-vault-campaign-ledger-v1','dungeon-match-integration-vault-practice-ledger-v1'];
@@ -125,6 +128,7 @@ function importCollectibles(){
   if(!Array.isArray(entries))continue;
   for(const e of entries){
    if(!e||F.catalog[e.id]?.kind!=='collectible'||!Number.isInteger(e.stage)||!Number.isInteger(e.round)||typeof e.date!=='string'||!/^[0-9T:.Z-]+$/.test(e.date))continue;
+   if(e.rewardToken){skipped++;continue;}
    const token='test-ledger:'+key+':'+e.stage+':'+e.round+':'+e.id+':'+e.date;
    const r=give(e.id,1,'test-ledger',token);if(r.duplicate)skipped++;else accepted++;
   }
@@ -137,10 +141,10 @@ function renderCollection(p,s){
  for(const category of ['Plushies','Curiosities']){
   const g=group(p,category),grid=make('div','slotgrid');g.append(grid);
   for(const [id,d] of Object.entries(F.catalog).filter(([,d])=>d.kind==='collectible'&&d.group===category)){
-   const n=s.collection[id]||0,b=make('div','tile'+(!n?' empty':''));b.append(make('span','icon',n?d.icon:'?'),make('span','name',d.name),make('strong','',n?'× '+n:'Not found'));grid.append(b)
+   const n=s.collection[id]||0,b=make('div','tile'+(!n?' empty':''));b.append(make('span','icon',n?d.icon:'?'),make('span','name',d.name));markRarity(b,d);b.append(make('strong','',n?'× '+n:'Not found'));grid.append(b)
   }
  }
- const g=group(p,'Previous Vault test discoveries');g.append(make('p','muted','Copy plushies and curiosities found in the existing campaign or practice test ledger into this isolated journal. Safe to repeat; only newly recorded discoveries are added.'));
+ const g=group(p,'Previous Vault test discoveries');g.append(make('p','muted','Copy earlier (pre-inventory) plushies and curiosities from the test ledgers. New Vault rewards already go directly into this journal; repeat imports never duplicate them.'));
  addButton(g,'Collect earlier test discoveries',()=>attempt(importCollectibles),'primary')
 }
 function renderTrophies(p,s){
