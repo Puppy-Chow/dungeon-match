@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dungeon Match — Player Framework Lab</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui;color:#f6ecdc;background:#16101f}
+*{box-sizing:border-box}body{margin:0;padding:10px}main{max-width:680px;margin:auto}a{color:#f4d28a}
+h1{font:700 24px Georgia,serif;color:#f6d38b;margin:8px 0}h2{font-size:19px;color:#f6d38b;margin:12px 0 9px}h3{font-size:15px;margin:0 0 8px}p{margin:6px 0 12px;line-height:1.4}
+.muted{color:#c6b5ce;font-size:13px}.layout{background:#281e35;border:1px solid #755788;border-radius:14px;overflow:hidden}
+header{padding:14px 15px;background:linear-gradient(135deg,#382648,#21192d)}.sub{font-size:13px;color:#d0bfdf}
+.stats{display:flex;gap:12px;justify-content:space-between;align-items:center;margin-top:13px}.stats strong{color:#f4d28a;font-size:17px}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:9px 7px;border-bottom:1px solid #654a7b}
+button,input,select{font:inherit;color:#fff5e8;background:#443252;border:1px solid #9577aa;border-radius:8px;padding:9px;min-height:44px}
+button{cursor:pointer}button:disabled{cursor:default;opacity:.48}button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid #ffe0a0;outline-offset:2px}
+nav button{font-size:12px;line-height:1.2;padding:5px 2px}nav button[aria-selected=true]{background:#936422;border-color:#f8d68e;font-weight:750}
+#panel{padding:12px}.group{padding:10px;background:#21182d;border:1px solid #5d456d;border-radius:10px;margin-bottom:12px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.tile{min-width:0;min-height:90px;background:#392b49;border:1px solid #79598f;border-radius:9px;padding:6px 3px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;overflow-wrap:anywhere}
+.tile .icon{font-size:27px;line-height:1.1}.tile .name{font-size:11px;line-height:1.2}.tile .rarity{font-size:10px;color:#d7c8e0}.tile.empty{background:#211b2c;border:1px dashed #655374;color:#9f92a8;opacity:.8}
+.tile[aria-pressed=true]{border:2px solid #f4d28a;background:#594329}.tile[data-rarity="Common"]{border-color:#8c9099}.tile[data-rarity="Uncommon"]{border-color:#6ed69c}.tile[data-rarity="Rare"]{border-color:#72b5ff}.tile[data-rarity="Epic"]{border-color:#c999ff}.tile[data-rarity="Legendary"]{border-color:#f4c76e}
+.slotgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.slotgrid .tile{min-height:86px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #584462}.row:last-child{border:0}.row strong{color:#f4d28a}.row .icon{font-size:25px}.row .name{flex:1;min-width:0}.row small{color:#c6b5ce}
+.pending{background:#382b1d;border-color:#e1b763}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.actions button{flex:1 1 110px}
+.primary{background:#936422;border-color:#ead092;font-weight:700}.danger{border-color:#b67878;background:#5b303d}
+#feedback{font-size:13px;min-height:40px;padding:10px 13px;margin:0;border-top:1px solid #634979;background:#20182c;color:#efd8a1}
+.test-tools{margin:14px 0;border:1px solid #755788;border-radius:12px;padding:10px;background:#21192d}.test-tools summary{font-weight:750;color:#f4d28a;cursor:pointer}
+.test-tools label{display:block;margin:9px 0 3px;font-size:13px;color:#d7c8e0}.test-tools select{width:100%}.line{display:flex;gap:7px;align-items:center}.line select{flex:1;min-width:0}.line button{flex-shrink:0}
+footer{text-align:center;font-size:12px;color:#c6b5ce;margin:12px 0}
+@media(max-width:350px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.stats{flex-wrap:wrap}.line{flex-wrap:wrap}.line button{flex:1}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<a href="./campaign-integration-test.html">← Campaign integration test</a>
+<div class="layout">
+<header>
+<div class="sub">🧪 Isolated player framework test</div>
+<h1>Adventurer's Journal</h1>
+<div class="stats"><span>🪙 <strong id="gold">0</strong> Gold</span><span>🎒 <strong id="capacity">0 / 12</strong> slots</span></div>
+</header>
+<nav aria-label="Player journal">
+<button type="button" data-tab="backpack" aria-selected="true">🎒<br>Backpack</button>
+<button type="button" data-tab="gear" aria-selected="false">🛡️<br>Equipment</button>
+<button type="button" data-tab="collection" aria-selected="false">📖<br>Collection</button>
+<button type="button" data-tab="trophies" aria-selected="false">🏆<br>Trophies</button>
+</nav>
+<section id="panel" aria-label="Player journal panel"></section>
+<p id="feedback" role="status" aria-live="polite">Ready to test. Your campaign is unaffected.</p>
+</div>
+<details class="test-tools" open>
+<summary>🧪 Developer reward controls</summary>
+<p class="muted">Simulate a reward. Equipment and sale values are examples, not combat bonuses or final prices.</p>
+<label for="reward-source">Reward source</label>
+<select id="reward-source"><option value="vault">Treasure Vault</option><option value="monster">Monster reward</option><option value="shop">Future shop (simulation only)</option></select>
+<label for="reward-item">Item</label><div class="line"><select id="reward-item"></select><button id="grant" class="primary" type="button">Grant</button></div>
+<div class="actions"><button id="fill" type="button">Fill backpack</button><button id="plush" type="button">Find Baby Dragon</button></div>
+<label for="trophy-choice">Test trophy</label><div class="line"><select id="trophy-choice"></select><button id="grant-trophy" type="button">Award next tier</button></div>
+</details>
+<details class="test-tools">
+<summary>💾 Test backup and reset</summary>
+<div class="actions"><button id="export" type="button">Export JSON</button><button id="import" type="button">Import JSON</button><button id="reset" type="button" class="danger">Reset test journal</button></div>
+<input id="file" type="file" accept=".json,application/json" hidden>
+<p class="muted">Only this separate journal is saved or replaced. Live and integration campaign data are never modified.</p>
+</details>
+<footer>Test-only data · No combat bonuses, actual shop purchases or campaign trophy claims</footer>
+</main>
+<script src="./player-framework.js"></script>
+<script>
+'use strict';
+const F=window.DungeonPlayerFramework;
+const $=id=>document.getElementById(id);
+const store=F.create(localStorage);
+let tab='backpack',selected=null;
+const message=t=>{$('feedback').textContent=t};
+const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const addButton=(where,label,fn,cls='')=>{const b=make('button',cls,label);b.type='button';b.onclick=fn;where.append(b);return b};
+const unique=()=> 'lab:'+ (window.crypto?.randomUUID?.() || Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
+const attempt=fn=>{try{const text=fn();message(text||'Saved.')}catch(e){message(e.message)}render()};
+const give=(id,qty=1,source='test',token=unique())=>store.grant({id,qty,source,token});
+function describe(id,r){const n=F.catalog[id].name;if(r.duplicate)return 'Already recorded: '+n;
+ if(r.pending)return 'Found '+n+'. '+r.pending+' item(s) held in Pending Rewards.';
+ if(r.excess)return 'Potion limit: '+r.accepted+' stored; '+r.excess+' not accepted.';
+ return F.catalog[id].kind==='empty'?'Empty chest — no item granted.':F.catalog[id].kind==='zonk'?'Zonk! No inventory space used.':'Received '+n+(r.accepted>1?' × '+r.accepted:'')+'.'}
+function group(parent,title,cls=''){const g=make('div','group '+cls);g.append(make('h3','',title));parent.append(g);return g}
+function tile(x,where,label){
+ const d=F.catalog[x?.id];const b=make(x?'button':'div','tile'+(!x?' empty':''));
+ if(x){b.type='button';b.dataset.rarity=d.rarity;b.setAttribute('aria-pressed',String(selected===x.uid));b.setAttribute('aria-label',d.name+' '+d.rarity);b.onclick=()=>{selected=selected===x.uid?null:x.uid;render()}}
+ b.append(make('span','icon',d?.icon||'·'),make('span','name',d?.name||label||'Empty'));if(d)b.append(make('span','rarity',d.rarity));
+ where.append(b);return b;
+}
+function itemActions(parent,x,pending){
+ const d=F.catalog[x.id],box=group(parent,d.icon+' '+d.name+' · '+d.rarity);
+ box.append(make('p','muted','Equipment slot: '+d.slot+' · Example sale: '+d.sell+' Gold'));
+ const a=make('div','actions');box.append(a);
+ addButton(a,'Equip',()=>attempt(()=>{store.equip(x.uid);selected=null;return d.name+' equipped.'}),'primary');
+ if(pending)addButton(a,'Move to backpack',()=>attempt(()=>{store.transferPending(x.uid);selected=null;return 'Moved into backpack.'}));
+ addButton(a,'Sell +'+d.sell,()=>{if(confirm('Sell '+d.name+' for '+d.sell+' test Gold?'))attempt(()=>{const v=store.dispose(x.uid,true);selected=null;return 'Sold for '+v+' Gold.'})});
+ addButton(a,'Discard',()=>{if(confirm('Discard '+d.name+' permanently from this test journal?'))attempt(()=>{store.dispose(x.uid,false);selected=null;return 'Discarded.'})},'danger');
+}
+function renderBackpack(p,s){
+ const title=make('h2','','Backpack ('+s.backpack.length+'/'+s.capacity+')');p.append(title);
+ if(s.pending.length){const g=group(p,'⏳ Pending rewards ('+s.pending.length+')','pending');g.append(make('p','muted','These items are held safely until you equip, sell, discard, or move them into available space.'));const grid=make('div','tiles');g.append(grid);s.pending.forEach(x=>tile(x,grid))}
+ const grid=make('div','tiles');p.append(grid);for(let i=0;i<s.capacity;i++)tile(s.backpack[i],grid);
+ const x=[...s.backpack,...s.pending].find(x=>x.uid===selected);if(x)itemActions(p,x,s.pending.some(y=>y.uid===x.uid));
+ const g=group(p,'Potion pouch · up to 3 of each type');
+ for(const [id,d] of Object.entries(F.catalog).filter(([,d])=>d.kind==='potion')){
+  const r=make('div','row');r.append(make('span','icon',d.icon),make('span','name',d.name),make('strong','',(s.potions[id]||0)+'/3'));
+  const b=addButton(r,'Use (test)',()=>attempt(()=>{store.usePotion(id);return 'Used one '+d.name+' in the lab only.'}));b.disabled=!s.potions[id];g.append(r)
+ }
+}
+function renderGear(p,s){
+ p.append(make('h2','','Equipped gear'));p.append(make('p','muted','Worn equipment does not use a backpack slot. No combat attributes are applied yet.'));
+ for(const [heading,slots] of [['Offensive',['ring','necklace','hat']],['Defensive',['footwear','bottoms','tops']]]){
+  const g=group(p,heading),grid=make('div','slotgrid');g.append(grid);
+  for(const slot of slots){const x=s.equipped[slot],d=x?F.catalog[x.id]:null;const b=make('div','tile');if(d)b.dataset.rarity=d.rarity;b.append(make('span','icon',d?.icon||'·'),make('span','name',slot[0].toUpperCase()+slot.slice(1)),make('span','rarity',d?.name||'Empty'));if(x)addButton(b,'Unequip',()=>attempt(()=>{store.unequip(slot);return d.name+' returned to backpack.'}));grid.append(b)}
+ }
+}
+const ledgerKeys=['dungeon-match-integration-vault-campaign-ledger-v1','dungeon-match-integration-vault-practice-ledger-v1'];
+function importCollectibles(){
+ let accepted=0,skipped=0;
+ for(const key of ledgerKeys){
+  let entries;
+  try{entries=JSON.parse(localStorage.getItem(key)||'[]')}catch(e){continue}
+  if(!Array.isArray(entries))continue;
+  for(const e of entries){
+   if(!e||F.catalog[e.id]?.kind!=='collectible'||!Number.isInteger(e.stage)||!Number.isInteger(e.round)||typeof e.date!=='string'||!/^[0-9T:.Z-]+$/.test(e.date))continue;
+   const token='test-ledger:'+key+':'+e.stage+':'+e.round+':'+e.id+':'+e.date;
+   const r=give(e.id,1,'test-ledger',token);if(r.duplicate)skipped++;else accepted++;
+  }
+ }return accepted+' collectible discoveries added to the lab; '+skipped+' already recorded. No campaign rewards granted.'
+}
+function renderCollection(p,s){
+ const owned=Object.keys(s.collection).length,total=Object.values(s.collection).reduce((a,b)=>a+b,0);
+ p.append(make('h2','','Collection Book · '+owned+' unique / '+total+' owned'));
+ p.append(make('p','muted','Collectibles never consume backpack capacity. Duplicates add to your count.'));
+ for(const category of ['Plushies','Curiosities']){
+  const g=group(p,category),grid=make('div','slotgrid');g.append(grid);
+  for(const [id,d] of Object.entries(F.catalog).filter(([,d])=>d.kind==='collectible'&&d.group===category)){
+   const n=s.collection[id]||0,b=make('div','tile'+(!n?' empty':''));b.append(make('span','icon',n?d.icon:'?'),make('span','name',d.name),make('strong','',n?'× '+n:'Not found'));grid.append(b)
+  }
+ }
+ const g=group(p,'Previous Vault test discoveries');g.append(make('p','muted','Copy plushies and curiosities found in the existing campaign or practice test ledger into this isolated journal. Safe to repeat; only newly recorded discoveries are added.'));
+ addButton(g,'Collect earlier test discoveries',()=>attempt(importCollectibles),'primary')
+}
+function renderTrophies(p,s){
+ p.append(make('h2','','Trophy Room · '+Object.keys(s.trophies).length+'/5'));
+ p.append(make('p','muted','One trophy per quest; mastery tiers replace rather than stack. All awards here are simulations.'));
+ for(const [id,d] of Object.entries(F.trophies)){
+  const n=s.trophies[id]||0,r=make('div','row');r.append(make('span','icon',n?d.icon:'🔒'),make('span','name',d.name),make('strong','',n?(d.max>1?'Tier '+n+'/'+d.max:'Earned'):'Locked'));p.append(r)
+ }
+}
+function render(){
+ const s=store.snapshot();$('gold').textContent=s.gold;$('capacity').textContent=s.backpack.length+' / '+s.capacity;
+ const p=$('panel');p.replaceChildren();document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));
+ ({backpack:renderBackpack,gear:renderGear,collection:renderCollection,trophies:renderTrophies})[tab](p,s);
+ if(store.warning)message(store.warning);
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;selected=null;render()});
+for(const [id,d] of Object.entries(F.catalog)){$('reward-item').append(new Option(d.icon+' '+d.name+(d.rarity?' · '+d.rarity:''),id))}
+for(const [id,d] of Object.entries(F.trophies)){$('trophy-choice').append(new Option(d.name,id))}
+$('grant').onclick=()=>attempt(()=>{const id=$('reward-item').value,kind=F.catalog[id].kind;tab=kind==='collectible'?'collection':'backpack';return describe(id,give(id,1,$('reward-source').value))});
+$('fill').onclick=()=>attempt(()=>{const s=store.snapshot(),n=Math.max(1,s.capacity-s.backpack.length);tab='backpack';return describe('copper-ring',give('copper-ring',n))});
+$('plush').onclick=()=>attempt(()=>{tab='collection';return describe('baby-dragon',give('baby-dragon',1,'vault'))});
+$('grant-trophy').onclick=()=>attempt(()=>{const id=$('trophy-choice').value,tier=Math.min(F.trophies[id].max,(store.snapshot().trophies[id]||0)+1);store.grantTrophy({id,tier,source:'test',token:unique()});tab='trophies';return F.trophies[id].name+' · tier '+tier+' (test only).'});
+$('export').onclick=()=>{const url=URL.createObjectURL(new Blob([store.exportData()],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='dungeon-match-player-framework-test.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);message('Test backup exported.')};
+$('import').onclick=()=>$('file').click();$('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;try{if(confirm('Replace this test journal with the selected backup?')){store.importData(await f.text());selected=null;render();message('Test backup restored.')}}catch(e){message(e.message)}finally{$('file').value=''}};
+$('reset').onclick=()=>{if(confirm('Reset this separate test journal? Campaign progress and Vault ledgers will be unaffected.'))attempt(()=>{store.reset();selected=null;return 'Test journal reset.'})};
+window.addEventListener('storage',e=>{if(e.key===F.STORAGE_KEY){store.refresh();render();message('Test journal refreshed from another tab.')}});
+render();
+</script>
+</body>
+</html>
