@@ -16,12 +16,12 @@
     'health-potion': {name:'Health Potion',icon:'❤️',kind:'potion'},
     'mana-potion': {name:'Mana Potion',icon:'🔮',kind:'potion'},
     'shield-potion': {name:'Shield Potion',icon:'🛡️',kind:'potion'},
-    'baby-dragon': {name:'Baby Dragon Plush',icon:'🐲',kind:'collectible',group:'Plushies'},
-    'mimic-plush': {name:'Mimic Plush',icon:'🧸',kind:'collectible',group:'Plushies'},
-    'baby-owlbear': {name:'Baby Owlbear Plush',icon:'🦉',kind:'collectible',group:'Plushies'},
-    'ancient-key': {name:'Ancient Key',icon:'🗝️',kind:'collectible',group:'Curiosities'},
-    moonstone: {name:'Moonstone Relic',icon:'🌙',kind:'collectible',group:'Curiosities'},
-    'sealed-scroll': {name:'Sealed Scroll',icon:'📜',kind:'collectible',group:'Curiosities'},
+    'baby-dragon': {name:'Baby Dragon Plush',icon:'🐲',kind:'collectible',rarity:'Common',group:'Plushies'},
+    'mimic-plush': {name:'Mimic Plush',icon:'🧸',kind:'collectible',rarity:'Rare',group:'Plushies'},
+    'baby-owlbear': {name:'Baby Owlbear Plush',icon:'🦉',kind:'collectible',rarity:'Uncommon',group:'Plushies'},
+    'ancient-key': {name:'Ancient Key',icon:'🗝️',kind:'collectible',rarity:'Common',group:'Curiosities'},
+    moonstone: {name:'Moonstone Relic',icon:'🌙',kind:'collectible',rarity:'Epic',group:'Curiosities'},
+    'sealed-scroll': {name:'Sealed Scroll',icon:'📜',kind:'collectible',rarity:'Legendary',group:'Curiosities'},
     'rubber-chicken': {name:'Rubber Chicken',icon:'🐔',kind:'zonk'},
     'empty-chest': {name:'Empty Chest',icon:'💨',kind:'empty'},
     'gold-25': {name:'25 Gold',icon:'🪙',kind:'gold',amount:25},
@@ -32,6 +32,14 @@
     'runic-bottoms': {name:'Runic Leggings',icon:'👖',kind:'equipment',slot:'bottoms',rarity:'Epic',sell:40},
     'dragon-top': {name:'Dragonweave Tunic',icon:'👕',kind:'equipment',slot:'tops',rarity:'Legendary',sell:80}
   };
+  Object.assign(catalog,{
+    'forest-dragon':{name:'Baby Forest Dragon Plush',icon:'🐲',kind:'collectible',group:'Plushies',rarity:'Uncommon'},
+    'frost-dragon':{name:'Baby Frost Dragon Plush',icon:'🐲',kind:'collectible',group:'Plushies',rarity:'Rare'},
+    'arcane-dragon':{name:'Baby Arcane Dragon Plush',icon:'🐲',kind:'collectible',group:'Plushies',rarity:'Epic'},
+    'golden-dragon':{name:'Baby Golden Dragon Plush',icon:'🐲',kind:'collectible',group:'Plushies',rarity:'Legendary'}
+  });
+  const rarityColors=Object.freeze({Common:'#a1a1aa',Uncommon:'#6ed69c',Rare:'#72b5ff',Epic:'#c999ff',Legendary:'#f4c76e'});
+  function rarityMark(def){const n=RARITIES.indexOf(def?.rarity)+1;return n?'◆'.repeat(n)+'◇'.repeat(5-n):''}
   const trophies = {
     clarity:{name:'Crystal of Clarity',icon:'🃏',quest:'Hall of Hidden Relics',max:3},
     sigil:{name:'Shattered Sigil Mastery',icon:'💎',quest:'Shattered Sigil',max:3},
@@ -88,6 +96,8 @@
     function read(){const raw=storage.getItem(STORAGE_KEY);if(raw===null)return fresh();const v=JSON.parse(raw);validate(v);return v}
     try{state=read()}catch(e){warning='Player data could not be loaded. Export or reset the test data before writing. '+e.message}
     function snapshot(){return copy(state)}
+    function notify(){if(typeof window!=='undefined'&&typeof window.dispatchEvent==='function')window.dispatchEvent(new Event('dungeon-player-framework-change'))}
+    function recent(limit=5){return Object.entries(state.receipts).filter(([,r])=>r.kind==='item'&&item(r.id)&&!['empty','zonk'].includes(item(r.id).kind)&&(r.accepted===undefined||r.accepted>0||r.pending>0)).slice(-limit).reverse().map(([token,r])=>({token,...r}))}
     function commit(fn){
       if(warning)fail(warning);
       const latest=read();
@@ -95,7 +105,7 @@
       const draft=copy(state), result=fn(draft);
       if(JSON.stringify(draft)===JSON.stringify(state))return result;
       draft.revision=addInt(state.revision,1);validate(draft);
-      storage.setItem(STORAGE_KEY,JSON.stringify(draft));state=draft;return result;
+      storage.setItem(STORAGE_KEY,JSON.stringify(draft));state=draft;notify();return result;
     }
     function grant({id,qty=1,source,token}){
       const def=item(id);if(!def||!isInt(qty,1,1000))fail('Invalid item reward.');
@@ -109,7 +119,7 @@
         else if(def.kind==='potion'){accepted=Math.min(qty,POTION_LIMIT-(s.potions[id]||0));excess=qty-accepted;if(accepted)s.potions[id]=(s.potions[id]||0)+accepted}
         else if(def.kind==='gold'){credit(s,def.amount*qty);accepted=qty}
         else accepted=qty; // Zonk/no prize can be logged without ownership.
-        return {duplicate:false,accepted,pending,excess};
+        Object.assign(s.receipts[token],{accepted,pending,excess});return {duplicate:false,accepted,pending,excess};
       })
     }
     function grantTrophy({id,tier=1,source,token}){
@@ -150,11 +160,11 @@
       validate(data.state);const draft=copy(data.state);
       draft.revision=addInt(Math.max(draft.revision,state.revision),1);
       // Never overwrites the campaign save; replacement is user-confirmed in the test UI.
-      storage.setItem(STORAGE_KEY,JSON.stringify(draft));state=draft;warning='';
+      storage.setItem(STORAGE_KEY,JSON.stringify(draft));state=draft;warning='';notify();
     }
-    function reset(){storage.removeItem(STORAGE_KEY);state=fresh();warning=''}
+    function reset(){storage.removeItem(STORAGE_KEY);state=fresh();warning='';notify()}
     function refresh(){if(warning)return;try{state=read()}catch(e){warning='Player data could not be reloaded: '+e.message}}
-    return {snapshot,grant,grantTrophy,equip,unequip,transferPending,dispose,usePotion,exportData,importData,reset,refresh,get warning(){return warning}};
+    return {snapshot,recent,grant,grantTrophy,equip,unequip,transferPending,dispose,usePotion,exportData,importData,reset,refresh,get warning(){return warning}};
   }
-  return Object.freeze({SCHEMA,BASE_CAPACITY,POTION_LIMIT,STORAGE_KEY,RARITIES,SLOTS,catalog,trophies,create,validate,fresh});
+  return Object.freeze({SCHEMA,BASE_CAPACITY,POTION_LIMIT,STORAGE_KEY,RARITIES,SLOTS,rarityColors,rarityMark,catalog,trophies,create,validate,fresh});
 });
