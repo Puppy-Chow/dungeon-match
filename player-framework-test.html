@@ -51,7 +51,7 @@ footer{text-align:center;font-size:12px;color:#c6b5ce;margin:12px 0}
 </div>
 <details class="test-tools" open>
 <summary>🧪 Developer reward controls</summary>
-<p class="muted">Simulate a reward. Equipment and sale values are examples, not combat bonuses or final prices.</p>
+<p class="muted">Simulate a reward. Equipment bonuses and sale values are provisional test values.</p>
 <label for="reward-source">Reward source</label>
 <select id="reward-source"><option value="vault">Treasure Vault</option><option value="monster">Monster reward</option><option value="shop">Future shop (simulation only)</option></select>
 <label for="reward-item">Item</label><div class="line"><select id="reward-item"></select><button id="grant" class="primary" type="button">Grant</button></div>
@@ -64,9 +64,9 @@ footer{text-align:center;font-size:12px;color:#c6b5ce;margin:12px 0}
 <input id="file" type="file" accept=".json,application/json" hidden>
 <p class="muted">Only this separate journal is saved or replaced. Live and integration campaign data are never modified.</p>
 </details>
-<footer>Test-only data · Shared test rewards · no combat bonuses or actual shop purchases<br>Artwork by <a href="https://game-icons.net/">Lorc and Delapouite</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>) and <a href="https://github.com/jdecked/twemoji">Twemoji contributors</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · <a href="https://github.com/Puppy-Chow/dungeon-match/blob/main/ASSET-CATALOG.md">Sources and adaptations</a></footer>
+<footer>Test-only data · Shared test rewards · combat bonuses enabled in the campaign test · no actual shop purchases<br>Artwork by <a href="https://game-icons.net/">Lorc and Delapouite</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>) and <a href="https://github.com/jdecked/twemoji">Twemoji contributors</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · <a href="https://github.com/Puppy-Chow/dungeon-match/blob/main/ASSET-CATALOG.md">Sources and adaptations</a></footer>
 </main>
-<script src="./player-framework.js?v=2.3.0"></script>
+<script src="./player-framework.js?v=2.5.0"></script>
 <script>
 'use strict';
 const F=window.DungeonPlayerFramework;
@@ -91,12 +91,12 @@ function markRarity(node,d){
 function tile(x,where,label){
  const d=F.catalog[x?.id];const b=make(x?'button':'div','tile'+(!x?' empty':''));
  if(x){b.type='button';b.dataset.rarity=d.rarity;b.setAttribute('aria-pressed',String(selected===x.uid));b.setAttribute('aria-label',d.name+' '+d.rarity);b.onclick=()=>{selected=selected===x.uid?null:x.uid;render()}}
- b.append(artIcon(d),make('span','name',d?.name||label||'Empty'));if(d)markRarity(b,d);
+ b.append(artIcon(d),make('span','name',d?.name||label||'Empty'));if(d){markRarity(b,d);if(F.equipmentBonusText?.(d))b.append(make('span','muted',F.equipmentBonusText(d)))}
  where.append(b);return b;
 }
 function itemActions(parent,x,pending){
  const d=F.catalog[x.id],box=group(parent,d.name+' · '+d.rarity);
- box.append(make('p','muted','Equipment slot: '+d.slot+' · Example sale: '+d.sell+' Gold'));
+ box.append(make('p','muted','Equipment slot: '+d.slot+' · Example sale: '+d.sell+' Gold'));if(F.equipmentBonusText?.(d))box.append(make('p','',F.equipmentBonusText(d)));
  const a=make('div','actions');box.append(a);
  addButton(a,'Equip',()=>attempt(()=>{store.equip(x.uid);selected=null;return d.name+' equipped.'}),'primary');
  if(pending)addButton(a,'Move to backpack',()=>attempt(()=>{store.transferPending(x.uid);selected=null;return 'Moved into backpack.'}));
@@ -115,10 +115,11 @@ function renderBackpack(p,s){
  }
 }
 function renderGear(p,s){
- p.append(make('h2','','Equipped gear'));p.append(make('p','muted','Worn equipment does not use a backpack slot. No combat attributes are applied yet.'));
+ p.append(make('h2','','Equipped gear'));p.append(make('p','muted','Worn equipment frees backpack space and grants these bonuses from your next combat move. Only equipped items count.'));
+ const active=F.SLOTS.map(slot=>F.equipmentBonusText?.(s.equipped[slot]?.id)).filter(Boolean);p.append(make('p','muted',active.length?'Active bonuses: '+active.join(' · '):'No active equipment bonuses.'));
  for(const [heading,slots] of [['Offensive',['ring','necklace','hat']],['Defensive',['footwear','bottoms','tops']]]){
   const g=group(p,heading),grid=make('div','slotgrid');g.append(grid);
-  for(const slot of slots){const x=s.equipped[slot],d=x?F.catalog[x.id]:null;const b=make('div','tile');if(d)b.dataset.rarity=d.rarity;b.append(make('span','slot',slot),artIcon(d),make('span','name',d?.name||'Empty'));if(d)markRarity(b,d);if(x)addButton(b,'Unequip',()=>attempt(()=>{store.unequip(slot);return d.name+' returned to backpack.'}),'secondary');grid.append(b)}
+  for(const slot of slots){const x=s.equipped[slot],d=x?F.catalog[x.id]:null;const b=make('div','tile');if(d)b.dataset.rarity=d.rarity;b.append(make('span','slot',slot),artIcon(d),make('span','name',d?.name||'Empty'));if(d){markRarity(b,d);if(F.equipmentBonusText?.(d))b.append(make('span','muted',F.equipmentBonusText(d)))}if(x)addButton(b,'Unequip',()=>attempt(()=>{store.unequip(slot);return d.name+' returned to backpack.'}),'secondary');grid.append(b)}
  }
 }
 const ledgerKeys=['dungeon-match-integration-vault-campaign-ledger-v1','dungeon-match-integration-vault-practice-ledger-v1'];
