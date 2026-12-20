@@ -66,7 +66,7 @@ footer{text-align:center;font-size:12px;color:#c6b5ce;margin:12px 0}
 </details>
 <footer>Test-only data · Shared test rewards · combat bonuses enabled in the campaign test · no actual shop purchases<br>Artwork by <a href="https://game-icons.net/">Lorc and Delapouite</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>) and <a href="https://github.com/jdecked/twemoji">Twemoji contributors</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · <a href="https://github.com/Puppy-Chow/dungeon-match/blob/main/ASSET-CATALOG.md">Sources and adaptations</a></footer>
 </main>
-<script src="./player-framework.js?v=2.6.0"></script>
+<script src="./player-framework.js?v=2.7.0"></script>
 <script>
 'use strict';
 const F=window.DungeonPlayerFramework;
@@ -157,9 +157,10 @@ function renderTrophies(p,s){
   const n=s.trophies[id]||0,r=make('div','row');r.append(artIcon(n?d:null,'🔒',{mastery:n?(d.max===1?3:n):0}),make('span','name',d.name),make('strong','',n?(d.max>1?'Tier '+n+'/'+d.max:'Earned'):'Locked'));p.append(r)
  }
 }
-function renderArt(p){
+function renderArt(p,s){
+ const discovered=new Set(F.equipmentDiscovered?.(s)||[]);
  p.append(make('h2','','Loot artwork gallery'),make('p','muted','Preview every reward without granting or changing your inventory. Equipment and collectible borders show rarity; trophy mastery is separate.'));
- for(const [title,defs] of [['Dragon rarity family',F.RARITIES.map(r=>Object.values(F.catalog).find(d=>d.group==='Plushies'&&d.rarity===r&&d.name.includes('Dragon'))).filter(Boolean)],...F.SLOTS.map(slot=>[slot[0].toUpperCase()+slot.slice(1)+' · equipment',F.RARITIES.map(r=>Object.values(F.catalog).find(d=>d.kind==='equipment'&&d.slot===slot&&d.rarity===r)).filter(Boolean)]),['Other collectibles',Object.values(F.catalog).filter(d=>d.kind==='collectible'&&!d.name.includes('Dragon'))],['Potions and other rewards',Object.values(F.catalog).filter(d=>['potion','gold','zonk','empty'].includes(d.kind))],['Trophies',Object.values(F.trophies)]]){const g=group(p,title),grid=make('div','slotgrid');g.append(grid);for(const d of defs){const b=make('div','tile');b.append(artIcon(d,'?',d.quest?{mastery:3}:{}),make('span','name',d.name));markRarity(b,d);if(d.kind==='equipment')b.append(make('span','muted',F.equipmentBonusText?.(d)||''));grid.append(b)}}
+ for(const [title,defs] of [['Dragon rarity family',F.RARITIES.map(r=>Object.values(F.catalog).find(d=>d.group==='Plushies'&&d.rarity===r&&d.name.includes('Dragon'))).filter(Boolean)],...F.SLOTS.map(slot=>[slot[0].toUpperCase()+slot.slice(1)+' · equipment',F.RARITIES.map(r=>Object.values(F.catalog).find(d=>d.kind==='equipment'&&d.slot===slot&&d.rarity===r)).filter(Boolean)]),['Other collectibles',Object.values(F.catalog).filter(d=>d.kind==='collectible'&&!d.name.includes('Dragon'))],['Potions and other rewards',Object.values(F.catalog).filter(d=>['potion','gold','zonk','empty'].includes(d.kind))],['Trophies',Object.values(F.trophies)]]){const g=group(p,title),grid=make('div','slotgrid');g.append(grid);for(const d of defs){const b=make('div','tile');b.append(artIcon(d,'?',d.quest?{mastery:3}:{}),make('span','name',d.name));markRarity(b,d);if(d.kind==='equipment'){b.append(make('span','muted',F.equipmentBonusText?.(d)||''));const id=Object.entries(F.catalog).find(([,v])=>v===d)?.[0];b.append(make('span','muted',discovered.has(id)?'Discovered':'Not yet found'))}grid.append(b)}}
  const credit=make('p','muted','Icons made by Lorc and Delapouite (Game-Icons.net, CC BY 3.0); color creature art by Twemoji contributors (CC BY 4.0). Recolored/adapted for Dungeon Match. ');const a=make('a','','Individual sources and licenses');a.href='./ASSET-CATALOG.md';credit.append(a);p.append(credit);
 }
 function render(){

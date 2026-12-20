@@ -86,6 +86,13 @@
     variants.forEach((v,i)=>{if(!v)return;const [id,name]=v;lootArt[id]={...lootArt[baseId],palette:tierPalettes[i]};catalog[id]={name,icon:base.icon,kind:'equipment',slot:base.slot,rarity:RARITIES[i],sell:[5,10,20,40,80][i],art:id,asset:base.asset};});
   }
   function equipmentCatalog(){return SLOTS.flatMap(slot=>RARITIES.map(rarity=>Object.entries(catalog).find(([,d])=>d.kind==='equipment'&&d.slot===slot&&d.rarity===rarity)).filter(Boolean))}
+  function equipmentDiscovered(s){const ids=new Set();for(const x of [...(s?.backpack||[]),...(s?.pending||[]),...Object.values(s?.equipped||{}).filter(Boolean)])if(catalog[x.id]?.kind==='equipment')ids.add(x.id);for(const r of Object.values(s?.receipts||{}))if(r.kind==='item'&&catalog[r.id]?.kind==='equipment'&&(r.accepted===undefined||r.accepted||r.pending))ids.add(r.id);return [...ids]}
+  // First-pass economy tuning; percentages are conditional on an equipment drop.
+  const lootRates=Object.freeze({ordinaryChance:0.30,bossChance:1,vaultEquipmentChance:0.35,
+    early:Object.freeze([70,25,5,0,0]),middle:Object.freeze([50,32,15,3,0]),late:Object.freeze([35,35,22,7,1]),endless:Object.freeze([30,34,25,9,2]),vault:Object.freeze([40,32,20,7,1])});
+  function rollEquipment(weights,rarityRoll,slotRoll){const total=weights.reduce((a,b)=>a+b,0);let n=Math.max(0,Math.min(0.999999999,rarityRoll))*total,tier=0;for(;tier<weights.length-1;tier++){if(n<weights[tier])break;n-=weights[tier]}const slot=SLOTS[Math.floor(Math.max(0,Math.min(0.999999999,slotRoll))*SLOTS.length)];return equipmentCatalog().find(([,d])=>d.slot===slot&&d.rarity===RARITIES[tier])?.[0]||null}
+  function lootUnit(seed,salt){let n=2166136261;for(const c of String(seed)+'|'+salt){n^=c.charCodeAt(0);n=Math.imul(n,16777619)}n^=n>>>16;n=Math.imul(n,0x7feb352d);n^=n>>>15;n=Math.imul(n,0x846ca68b);n^=n>>>16;return (n>>>0)/4294967296}
+  function monsterLoot(stage,battleId){if(!Number.isSafeInteger(stage)||stage<1||!battleId)return null;const boss=stage%5===0;if(!boss&&lootUnit(battleId,'drop')>=lootRates.ordinaryChance)return null;const effective=stage+(boss?1:0),weights=effective<=5?lootRates.early:effective<=15?lootRates.middle:effective<=30?lootRates.late:lootRates.endless;return rollEquipment(weights,lootUnit(battleId,'rarity'),lootUnit(battleId,'slot'))}
   const AVATARS=Object.freeze([['initials','Initials'],['baby-dragon','Dragon'],['mage-hat','Mage'],['trail-boots','Explorer'],['rune','Rune guardian'],['dice','Wayfinder']].map(Object.freeze));
   const defaultProfile=Object.freeze({name:'Adventurer',motto:'',avatar:'initials'});
   function profileOf(state){return state?.profile?{...state.profile}:{...defaultProfile}}
@@ -214,5 +221,5 @@
     function refresh(){if(warning)return;try{state=read()}catch(e){warning='Player data could not be reloaded: '+e.message}}
     return {snapshot,recent,setProfile,grant,grantTrophy,equip,unequip,transferPending,dispose,usePotion,exportData,importData,reset,refresh,get warning(){return warning}};
   }
-  return Object.freeze({SCHEMA,BASE_CAPACITY,POTION_LIMIT,STORAGE_KEY,RARITIES,SLOTS,rarityColors,rarityMark,equipmentRules,equipmentBonus,equipmentBonusText,equipmentBonuses,equipmentCatalog,AVATARS,profileOf,assetPolicies,artURI,paintIcon,catalog,trophies,create,validate,fresh});
+  return Object.freeze({SCHEMA,BASE_CAPACITY,POTION_LIMIT,STORAGE_KEY,RARITIES,SLOTS,rarityColors,rarityMark,equipmentRules,equipmentBonus,equipmentBonusText,equipmentBonuses,equipmentCatalog,equipmentDiscovered,lootRates,rollEquipment,monsterLoot,AVATARS,profileOf,assetPolicies,artURI,paintIcon,catalog,trophies,create,validate,fresh});
 });
