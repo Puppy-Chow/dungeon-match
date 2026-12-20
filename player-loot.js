@@ -114,8 +114,8 @@
   renderPotions(bag,s);
   heading(bag,'Recent finds');const recent=recentFinds(5);if(!recent.length)bag.append(el('p','small','No rewards yet.'));for(const r of recent)row(bag,F.catalog[r.id],'×'+r.qty,r.source==='vault'?'Treasure Vault':r.source==='monster'?'Monster reward':'Test reward');
 
-  heading(bag,'Equipped');for(const slot of F.SLOTS){const x=s.equipped[slot];if(x)row(bag,F.catalog[x.id],'',slot)}
-  heading(bag,'Backpack');for(const x of s.backpack)row(bag,F.catalog[x.id],'');journal(bag);
+  heading(bag,'Equipped · next move');let worn=0;for(const slot of F.SLOTS){const x=s.equipped[slot];if(x){worn++;row(bag,F.catalog[x.id],'',F.equipmentBonusText?.(x.id)||slot)}}if(!worn)bag.append(el('p','small','No equipment bonuses active.'));
+  heading(bag,'Backpack');for(const x of s.backpack)row(bag,F.catalog[x.id],'',F.equipmentBonusText?.(x.id));journal(bag);
   collection.append(el('div','summary',Object.keys(s.collection).length+' unique collectibles'));for(const [id,n] of Object.entries(s.collection))row(collection,F.catalog[id],'×'+n);if(!Object.keys(s.collection).length)collection.append(el('p','small','No collectibles yet.'));journal(collection);
   trophy.append(el('div','summary','Shared journal trophies · '+Object.keys(s.trophies).length+'/5'));for(const [id,d] of Object.entries(F.trophies))row(trophy,{...d,icon:s.trophies[id]?d.icon:'🔒',locked:!s.trophies[id],mastery:s.trophies[id]?(d.max===1?3:s.trophies[id]):0},s.trophies[id]?d.max>1?'Tier '+s.trophies[id]:'Earned':'Locked');journal(trophy);
   const last=recentFinds(5),lastSeenIndex=last.findIndex(r=>r.token===lastSeenToken);
