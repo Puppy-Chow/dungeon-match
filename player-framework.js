@@ -21,7 +21,7 @@
     'game-icons':Object.freeze({source:'Game-Icons.net (Lorc / Delapouite)',licenseStatus:'CC BY 3.0',commercialStatus:'cleared-with-attribution'}),
     'twemoji':Object.freeze({source:'Twemoji contributors',licenseStatus:'CC BY 4.0',commercialStatus:'cleared-with-attribution'})
   });
-  // Sample equipment, Gold amounts and sell values are test fixtures, not game balancing.
+  // Equipment combat bonuses are provisional; Gold and sell values remain test fixtures.
   const catalog = {
     'health-potion': {name:'Health Potion',icon:'❤️',kind:'potion'},
     'mana-potion': {name:'Mana Potion',icon:'🔮',kind:'potion'},
@@ -49,6 +49,17 @@
     'golden-dragon':{name:'Baby Golden Dragon Plush',icon:'🐲',kind:'collectible',group:'Plushies',rarity:'Legendary'}
   });
   const rarityColors=Object.freeze({Common:'#a1a1aa',Uncommon:'#6ed69c',Rare:'#72b5ff',Epic:'#c999ff',Legendary:'#f4c76e'});
+  const equipmentRules=Object.freeze({
+    ring:Object.freeze({key:'matchDamage',label:'Match damage',tiers:Object.freeze([1,2,3,5,8])}),
+    necklace:Object.freeze({key:'critDamage',label:'D20 damage',tiers:Object.freeze([5,10,15,20,25])}),
+    hat:Object.freeze({key:'manaGain',label:'Mana from matches',tiers:Object.freeze([5,10,15,20,25])}),
+    footwear:Object.freeze({key:'evade',label:'Attack evasion chance',tiers:Object.freeze([2,4,6,8,10])}),
+    bottoms:Object.freeze({key:'reduction',label:'Attack damage reduction',tiers:Object.freeze([2,4,6,8,10])}),
+    tops:Object.freeze({key:'armorGain',label:'Armor from matches',tiers:Object.freeze([5,10,15,20,25])})
+  });
+  function equipmentBonus(def){if(typeof def==='string')def=catalog[def];const rule=equipmentRules[def?.slot],i=RARITIES.indexOf(def?.rarity);return def?.kind==='equipment'&&rule&&i>=0?{key:rule.key,label:rule.label,percent:rule.tiers[i]}:null}
+  function equipmentBonusText(def){const b=equipmentBonus(def);return b?'+'+b.percent+'% '+b.label:''}
+  function equipmentBonuses(equipped={}){const out={};for(const slot of SLOTS){const rule=equipmentRules[slot],d=catalog[equipped?.[slot]?.id];out[rule.key]=d?.slot===slot?(equipmentBonus(d)?.percent||0):0}return out}
   function rarityMark(def){const n=RARITIES.indexOf(def?.rarity)+1;return n?'◆'.repeat(n)+'◇'.repeat(5-n):''}
   const trophies = {
     clarity:{name:'Crystal of Clarity',icon:'🃏',quest:'Hall of Hidden Relics',max:3},
@@ -182,5 +193,5 @@
     function refresh(){if(warning)return;try{state=read()}catch(e){warning='Player data could not be reloaded: '+e.message}}
     return {snapshot,recent,grant,grantTrophy,equip,unequip,transferPending,dispose,usePotion,exportData,importData,reset,refresh,get warning(){return warning}};
   }
-  return Object.freeze({SCHEMA,BASE_CAPACITY,POTION_LIMIT,STORAGE_KEY,RARITIES,SLOTS,rarityColors,rarityMark,assetPolicies,artURI,paintIcon,catalog,trophies,create,validate,fresh});
+  return Object.freeze({SCHEMA,BASE_CAPACITY,POTION_LIMIT,STORAGE_KEY,RARITIES,SLOTS,rarityColors,rarityMark,equipmentRules,equipmentBonus,equipmentBonusText,equipmentBonuses,assetPolicies,artURI,paintIcon,catalog,trophies,create,validate,fresh});
 });
