@@ -141,6 +141,8 @@ body[data-simple="true"] .clear-ledger-tier .clear-collection-note{display:none}
 .quest-titlebar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px}
 .quest-titlebar h2{margin:3px 0;min-width:0}
 .quest-gear{flex:none;width:46px;height:46px;border-radius:12px;padding:0;font-size:24px;background:#59416f;border:2px solid #b79acc;color:#ffe3ad}
+.quest-title-actions{display:flex;gap:7px;flex:none}.quest-info{flex:none;width:46px;height:46px;border-radius:12px;padding:0;font-size:24px;background:#3f526f;border:2px solid #9fc9ef;color:#fff0bd}
+.quest-info-content{padding:4px 18px 18px;overflow:auto}.quest-info-content h3{margin:14px 0 5px;color:#ffe1a1}.quest-info-content p{margin:0;color:#eadff0;line-height:1.5}
 .quest-gear:focus-visible,.quest-close:focus-visible{outline:3px solid #ffe580;outline-offset:2px}
 .quest-settings-dialog{position:fixed;inset:0;margin:auto;width:min(95vw,480px);max-width:480px;max-height:min(87dvh,760px);padding:0;border:2px solid #b79acc;border-radius:15px;background:#2c2139;color:#f7ebdb;box-shadow:0 20px 75px #000b;overflow:hidden}
 .quest-settings-dialog::backdrop{background:rgba(5,4,10,.75)}
@@ -277,6 +279,15 @@ function sidequestSettingsTab(tab){
   const on=button.dataset.settingsTab===tab;button.setAttribute('aria-selected',String(on));button.tabIndex=on?0:-1
  });
  for(const pane of ['display','board','game'])$('setting-pane-'+pane).hidden=pane!==tab;
+}
+function sidequestInitInfoWindow(){
+ const bar=document.querySelector('.quest-titlebar'),gear=$('quest-settings-trigger'),actions=document.createElement('div'),button=document.createElement('button'),dialog=document.createElement('dialog');
+ actions.className='quest-title-actions';button.type='button';button.id='quest-info-trigger';button.className='quest-info';button.textContent='ⓘ';button.setAttribute('aria-label','How to play this Side Quest');button.title='Game details';
+ dialog.id='quest-info-dialog';dialog.className='quest-settings-dialog';dialog.setAttribute('aria-labelledby','quest-info-title');dialog.innerHTML='<div class="quest-settings-window"><div class="quest-settings-head"><strong id="quest-info-title">ⓘ Side Quest Details</strong><button type="button" id="quest-info-close" class="quest-close" aria-label="Close game details">✕</button></div><div class="quest-info-content"><h3>Objective</h3><p id="quest-info-objective"></p><h3>How to play</h3><p id="quest-info-how"></p><h3>Rewards and progress</h3><p id="quest-info-reward"></p></div></div>';
+ gear.replaceWith(actions);actions.append(button,gear);document.body.append(dialog);
+ const details={memory:['Flip two cards at a time and clear every matching pair.','Complete the board within the optional attempt limit. Campaign victories upgrade the Crystal of Clarity; practice games do not award campaign rewards.'],clear:['Swap neighboring sigils to create matches and discover all 24 relic types. Gravity fills cleared spaces.','Your discovery collection persists between visits. Campaign mastery tiers improve match damage; practice preserves discoveries but does not claim a tier.'],boss:['Make each move before the timer expires and defeat the Earth Titan. A timeout costs health but adds two seconds to later moves.','This remains a final-boss prototype and does not alter the campaign save.'],dice:['Navigate the keep with D20 rolls, reach the checkpoint, and defeat the guardian.','A campaign victory earns the Wayfinder Emblem once. Practice games do not award the trophy.'],rune:['Watch each rune sequence, then repeat it in order. Complete all eight rows before using all three attempts.','Campaign victories raise Shield Mastery; the newest tier replaces the previous bonus. Practice games do not claim a tier.'],vault:['Choose a chest, then decide whether to keep it or switch after the reveal. Complete up to five rounds and bank each final choice.','Banked equipment, collectibles, potions, and Gold enter the Adventurer’s Journal. A campaign victory also earns Vault Explorer once.']};
+ button.onclick=()=>{const d=details[game]||['Complete the current challenge.','Campaign rewards are awarded only during an eligible realm transition.'];$('quest-info-title').textContent='ⓘ '+$('heading').textContent;$('quest-info-objective').textContent=$('description').textContent;$('quest-info-how').textContent=d[0];$('quest-info-reward').textContent=d[1];if(!dialog.open)dialog.showModal()};
+ $('quest-info-close').onclick=()=>dialog.close();dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close()});
 }
 function sidequestInitSettingsWindow(){
  const dialog=$('quest-settings-dialog'),gear=$('quest-settings-trigger');
@@ -1464,7 +1475,7 @@ function vaultDraw(animateIndex=-1){
  if(vault.phase==='end')vaultCelebrate()
 }
 let hasSigilCheckpoint=false;try{const c=JSON.parse(localStorage.getItem(CLEAR_SESSION_KEY)||'null');hasSigilCheckpoint=c?.version===1&&clearValidSnapshot(c.current)}catch(e){}
-sidequestInitAccessibility();sidequestInitSettingsWindow();
+sidequestInitAccessibility();sidequestInitInfoWindow();sidequestInitSettingsWindow();
 if(vaultBridgeEnabled){document.body.classList.add('vault-bridge');$('vault-bridge-return').onclick=vaultReturn;$('tabs').hidden=true}
 open(vaultBridgeEnabled?'vault':hasSigilCheckpoint?'clear':'memory');
 </script></body></html>
