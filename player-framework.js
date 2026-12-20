@@ -93,6 +93,11 @@
   function rollEquipment(weights,rarityRoll,slotRoll){const total=weights.reduce((a,b)=>a+b,0);let n=Math.max(0,Math.min(0.999999999,rarityRoll))*total,tier=0;for(;tier<weights.length-1;tier++){if(n<weights[tier])break;n-=weights[tier]}const slot=SLOTS[Math.floor(Math.max(0,Math.min(0.999999999,slotRoll))*SLOTS.length)];return equipmentCatalog().find(([,d])=>d.slot===slot&&d.rarity===RARITIES[tier])?.[0]||null}
   function lootUnit(seed,salt){let n=2166136261;for(const c of String(seed)+'|'+salt){n^=c.charCodeAt(0);n=Math.imul(n,16777619)}n^=n>>>16;n=Math.imul(n,0x7feb352d);n^=n>>>15;n=Math.imul(n,0x846ca68b);n^=n>>>16;return (n>>>0)/4294967296}
   function monsterLoot(stage,battleId){if(!Number.isSafeInteger(stage)||stage<1||!battleId)return null;const boss=stage%5===0;if(!boss&&lootUnit(battleId,'drop')>=lootRates.ordinaryChance)return null;const effective=stage+(boss?1:0),weights=effective<=5?lootRates.early:effective<=15?lootRates.middle:effective<=30?lootRates.late:lootRates.endless;return rollEquipment(weights,lootUnit(battleId,'rarity'),lootUnit(battleId,'slot'))}
+  // Merchant pricing is intentionally provisional, and all transactions are atomic.
+  const merchantPrices=Object.freeze({Common:40,Uncommon:75,Rare:175,potion:25});
+  function merchantStock(stage){if(!Number.isSafeInteger(stage)||stage<1)return [];const tiers=stage<5?['Common','Common','Uncommon']:stage<15?['Common','Uncommon','Rare']:['Uncommon','Rare','Rare'];return tiers.map((rarity,i)=>{const slot=SLOTS[(stage-1+i*2)%SLOTS.length];const [id,d]=equipmentCatalog().find(([,d])=>d.slot===slot&&d.rarity===rarity);return {id,price:merchantPrices[d.rarity]}})}
+  function merchantUpgrade(capacity){if(!Number.isSafeInteger(capacity)||capacity<12||capacity>=24)return null;return {from:capacity,to:Math.min(24,capacity+4),price:capacity<16?300:capacity<20?500:800}}
+  const merchantStockToken=(battleId,id)=>'merchant-stock:'+battleId+':'+id;
   const AVATARS=Object.freeze([['initials','Initials'],['baby-dragon','Dragon'],['mage-hat','Mage'],['trail-boots','Explorer'],['rune','Rune guardian'],['dice','Wayfinder']].map(Object.freeze));
   const defaultProfile=Object.freeze({name:'Adventurer',motto:'',avatar:'initials'});
   function profileOf(state){return state?.profile?{...state.profile}:{...defaultProfile}}
@@ -176,6 +181,24 @@
         Object.assign(s.receipts[token],{accepted,pending,excess});return {duplicate:false,accepted,pending,excess};
       })
     }
+    function merchantBuy({id,stage,battleId,token}){
+      const d=item(id);if(!d||!['equipment','potion'].includes(d.kind)||!isInt(stage,1)||typeof battleId!=='string'||!battleId)fail('Invalid merchant purchase.');
+      const offer=d.kind==='equipment'?merchantStock(stage).find(x=>x.id===id):{price:merchantPrices.potion};if(!offer)fail('This item is not in the current stock.');
+      const key=d.kind==='equipment'?merchantStockToken(battleId,id):'merchant-potion:'+token;
+      return commit(s=>{
+        if(own(s.receipts,key))fail('This offer has already been purchased.');
+        if(s.gold<offer.price)fail('Not enough Gold.');
+        if(d.kind==='equipment'&&s.backpack.length>=s.capacity)fail('Backpack full. Free a slot before buying equipment.');
+        if(d.kind==='potion'&&(s.potions[id]||0)>=POTION_LIMIT)fail('Potion pouch is full.');
+        if(!receipt(s,key,'shop','item',id,1))fail('This offer has already been purchased.');
+        s.gold-=offer.price;
+        if(d.kind==='equipment'){s.backpack.push({uid:s.nextId,id});s.nextId=addInt(s.nextId,1)}
+        else s.potions[id]=addInt(s.potions[id]||0,1);
+        Object.assign(s.receipts[key],{accepted:1,pending:0,excess:0,price:offer.price});
+        return {id,price:offer.price};
+      })
+    }
+    function merchantExpand(expectedCapacity){return commit(s=>{if(s.capacity!==expectedCapacity)fail('Backpack capacity changed. Refresh the offer.');const offer=merchantUpgrade(s.capacity);if(!offer)fail('Maximum test capacity reached.');if(s.gold<offer.price)fail('Not enough Gold.');s.gold-=offer.price;s.capacity=offer.to;return offer})}
     function grantTrophy({id,tier=1,source,token}){
       if(!own(trophies,id)||!isInt(tier,1,trophies[id].max))fail('Invalid trophy or tier.');
       return commit(s=>{
@@ -219,7 +242,7 @@
     }
     function reset(){storage.removeItem(STORAGE_KEY);state=fresh();warning='';notify()}
     function refresh(){if(warning)return;try{state=read()}catch(e){warning='Player data could not be reloaded: '+e.message}}
-    return {snapshot,recent,setProfile,grant,grantTrophy,equip,unequip,transferPending,dispose,usePotion,exportData,importData,reset,refresh,get warning(){return warning}};
+    return {snapshot,recent,setProfile,merchantBuy,merchantExpand,grant,grantTrophy,equip,unequip,transferPending,dispose,usePotion,exportData,importData,reset,refresh,get warning(){return warning}};
   }
-  return Object.freeze({SCHEMA,BASE_CAPACITY,POTION_LIMIT,STORAGE_KEY,RARITIES,SLOTS,rarityColors,rarityMark,equipmentRules,equipmentBonus,equipmentBonusText,equipmentBonuses,equipmentCatalog,equipmentDiscovered,lootRates,rollEquipment,monsterLoot,AVATARS,profileOf,assetPolicies,artURI,paintIcon,catalog,trophies,create,validate,fresh});
+  return Object.freeze({SCHEMA,BASE_CAPACITY,POTION_LIMIT,STORAGE_KEY,RARITIES,SLOTS,rarityColors,rarityMark,equipmentRules,equipmentBonus,equipmentBonusText,equipmentBonuses,equipmentCatalog,equipmentDiscovered,merchantPrices,merchantStock,merchantUpgrade,merchantStockToken,lootRates,rollEquipment,monsterLoot,AVATARS,profileOf,assetPolicies,artURI,paintIcon,catalog,trophies,create,validate,fresh});
 });
