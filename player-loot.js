@@ -35,6 +35,7 @@
  .body{overflow:auto;padding:10px;flex:1;overscroll-behavior:contain}.summary{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;border-bottom:1px solid #755a87;padding-bottom:7px;margin-bottom:7px;color:#f4d28a}
  .row{display:flex;align-items:center;gap:7px;padding:7px 0;border-bottom:1px solid #564165;min-width:0}.ico{font-size:24px;width:32px;text-align:center;flex:none}.name{min-width:0;flex:1;font-weight:650;overflow-wrap:anywhere}.sub{font-size:11px;color:#c6b5ce;margin-top:2px}.rarity{font-size:11px;color:var(--rarity,#d7c8e0)}
  .section{font-weight:700;color:#efca86;margin:12px 0 4px}.pending{background:#473923;border:1px solid #cda760;border-radius:7px;padding:8px;color:#ffe1ab}.small{font-size:12px;color:#d2bfdc;margin:6px 0}.journal{display:block;text-align:center;background:#483754;padding:9px;border-radius:8px;margin-top:10px;text-decoration:none}
+ .potion-use{flex:none;min-width:54px;min-height:42px;color:#ffe1a0;font-weight:700}.potion-note{font-size:12px;color:#d2bfdc;margin:4px 0 6px}
  .prefs label{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:8px 0;font-size:13px}.prefs input{width:19px;height:19px}.prefs select{min-width:110px;max-width:55%}
  @media(max-width:620px){
   .dock{right:8px;bottom:calc(82px + env(safe-area-inset-bottom));padding:4px;border-radius:14px}
@@ -87,7 +88,20 @@
   $('.compact-icon').textContent=state.visibility==='hidden'?'‹':icons[state.compactIcon];dock.dataset.panelOpen=String(mobile()&&(settingsOpen||names.some(n=>state.open[n])));
  if(!mobile()&&Number.isFinite(state.dock.x)&&Number.isFinite(state.dock.y)){dock.style.left=clamp(state.dock.x,5,innerWidth-dock.offsetWidth-5)+'px';dock.style.top=clamp(state.dock.y,5,innerHeight-dock.offsetHeight-5)+'px';dock.style.right='auto';dock.style.bottom='auto'}else{dock.style.left='';dock.style.top='';dock.style.right='';dock.style.bottom=''}
  for(const id of [...names,'prefs']){const w=wins[id].win;w.hidden=id==='prefs'?!settingsOpen:!state.open[id];all('[data-mobile-open]').forEach(b=>b.classList.toggle('active',b.dataset.mobileOpen===(settingsOpen?'prefs':names.find(n=>state.open[n]))));if(!w.hidden){if(!w.style.zIndex)w.style.zIndex=String(++z+100);position(w,id)}}persist()}
- function row(parent,d,qty,desc){if(!d)d={icon:'?',name:'Item not available in this cached version'};const r=el('div','row'),icon=el('span','ico',d.icon),body=el('div','name',d.name);if(!d.locked)F.paintIcon?.(icon,d,document,{mastery:d.mastery});if(d.rarity){const rarity=el('div','rarity',d.rarity+' '+rarityMark(d));rarity.style.setProperty('--rarity',rarityColors[d.rarity]);body.append(rarity)}if(desc)body.append(el('div','sub',desc));r.append(icon,body,el('span','',qty||''));parent.append(r)}
+ function row(parent,d,qty,desc){if(!d)d={icon:'?',name:'Item not available in this cached version'};const r=el('div','row'),icon=el('span','ico',d.icon),body=el('div','name',d.name);if(!d.locked)F.paintIcon?.(icon,d,document,{mastery:d.mastery});if(d.rarity){const rarity=el('div','rarity',d.rarity+' '+rarityMark(d));rarity.style.setProperty('--rarity',rarityColors[d.rarity]);body.append(rarity)}if(desc)body.append(el('div','sub',desc));r.append(icon,body,el('span','',qty||''));parent.append(r);return r}
+ let potionButtons=[];
+ function syncPotionButtons(){for(const {id,button,count} of potionButtons){const available=window.DungeonCampaignPotions?.availability(id);button.disabled=!count||!available?.ok;button.title=!count?'No potions remaining':available?.reason||'Open an active campaign to use';button.setAttribute('aria-label','Use '+F.catalog[id].name+' — '+button.title)}}
+ function renderPotions(parent,s){
+  heading(parent,'Potions');
+  const api=window.DungeonCampaignPotions;
+  if(api)parent.append(el('p','potion-note','Restore up to 30 health, mana or armor. No turn spent. Potion use cannot be undone; earlier undo history is cleared.'));
+  potionButtons=[];
+  for(const [id,d] of Object.entries(F.catalog).filter(([,d])=>d.kind==='potion')){
+   const count=s.potions[id]||0,r=row(parent,d,count+'/3');
+   if(api){const button=el('button','potion-use','Use');button.type='button';button.onclick=()=>{const result=api.use(id);renderSafe();if(result.ok&&mobile())close('bag');else if(!result.ok){const note=el('p','pending',result.reason);wins.bag.body.prepend(note)}};r.append(button);potionButtons.push({id,button,count})}
+  }
+  syncPotionButtons()
+ }
  function heading(parent,txt){parent.append(el('div','section',txt))}
  function journal(parent){const a=el('a','journal','Open Adventurer’s Journal ↗');a.href='./player-framework-test.html';a.target='_blank';a.rel='noopener';parent.append(a)}
  function badge(id,n){const b=$('[data-count="'+id+'"]');b.hidden=!n;b.textContent=n}
@@ -97,8 +111,9 @@
   if(model.warning)bag.append(el('p','pending',model.warning));
   const stats=el('div','summary');stats.append(el('b','','🪙 '+s.gold+' Gold'),el('b','','🎒 '+s.backpack.length+'/'+s.capacity));bag.append(stats);
   if(s.pending.length){bag.append(el('div','pending',s.pending.length+' pending reward(s) · manage your backpack'));for(const x of s.pending.slice(0,5))row(bag,F.catalog[x.id],'','Pending')}
+  renderPotions(bag,s);
   heading(bag,'Recent finds');const recent=recentFinds(5);if(!recent.length)bag.append(el('p','small','No rewards yet.'));for(const r of recent)row(bag,F.catalog[r.id],'×'+r.qty,r.source==='vault'?'Treasure Vault':r.source==='monster'?'Monster reward':'Test reward');
-  heading(bag,'Potions');for(const [id,d] of Object.entries(F.catalog).filter(([,d])=>d.kind==='potion'))row(bag,d,(s.potions[id]||0)+'/3');
+
   heading(bag,'Equipped');for(const slot of F.SLOTS){const x=s.equipped[slot];if(x)row(bag,F.catalog[x.id],'',slot)}
   heading(bag,'Backpack');for(const x of s.backpack)row(bag,F.catalog[x.id],'');journal(bag);
   collection.append(el('div','summary',Object.keys(s.collection).length+' unique collectibles'));for(const [id,n] of Object.entries(s.collection))row(collection,F.catalog[id],'×'+n);if(!Object.keys(s.collection).length)collection.append(el('p','small','No collectibles yet.'));journal(collection);
@@ -118,6 +133,7 @@
  window.addEventListener('resize',()=>{if(mobile()){const first=names.find(n=>state.open[n]);names.forEach(n=>state.open[n]=!settingsOpen&&n===first)}sync()});
  function renderSafe(){try{render()}catch(e){console.warn('Loot panel render failed',e);for(const id of names){const b=wins[id].body;b.replaceChildren(el('p','pending','Loot data could not be displayed. Reopen the integration test while online to refresh the game files.'));journal(b)}}}
  window.addEventListener('storage',e=>{if(e.key===F.STORAGE_KEY)renderSafe()});window.addEventListener('dungeon-player-framework-change',renderSafe);window.addEventListener('focus',renderSafe);
+ window.addEventListener('dungeon-campaign-combat-change',syncPotionButtons);
  function mirrorCampaignTrophies(){
   try{
    const raw=JSON.parse(localStorage.getItem('dungeon-match-integration-test-save-v1')||'null');
