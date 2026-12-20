@@ -140,7 +140,17 @@ body[data-unified-simple="true"] .guide{display:none}
 const campaignPlayer=window.DungeonPlayerFramework.create(localStorage);
 const newBattleId=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
 function refreshGold(){const node=document.getElementById('gold-total');if(node)node.textContent=campaignPlayer.refresh().gold.toLocaleString()}
-function grantVictoryGold(){if(!battleId)return false;const result=campaignPlayer.grant({id:'gold-25',source:'monster',token:'campaign-win:'+battleId});refreshGold();return !result.duplicate}
+function grantVictoryGold(){
+ if(!battleId)return false;
+ try{
+  // The floating journal uses its own framework instance and may have changed
+  // the shared record during combat. Refresh first so a stale journal can
+  // never throw through finish() and roll a defeated opponent back to life.
+  campaignPlayer.refresh();
+  const result=campaignPlayer.grant({id:'gold-25',source:'monster',token:'campaign-win:'+battleId});
+  refreshGold();return !result.duplicate;
+ }catch(error){console.warn('Victory Gold will be retried from the saved win.',error);refreshGold();return false}
+}
 window.addEventListener('dungeon-player-framework-change',refreshGold);
 // Game-Icons.net artwork (CC BY 3.0): Lorc and Delapouite. Full credits below and in ASSET-CATALOG.md.
 // The original opaque black background was removed; foreground shading is a Dungeon Match adaptation.
