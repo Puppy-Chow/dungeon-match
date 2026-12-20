@@ -4,7 +4,7 @@
  'use strict';
  const F=window.DungeonPlayerFramework;if(!F||document.getElementById('dm-loot-host'))return;
  const model=F.create(localStorage),key='dungeon-match-player-loot-layout-test-v2';
- const names=['bag','case','trophy'],labels={bag:'Bag',case:'Collection',trophy:'Trophies'},icons={bag:'🎒',case:'💎',trophy:'🏆'};
+ const names=['bag','gear','case','trophy','profile'],labels={bag:'Bag',gear:'Gear',case:'Collection',trophy:'Trophies',profile:'Profile'},icons={bag:'🎒',gear:'⚔',case:'💎',trophy:'🏆',profile:'♙'};
  let saved={};try{const raw=localStorage.getItem(key);if(raw)saved=JSON.parse(raw)||{};else{const legacy=JSON.parse(localStorage.getItem('dungeon-match-floating-possessions-lab-v1')||'{}')||{};saved={mode:legacy.mode,orientation:legacy.orientation,compactIcon:legacy.compactIcon,autoHide:legacy.autoHide,hoverExpand:legacy.hoverExpand,dock:legacy.dock,positions:legacy.positions}}}catch(e){}
  const rarityColors=F.rarityColors||{Common:'#a1a1aa',Uncommon:'#6ed69c',Rare:'#72b5ff',Epic:'#c999ff',Legendary:'#f4c76e'};
  const rarityMark=F.rarityMark||function(d){const n=['Common','Uncommon','Rare','Epic','Legendary'].indexOf(d?.rarity)+1;return n?'◆'.repeat(n)+'◇'.repeat(5-n):''};
@@ -12,7 +12,7 @@
  function recentFinds(limit=5){if(typeof model.recent==='function')return model.recent(limit);const s=model.snapshot();return Object.entries(s.receipts||{}).filter(([,r])=>r?.kind==='item'&&F.catalog[r.id]&&!['empty','zonk'].includes(F.catalog[r.id].kind)&&(r.accepted===undefined||r.accepted>0||r.pending>0)).slice(-limit).reverse().map(([token,r])=>({token,...r}))}
  const state={mode:saved.mode==='separate'?'separate':'group',orientation:['horizontal','vertical','diagonal'].includes(saved.orientation)?saved.orientation:'horizontal',
  compactIcon:names.includes(saved.compactIcon)?saved.compactIcon:'bag',visibility:['compact','expanded','hidden'].includes(saved.visibility)?saved.visibility:'compact',
- autoHide:saved.autoHide!==false,hoverExpand:!!saved.hoverExpand,dock:saved.dock||{},positions:saved.positions||{},open:{bag:!!saved.open?.bag,case:!!saved.open?.case,trophy:!!saved.open?.trophy}};
+ autoHide:saved.autoHide!==false,hoverExpand:!!saved.hoverExpand,dock:saved.dock||{},positions:saved.positions||{},open:Object.fromEntries(names.map(n=>[n,!!saved.open?.[n]]))};
  if(state.visibility!=='expanded')names.forEach(n=>state.open[n]=false);
  let settingsOpen=false,z=45,lastSeenToken=typeof saved.lastSeenToken==='string'?saved.lastSeenToken:'',unread=0;
  const host=document.createElement('div');host.id='dm-loot-host';document.body.append(host);
@@ -32,6 +32,7 @@
  .window{position:fixed;left:16px;top:70px;width:min(320px,calc(100vw - 24px));height:350px;min-width:240px;min-height:175px;max-width:calc(100vw - 14px);max-height:calc(100dvh - 14px);background:#2e233dfc;border:1px solid #ae8ec3;border-radius:13px;box-shadow:0 10px 30px #0009;display:flex;flex-direction:column;overflow:hidden;resize:both}
  .handle{touch-action:none;cursor:grab;display:flex;align-items:center;gap:5px;background:#49365d;padding:6px 8px;flex:none;min-height:42px}.handle strong{flex:1;color:#efca86}.handle button{min-width:34px}
  .mobile-tabs{display:none}
+ .gear-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.gear-group{min-width:0}.gear-group .section{text-align:center;margin:6px 0}.gear-card{display:flex;flex-direction:column;gap:4px;text-align:center;align-items:center;min-height:124px;padding:9px;margin:6px 0;background:#392b49;border:1px solid var(--rarity,#6d527f);border-radius:9px}.gear-card .ico{font-size:34px;width:52px}.gear-card .name{font-size:15px}.gear-card .slot{font-size:10px;text-transform:uppercase;color:#c6b5ce;letter-spacing:.05em}.gear-card button{font-size:11px;min-height:32px;margin-top:auto}.gear-card.empty{opacity:.72}.profile-hero{text-align:center;padding:12px 4px}.profile-avatar{display:grid;place-items:center;margin:0 auto 9px;width:90px;height:90px;border:2px solid #e9c47b;border-radius:50%;background:#38264c;font-size:48px;overflow:hidden}.profile-name{font-size:21px;font-weight:750;color:#f4d28a;overflow-wrap:anywhere}.profile-motto{color:#dccde5;font-style:italic;overflow-wrap:anywhere;margin:6px 0 12px}.profile-editor label{display:block;margin:8px 0 4px;color:#e6cba0}.profile-editor input,.profile-editor select,.profile-editor textarea{display:block;width:100%;font:inherit;color:inherit;background:#20182c;border:1px solid #9175a5;border-radius:8px;padding:9px;min-height:42px}.profile-editor textarea{resize:vertical;min-height:65px}.profile-editor button{margin-top:10px;width:100%}.profile-status{color:#f4d28a;font-size:12px;margin-top:7px;overflow-wrap:anywhere}
  .body{overflow:auto;padding:10px;flex:1;overscroll-behavior:contain}.summary{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;border-bottom:1px solid #755a87;padding-bottom:7px;margin-bottom:7px;color:#f4d28a}
  .row{display:flex;align-items:center;gap:7px;padding:7px 0;border-bottom:1px solid #564165;min-width:0}.ico{font-size:24px;width:32px;text-align:center;flex:none}.name{min-width:0;flex:1;font-weight:650;overflow-wrap:anywhere}.sub{font-size:11px;color:#c6b5ce;margin-top:2px}.rarity{font-size:11px;color:var(--rarity,#d7c8e0)}
  .section{font-weight:700;color:#efca86;margin:12px 0 4px}.pending{background:#473923;border:1px solid #cda760;border-radius:7px;padding:8px;color:#ffe1ab}.small{font-size:12px;color:#d2bfdc;margin:6px 0}.journal{display:block;text-align:center;background:#483754;padding:9px;border-radius:8px;margin-top:10px;text-decoration:none}
@@ -43,18 +44,21 @@
   .dock .expanded{display:none!important}.dock .compact{display:flex!important;align-items:center;justify-content:center}
   .window{left:6px!important;right:6px!important;top:6px!important;bottom:calc(6px + env(safe-area-inset-bottom))!important;width:auto!important;height:auto!important;max-width:none;max-height:none;min-width:0;min-height:0;resize:none;border-radius:16px}
   .handle{cursor:default;min-height:54px;padding:7px 10px;font-size:16px}.handle button{min-width:44px;min-height:44px;font-size:0}.handle button::after{content:'×';font-size:25px;line-height:1}
-  .mobile-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:7px;background:#241b31;border-top:1px solid #755a87;flex:none}
+  .mobile-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:7px;background:#241b31;border-top:1px solid #755a87;flex:none}
   .mobile-tabs button{min-width:0;min-height:50px;padding:5px 2px;font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
   .mobile-tabs button b{font-size:21px;line-height:1}.mobile-tabs button.active{background:#69517e;border-color:#efca86;color:#fff2bd}
-  .body{padding:12px 12px 22px;font-size:16px}.summary{padding-bottom:10px;margin-bottom:10px}.row{padding:10px 0}.ico{font-size:28px;width:38px}.sub,.rarity{font-size:12px}.section{font-size:17px;margin-top:16px}.journal{padding:12px;margin-top:14px}
+  .gear-card .name{font-size:17px}.gear-card button{min-height:40px}.body{padding:12px 12px 22px;font-size:16px}.summary{padding-bottom:10px;margin-bottom:10px}.row{padding:10px 0}.ico{font-size:28px;width:38px}.sub,.rarity{font-size:12px}.section{font-size:17px;margin-top:16px}.journal{padding:12px;margin-top:14px}
  }
+ @media(max-width:420px){.mobile-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:5px}.mobile-tabs button{min-height:44px;flex-direction:row;gap:4px}.mobile-tabs button b{font-size:18px}}
  </style>
  <div class="dock" data-visibility="compact" data-orientation="horizontal" aria-label="Floating possessions dock">
  <button type="button" class="compact" aria-label="Expand possessions dock"><span class="compact-icon">🎒</span><span class="count compact-count" hidden></span></button>
  <button type="button" class="grip expanded" aria-label="Drag dock">⠿</button>
  <button type="button" class="dockbtn expanded" data-open="bag" aria-label="Open Adventurer's Bag"><b>🎒</b>Bag<span class="count" data-count="bag" hidden></span></button>
+ <button type="button" class="dockbtn expanded" data-open="gear" aria-label="Open Equipped Gear"><b>⚔</b>Gear</button>
  <button type="button" class="dockbtn expanded" data-open="case" aria-label="Open Collection Book"><b>💎</b>Collection<span class="count" data-count="case" hidden></span></button>
  <button type="button" class="dockbtn expanded" data-open="trophy" aria-label="Open Trophy Room"><b>🏆</b>Trophies<span class="count" data-count="trophy" hidden></span></button>
+ <button type="button" class="dockbtn expanded" data-open="profile" aria-label="Open Adventurer Profile"><b>♙</b>Profile</button>
  <button type="button" class="expanded prefs-btn" aria-label="Dock settings">⚙</button><button type="button" class="expanded collapse" aria-label="Minimize dock">−</button>
  </div>`;
  const $=s=>root.querySelector(s),all=s=>Array.from(root.querySelectorAll(s));
@@ -62,12 +66,12 @@
  const dock=$('.dock'),mobile=()=>matchMedia('(max-width:620px)').matches;
  function persist(){try{localStorage.setItem(key,JSON.stringify({mode:state.mode,orientation:state.orientation,compactIcon:state.compactIcon,visibility:state.visibility,autoHide:state.autoHide,hoverExpand:state.hoverExpand,dock:state.dock,positions:state.positions,open:state.open,lastSeenToken}))}catch(e){}}
  function clamp(n,min,max){return Math.max(min,Math.min(max,Number.isFinite(n)?n:min))}
- function position(win,id){if(mobile())return;const p=state.positions[id]||{},w=clamp(p.w||320,240,innerWidth-14),h=clamp(p.h||340,175,innerHeight-14);win.style.width=w+'px';win.style.height=h+'px';win.style.left=clamp(p.x??(id==='bag'?innerWidth-w-12:id==='case'?innerWidth-w-44:12),7,innerWidth-w-7)+'px';win.style.top=clamp(p.y??72,7,innerHeight-h-7)+'px'}
+ function position(win,id){if(mobile())return;const p=state.positions[id]||{},w=clamp(p.w||(id==='gear'?370:320),240,innerWidth-14),h=clamp(p.h||(id==='gear'?655:id==='profile'?510:340),175,innerHeight-14);win.style.width=w+'px';win.style.height=h+'px';win.style.left=clamp(p.x??(id==='bag'?innerWidth-w-12:id==='case'?innerWidth-w-44:12),7,innerWidth-w-7)+'px';win.style.top=clamp(p.y??72,7,innerHeight-h-7)+'px'}
  function drag(handle,target,onEnd){let d=null;handle.addEventListener('pointerdown',e=>{if(mobile()||e.button!==0||e.target.closest('button')&&handle!==$('.grip'))return;const r=target.getBoundingClientRect();d={id:e.pointerId,x:e.clientX,y:e.clientY,l:r.left,t:r.top};handle.setPointerCapture(e.pointerId);e.preventDefault()});handle.addEventListener('pointermove',e=>{if(!d||d.id!==e.pointerId)return;target.style.left=clamp(d.l+e.clientX-d.x,5,innerWidth-target.offsetWidth-5)+'px';target.style.top=clamp(d.t+e.clientY-d.y,5,innerHeight-target.offsetHeight-5)+'px';target.style.right='auto';target.style.bottom='auto'});const end=e=>{if(!d||d.id!==e.pointerId)return;d=null;onEnd(target.getBoundingClientRect());persist()};handle.addEventListener('pointerup',end);handle.addEventListener('pointercancel',end)}
  const wins={};
  function close(id){state.open[id]=false;if(id==='prefs')settingsOpen=false;if(state.autoHide&&!names.some(n=>state.open[n])&&!settingsOpen)state.visibility='compact';sync()}
  function makeWin(id,title){const win=el('div','window');win.hidden=true;win.dataset.win=id;win.setAttribute('role','dialog');win.setAttribute('aria-label',title);const head=el('div','handle'),label=el('strong','',title),min=el('button','','—');min.type='button';min.setAttribute('aria-label','Close '+title);min.onclick=()=>close(id);head.append(label,min);const tabs=el('nav','mobile-tabs');tabs.setAttribute('aria-label','Possessions sections');for(const tabId of [...names,'prefs']){const tabLabel=tabId==='prefs'?'Settings':labels[tabId],button=el('button');button.type='button';button.dataset.mobileOpen=tabId;button.setAttribute('aria-label','Open '+(tabId==='prefs'?'loot settings':tabLabel));button.append(el('b','',tabId==='prefs'?'⚙':icons[tabId]),el('span','',tabLabel));button.onclick=()=>tabId==='prefs'?openPrefs():open(tabId);tabs.append(button)}const body=el('div','body');win.append(head,tabs,body);root.append(win);wins[id]={win,body};drag(head,win,r=>state.positions[id]={x:r.x,y:r.y,w:r.width,h:r.height});if('ResizeObserver'in window)new ResizeObserver(()=>{if(win.hidden||mobile())return;const r=win.getBoundingClientRect();state.positions[id]={x:r.x,y:r.y,w:r.width,h:r.height};persist()}).observe(win);return body}
- makeWin('bag','🎒 Adventurer’s Bag');makeWin('case','💎 Collection Book');makeWin('trophy','🏆 Trophy Room');const prefs=makeWin('prefs','⚙ Loot dock settings');prefs.classList.add('prefs');
+ makeWin('bag','🎒 Adventurer’s Bag');makeWin('gear','⚔ Equipped Gear');makeWin('case','💎 Collection Book');makeWin('trophy','🏆 Trophy Room');makeWin('profile','♙ Adventurer Profile');const prefs=makeWin('prefs','⚙ Loot dock settings');prefs.classList.add('prefs');
  for(const {win} of Object.values(wins))win.append(win.querySelector('.mobile-tabs'));
  function dropdown(label,values,selected,fn){const l=el('label','',label),sel=el('select');for(const [value,text] of values){const o=el('option','',text);o.value=value;sel.append(o)}sel.value=selected;sel.onchange=()=>{fn(sel.value);sync()};l.append(sel);prefs.append(l)}
  function check(label,value,fn){const l=el('label','',label),input=el('input');input.type='checkbox';input.checked=value;input.onchange=()=>{fn(input.checked);sync()};l.append(input);prefs.append(l)}
@@ -83,7 +87,7 @@
  function openPrefs(){settingsOpen=true;names.forEach(n=>state.open[n]=false);state.visibility='expanded';wins.prefs.win.style.zIndex=String(++z+100);sync()}
  function sync(){dock.dataset.orientation=state.orientation;dock.dataset.visibility=state.visibility;
   // Explicit hidden state prevents a duplicate button even if CSS or later data rendering fails.
-  $('.compact').hidden=state.visibility==='expanded';all('.expanded').forEach(b=>b.hidden=state.visibility!=='expanded');
+  $('.compact').hidden=!mobile()&&state.visibility==='expanded';all('.expanded').forEach(b=>b.hidden=mobile()||state.visibility!=='expanded');
   if(mobile()||state.mode==='group'){const first=names.find(n=>state.open[n]);names.forEach(n=>state.open[n]=!settingsOpen&&n===first)}
   $('.compact-icon').textContent=state.visibility==='hidden'?'‹':icons[state.compactIcon];dock.dataset.panelOpen=String(mobile()&&(settingsOpen||names.some(n=>state.open[n])));
  if(!mobile()&&Number.isFinite(state.dock.x)&&Number.isFinite(state.dock.y)){dock.style.left=clamp(state.dock.x,5,innerWidth-dock.offsetWidth-5)+'px';dock.style.top=clamp(state.dock.y,5,innerHeight-dock.offsetHeight-5)+'px';dock.style.right='auto';dock.style.bottom='auto'}else{dock.style.left='';dock.style.top='';dock.style.right='';dock.style.bottom=''}
@@ -103,7 +107,22 @@
   syncPotionButtons()
  }
  function heading(parent,txt){parent.append(el('div','section',txt))}
- function journal(parent){const a=el('a','journal','Open Adventurer’s Journal ↗');a.href='./player-framework-test.html';a.target='_blank';a.rel='noopener';parent.append(a)}
+ function journal(parent,tab='',label='Open Adventurer’s Journal ↗'){const a=el('a','journal',label);a.href='./player-framework-test.html'+(tab?'#'+tab:'');a.target='_blank';a.rel='noopener';parent.append(a)}
+ const slotLabels={ring:'Ring',necklace:'Necklace',hat:'Hat',footwear:'Footwear',bottoms:'Bottoms',tops:'Tops'};
+ function renderGear(s){const parent=wins.gear.body;parent.replaceChildren();const n=F.SLOTS.filter(slot=>s.equipped[slot]).length;parent.append(el('div','summary',n+'/6 slots equipped'),el('p','small','Combat bonuses apply from your next move. Select equipment in the Journal to equip it.'));const groups=el('div','gear-groups');parent.append(groups);for(const [title,slots] of [['Offensive',F.SLOTS.slice(0,3)],['Defensive',F.SLOTS.slice(3)]]){const group=el('div','gear-group');groups.append(group);heading(group,title);for(const slot of slots){const x=s.equipped[slot],d=x&&F.catalog[x.id],card=el('div','gear-card'+(!d?' empty':'')),icon=el('span','ico',d?.icon||'·'),name=el('div','name');if(d){F.paintIcon?.(icon,d,document);card.style.setProperty('--rarity',rarityColors[d.rarity])}name.append(el('div','slot',slotLabels[slot]),el('div','',d?.name||'Empty'));if(d){const rarity=el('div','rarity',d.rarity+' '+rarityMark(d));rarity.style.setProperty('--rarity',rarityColors[d.rarity]);name.append(rarity,el('div','sub',F.equipmentBonusText?.(d)||''));const b=el('button','unequip','Unequip');b.type='button';b.disabled=s.backpack.length>=s.capacity;b.title=b.disabled?'Backpack full — free a slot first':'Return item to backpack';b.onclick=()=>{try{model.refresh();if(model.snapshot().equipped[slot]?.uid!==x.uid)throw Error('Equipment changed. Refresh and try again.');model.unequip(slot);renderSafe()}catch(e){renderSafe();parent.append(el('p','pending',e.message))}};card.append(icon,name,b)}else card.append(icon,name);group.append(card)}}journal(parent,'gear','Manage equipment in Journal ↗');journal(parent,'art','Browse all equipment tiers ↗')}
+ let profileKey=null;
+ function renderProfile(s){const p=F.profileOf?.(s)||{name:'Adventurer',motto:'',avatar:'initials'},signature=JSON.stringify(p);if(profileKey===signature)return;profileKey=signature;const parent=wins.profile.body;parent.replaceChildren();const hero=el('div','profile-hero'),avatar=el('div','profile-avatar'),name=el('div','profile-name',p.name),motto=el('div','profile-motto',p.motto||'No motto yet'),editor=el('div','profile-editor'),status=el('p','profile-status');status.setAttribute('role','status');
+ function paintAvatar(id,n){const d=F.catalog[id]||F.trophies[id];avatar.textContent=id==='initials'?n.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'A':d?.icon||'A';if(d)F.paintIcon?.(avatar,d,document,{frame:false})}
+ paintAvatar(p.avatar,p.name);hero.append(avatar,name,motto);parent.append(hero);const edit=el('button','profile-edit','Edit profile');edit.type='button';edit.disabled=typeof model.setProfile!=='function';parent.append(edit,editor,status);editor.hidden=true;
+ const label=(txt,input)=>{const l=el('label','',txt);l.append(input);editor.append(l)};
+ const nameInput=el('input','profile-input');nameInput.value=p.name;nameInput.maxLength=32;nameInput.type='text';label('Adventurer name',nameInput);
+ const mottoInput=el('textarea','motto-input');mottoInput.value=p.motto;mottoInput.maxLength=100;mottoInput.rows=2;label('Motto',mottoInput);
+ const choice=el('select','avatar-choice');for(const [id,txt] of F.AVATARS||[['initials','Initials']]){const opt=el('option','',txt);opt.value=id;choice.append(opt)}choice.value=p.avatar;label('Avatar',choice);
+ nameInput.oninput=()=>paintAvatar(choice.value,nameInput.value);choice.onchange=()=>paintAvatar(choice.value,nameInput.value);
+ const save=el('button','profile-save','Save profile'),cancel=el('button','','Cancel');save.type=cancel.type='button';editor.append(save,cancel);
+ edit.onclick=()=>{editor.hidden=false;edit.hidden=true;status.textContent=''};cancel.onclick=()=>{profileKey=null;renderProfile(model.snapshot())};
+ save.onclick=()=>{try{model.refresh();if(JSON.stringify(F.profileOf(model.snapshot()))!==signature)throw Error('Profile changed in another window. Reopen the editor and try again.');model.setProfile({name:nameInput.value,motto:mottoInput.value,avatar:choice.value});profileKey=null;renderProfile(model.snapshot());parent.querySelector('.profile-status').textContent='Profile saved.'}catch(e){status.textContent=e.message}};
+ parent.append(el('p','small','Your profile is stored with your test journal, on this device. It does not affect combat.'))}
  function badge(id,n){const b=$('[data-count="'+id+'"]');b.hidden=!n;b.textContent=n}
  function render(){
   model.refresh();const s=model.snapshot(),bag=wins.bag.body,collection=wins.case.body,trophy=wins.trophy.body;
@@ -114,7 +133,7 @@
   renderPotions(bag,s);
   heading(bag,'Recent finds');const recent=recentFinds(5);if(!recent.length)bag.append(el('p','small','No rewards yet.'));for(const r of recent)row(bag,F.catalog[r.id],'×'+r.qty,r.source==='vault'?'Treasure Vault':r.source==='monster'?'Monster reward':'Test reward');
 
-  heading(bag,'Equipped · next move');let worn=0;for(const slot of F.SLOTS){const x=s.equipped[slot];if(x){worn++;row(bag,F.catalog[x.id],'',F.equipmentBonusText?.(x.id)||slot)}}if(!worn)bag.append(el('p','small','No equipment bonuses active.'));
+  renderGear(s);renderProfile(s);
   heading(bag,'Backpack');for(const x of s.backpack)row(bag,F.catalog[x.id],'',F.equipmentBonusText?.(x.id));journal(bag);
   collection.append(el('div','summary',Object.keys(s.collection).length+' unique collectibles'));for(const [id,n] of Object.entries(s.collection))row(collection,F.catalog[id],'×'+n);if(!Object.keys(s.collection).length)collection.append(el('p','small','No collectibles yet.'));journal(collection);
   trophy.append(el('div','summary','Shared journal trophies · '+Object.keys(s.trophies).length+'/5'));for(const [id,d] of Object.entries(F.trophies))row(trophy,{...d,icon:s.trophies[id]?d.icon:'🔒',locked:!s.trophies[id],mastery:s.trophies[id]?(d.max===1?3:s.trophies[id]):0},s.trophies[id]?d.max>1?'Tier '+s.trophies[id]:'Earned':'Locked');journal(trophy);
@@ -131,7 +150,7 @@
  dock.addEventListener('mouseleave',()=>{if(!mobile()&&state.hoverExpand&&state.autoHide&&!names.some(n=>state.open[n])&&!settingsOpen){state.visibility='compact';sync()}});
  drag($('.grip'),dock,r=>state.dock={x:r.x,y:r.y});
  window.addEventListener('resize',()=>{if(mobile()){const first=names.find(n=>state.open[n]);names.forEach(n=>state.open[n]=!settingsOpen&&n===first)}sync()});
- function renderSafe(){try{render()}catch(e){console.warn('Loot panel render failed',e);for(const id of names){const b=wins[id].body;b.replaceChildren(el('p','pending','Loot data could not be displayed. Reopen the integration test while online to refresh the game files.'));journal(b)}}}
+ function renderSafe(){try{render()}catch(e){console.warn('Loot panel render failed',e);profileKey=null;for(const id of names){const b=wins[id].body;b.replaceChildren(el('p','pending','Loot data could not be displayed. Reopen the integration test while online to refresh the game files.'));journal(b)}}}
  window.addEventListener('storage',e=>{if(e.key===F.STORAGE_KEY)renderSafe()});window.addEventListener('dungeon-player-framework-change',renderSafe);window.addEventListener('focus',renderSafe);
  window.addEventListener('dungeon-campaign-combat-change',syncPotionButtons);
  function mirrorCampaignTrophies(){
