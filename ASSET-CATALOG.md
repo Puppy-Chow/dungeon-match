@@ -46,7 +46,7 @@ Source license: [Game-Icons repository license](https://github.com/game-icons/ic
 
 ## Loot catalog artwork (shared test framework only)
 
-All 22 item and 5 trophy entries have embedded, attributed test artwork. The original emoji field remains a text/accessibility fallback for older cached clients; it is not the intended art. Item IDs, counts, rewards, rarity, save schema and ownership logic are unchanged. Locked trophies and undiscovered collectibles remain concealed in the journal. The read-only art gallery previews all artwork without granting anything.
+All 46 item and 5 trophy entries have embedded, attributed test artwork. The 5.6.14 test expands equipment to 30 items (six slots × five rarities). The original emoji field remains a text/accessibility fallback for older cached clients; it is not the intended art. Existing item IDs, ownership and rarity remain unchanged; the new equipment IDs extend the catalog without changing the save schema. Locked trophies and undiscovered collectibles remain concealed in the journal. The read-only art gallery previews all artwork without granting anything.
 
 The five dragon variants use the same Twemoji dragon face with recolored scales (gray, green, ice blue, purple and gold). These, the owl, mimic, and chicken are illustrative placeholders, not bespoke plush or rubber-toy illustrations. Game-Icons silhouettes have transparent backgrounds and color shading; high rarity adds an increasingly strong border or glow. Trophy mastery frames use bronze, silver and gold separately from item rarity. The existing CC0 chest sprites are unchanged.
 
@@ -151,3 +151,18 @@ These should not be delegated to generic icon packs long-term; they are the best
 - Google Noto Emoji font license: https://github.com/googlefonts/noto-emoji/blob/main/LICENSE
 - Twemoji alternative (graphics CC BY 4.0): https://github.com/jdecked/twemoji
 
+
+## Equipment rarity families and profile emblems (5.6.14)
+
+The 24 new equipment variants reuse the six previously credited Game-Icons.net silhouettes with new rarity palettes. No new third-party artwork was obtained. Each row inherits the exact source, creator, license (CC BY 3.0), and source blob SHA from its base catalog ID above. Only palette/frame adaptations are new; these are placeholders for eventual individually illustrated items.
+
+| Base catalog ID | Additional variant IDs |
+|---|---|
+| `copper-ring` | `silver-ring`, `sapphire-ring`, `astral-ring`, `sunfire-ring` |
+| `moon-necklace` | `stone-pendant`, `starfall-necklace`, `voidheart-necklace`, `celestial-necklace` |
+| `mage-hat` | `apprentice-cap`, `woven-hood`, `oracle-crown`, `archmage-crown` |
+| `trail-boots` | `windstep-boots`, `shadowstep-boots`, `phantom-boots`, `stormstride-boots` |
+| `runic-bottoms` | `cloth-trousers`, `leather-leggings`, `ironbound-leggings`, `titan-leggings` |
+| `dragon-top` | `linen-tunic`, `leather-vest`, `warded-tunic`, `spellguard-robe` |
+
+Profile avatars: player initials (rendered as text), or existing embedded art from `baby-dragon`, `mage-hat`, `trail-boots`, `rune`, and `dice`. Those catalog IDs retain their respective CC BY 4.0 / CC BY 3.0 credits above. No user photo uploads, remote image requests, or additional asset licenses are introduced. New navigation symbols are text glyphs; existing vendor-emoji navigation remains on the commercial-release cleanup list.
