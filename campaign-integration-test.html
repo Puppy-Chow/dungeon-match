@@ -107,7 +107,7 @@ body[data-unified-simple="true"] .guide{display:none}
 .tile .core-art{display:block;width:82%;height:82%;max-width:100%;max-height:100%;pointer-events:none;filter:drop-shadow(0 2px 1px #0009)}
 .topstats{grid-template-columns:repeat(5,minmax(0,1fr))!important}
 </style></head><body><main>
-<div class="integration-titlebar"><h1>⚔ DUNGEON MATCH <span id="version">5.6.18 · Centered Quest Results Test</span> · ELEMENTAL REALMS</h1><button id="integration-header-gear" type="button" aria-label="Open unified settings" title="Display, Board, and Game settings">⚙️</button></div>
+<div class="integration-titlebar"><h1>⚔ DUNGEON MATCH <span id="version">5.6.19 · Equipment Level Test</span> · ELEMENTAL REALMS</h1><button id="integration-header-gear" type="button" aria-label="Open unified settings" title="Display, Board, and Game settings">⚙️</button></div>
 <div class="topstats"><div>Score<b id="score">0</b></div><div class="levelstat">Level<b id="level">1</b><div class="track" title="Progress to next level"><i id="xpbar"></i></div><small id="xpvalue">0%</small></div><div title="Highest chain recorded in this adventure">Best Chain<b id="combo">×0</b></div><div title="Total recorded combat turns, including retries">Total Turns<b id="turn">0</b></div><div>🪙 Gold<b id="gold-total">0</b></div></div>
 <div class="realmbar"><span id="realmname">🔥 FIRE REALM</span><span id="stage">DUNGEON 1 / 30</span></div>
 <div class="boss"><span id="monster"></span><h2 id="name"></h2><div id="ability"></div></div>
@@ -135,12 +135,12 @@ body[data-unified-simple="true"] .guide{display:none}
 <details class="campaignjournal" id="campaignjournal"><summary>🗺️ Campaign journey</summary><div id="journeycontent"></div><div class="minihub"><h3>🏆 Trophy Room & Mini-Game Hub</h3><p>Play available challenges here without advancing the campaign. Free play victories do not award trophies or alter your adventure.</p><label class="minitestlabel"><input type="checkbox" id="minitestmode"> Enable mini-game testing (practice only)</label><div class="minihubgames"><button id="replayclear" type="button">🃏 Hall of Hidden Relics</button><button id="replaysigil" type="button">💎 Shattered Sigil · Practice</button><button id="replaydice" type="button">🎲 D20 Trials · Practice</button><button id="replayrune" type="button">🔮 Rune Trials · Practice</button><button id="replayvault" type="button">🗝️ Treasure Vault · Practice</button></div><p id="minihubstatus" role="status"></p></div></details>
 <details class="guide"><summary>How to play</summary>Swap any neighboring relics, including diagonally. Match 3+ in any direction. Sword 4 damage, Axe 5, Bow 3, Shield +5 armor, Potion +6 HP, Rune +5 mana, Spellbook +8 mana, D20 +20% critical charge. All other normal relics deal 1 damage. Cascades multiply effects. Four creates a line spell; five or more creates a golden D20; intersecting lines create a bomb. Swap specials to activate. Hints are free; shuffle and all spells cost a turn. Freeze adds three turns to the normal countdown. Fireball and Chain Lightning require selecting a relic after casting. Undo restores the entire previous turn, including enemy attacks. Three uses per dungeon.</details>
 <details class="guide"><summary>Tile artwork credits</summary><p>Icons made by Lorc and Delapouite, from <a href="https://game-icons.net/">Game-Icons.net</a>, licensed under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Adapted with transparent backgrounds and colored shading for Dungeon Match.</p><p><a href="./ASSET-CATALOG.md">Asset catalog and individual artwork sources</a></p><p><a href="./player-framework-test.html#art">Preview the full loot artwork gallery</a> · Artwork by Lorc, Delapouite and Twemoji contributors.</p></details>
-<script src="./player-framework.js?v=2.8.0"></script>
+<script src="./player-framework.js?v=2.9.0"></script>
 <script>
 const campaignPlayer=window.DungeonPlayerFramework.create(localStorage);
 const emptyTurnGear=()=>({matchDamage:0,critDamage:0,manaGain:0,evade:0,reduction:0,armorGain:0});
 let turnGear=emptyTurnGear();
-function captureTurnGear(){turnGear=emptyTurnGear();try{campaignPlayer.refresh();turnGear=window.DungeonPlayerFramework.equipmentBonuses?.(campaignPlayer.snapshot().equipped)||turnGear}catch(error){console.warn('Equipment bonuses unavailable for this move.',error)}}
+function captureTurnGear(){turnGear=emptyTurnGear();try{campaignPlayer.refresh();turnGear=window.DungeonPlayerFramework.equipmentBonuses?.(campaignPlayer.snapshot().equipped,level)||turnGear}catch(error){console.warn('Equipment bonuses unavailable for this move.',error)}}
 const gearBoost=(base,percent)=>Math.round(base*(100+percent)/100);
 const newBattleId=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
 function refreshGold(){
@@ -173,7 +173,7 @@ function settleVictoryGold(saved=true){
   const F=window.DungeonPlayerFramework,token='campaign-gear:'+battleId,d=F.catalog[victoryLoot];
   if(d?.kind!=='equipment')throw Error('Equipment unavailable in this cached version.');
   campaignPlayer.grant({id:victoryLoot,source:'monster',token});
-  const r=campaignPlayer.snapshot().receipts[token],label=' · Found: '+d.name+' ('+d.rarity+')'+(r?.pending?' · Held in Pending Rewards':'');
+  const r=campaignPlayer.snapshot().receipts[token],label=' · Found: '+d.name+' ('+d.rarity+')'+(F.equipmentLevelText?.(d,level)?' · '+F.equipmentLevelText(d,level):'')+(r?.pending?' · Held in Pending Rewards':'');
   if($('result')&&!$('result').textContent.includes('Found: '+d.name))$('result').textContent+=label;
   return true;
  }catch(error){console.warn('Equipment reward will be retried from the saved victory.',error);msg('Equipment reward not saved yet. Retry advancing or reload to recover it.');return false}
@@ -543,7 +543,7 @@ openMini=function(advance=false,practice=false){
  const params=new URLSearchParams({bridge:'campaign',mode:integrationMode,stage:String(integrationStage),tier:String(integrationTier),token:integrationToken});
  const iframe=$('campaign-bridge-frame');
  $('campaign-bridge-caption').textContent=practice?'Practice mode · no campaign rewards.':'Eligible realm visit · Tier '+integrationTier+' challenge · complete to earn the Crystal of Clarity upgrade.';
- iframe.src='./memory-campaign-bridge.html?v=5.6.18&'+params.toString();
+ iframe.src='./memory-campaign-bridge.html?v=5.6.19&'+params.toString();
  $('campaign-bridge').hidden=false;document.body.style.overflow='hidden';
 };
 function openVault(eligible=false){
@@ -555,7 +555,7 @@ function openVault(eligible=false){
  const params=new URLSearchParams({bridge:'campaign',mode:integrationMode,stage:String(integrationStage),token:integrationToken});
  $('campaign-bridge-caption').textContent=eligible?'Dungeon 25 realm transition · Save discoveries, claim the Vault Explorer trophy':'Vault practice · separate discoveries · no campaign rewards';
  document.querySelector('.campaign-bridge-header strong').textContent='🗝️ Treasure Vault · Integration Test';
- $('campaign-bridge-frame').src='./vault-campaign-bridge.html?v=5.6.18&'+params.toString();
+ $('campaign-bridge-frame').src='./vault-campaign-bridge.html?v=5.6.19&'+params.toString();
  $('campaign-bridge').hidden=false;document.body.style.overflow='hidden'
 }
 function integrateCloseVault(award=false){
@@ -575,7 +575,7 @@ function openRune(eligible=false){
  const params=new URLSearchParams({bridge:'campaign',mode:integrationMode,stage:String(integrationStage),tier:String(integrationTier),token:integrationToken});
  $('campaign-bridge-caption').textContent=eligible?'Eligible Rune transition · Shield Mastery '+['','I','II','III'][integrationTier]+' · +'+RUNE_SHIELD_BONUS[integrationTier]+'% protection':'Rune practice · independent saved progress · no campaign rewards';
  document.querySelector('.campaign-bridge-header strong').textContent='🔮 Eight Rune Trials · Integration Test';
- $('campaign-bridge-frame').src='./rune-campaign-bridge.html?v=5.6.18&'+params.toString();
+ $('campaign-bridge-frame').src='./rune-campaign-bridge.html?v=5.6.19&'+params.toString();
  $('campaign-bridge').hidden=false;document.body.style.overflow='hidden'
 }
 function integrateCloseRune(award=false){
@@ -597,7 +597,7 @@ function openDice(eligible=false){
  const params=new URLSearchParams({bridge:'campaign',mode:integrationMode,stage:String(integrationStage),token:integrationToken});
  $('campaign-bridge-caption').textContent=eligible?'Eligible D20 realm transition · earn the Wayfinder Emblem (trophy only in this test)':'D20 free practice · checkpoint and exploration progress persist · no rewards';
  document.querySelector('.campaign-bridge-header strong').textContent='🎲 Trials of the Forgotten Keep · Integration Test';
- $('campaign-bridge-frame').src='./dice-campaign-bridge.html?v=5.6.18&'+params.toString();
+ $('campaign-bridge-frame').src='./dice-campaign-bridge.html?v=5.6.19&'+params.toString();
  $('campaign-bridge').hidden=false;document.body.style.overflow='hidden'
 }
 function integrateCloseDice(award=false){
@@ -616,7 +616,7 @@ function openSigil(eligible=false){
  const params=new URLSearchParams({bridge:'campaign',mode:integrationMode,stage:String(integrationStage),tier:String(integrationTier),token:integrationToken});
  $('campaign-bridge-caption').textContent=eligible?'Eligible Frost transition · Mastery Tier '+['','I','II','III'][integrationTier]+' · saved campaign collection':'Practice expedition · separate relic collection · no campaign rewards';
  document.querySelector('.campaign-bridge-header strong').textContent='💎 Shattered Sigil · Campaign Integration Test';
- $('campaign-bridge-frame').src='./sigil-campaign-bridge.html?v=5.6.18&'+params.toString();
+ $('campaign-bridge-frame').src='./sigil-campaign-bridge.html?v=5.6.19&'+params.toString();
  $('campaign-bridge').hidden=false;document.body.style.overflow='hidden'
 }
 function integrateCloseSigil(award=false){
@@ -685,4 +685,4 @@ window.addEventListener('message',event=>{
 });
 integrateSyncSettings();
 
-</script><script src="./player-loot.js?v=2.8.0"></script></main></body></html>
+</script><script src="./player-loot.js?v=2.9.0"></script></main></body></html>

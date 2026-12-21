@@ -4,6 +4,11 @@
  'use strict';
  const F=window.DungeonPlayerFramework;if(!F||document.getElementById('dm-loot-host'))return;
  const model=F.create(localStorage),key='dungeon-match-player-loot-layout-test-v2';
+ const adventureLevel=()=>F.adventureLevel?.(localStorage)??1;
+ const levelLabel=d=>F.equipmentLevelText?.(d,adventureLevel())||'';
+ const eligible=d=>F.canEquip?.(d,adventureLevel())??true;
+ const requirement=(d,worn=false)=>el('div',eligible(d)?'sub':'pending',levelLabel(d)+(worn&&!eligible(d)?' · Inactive':''));
+ let shownLevel=null;
  const names=['bag','gear','case','trophy','profile','shop'],labels={bag:'Bag',gear:'Gear',case:'Collection',trophy:'Trophies',profile:'Profile',shop:'Shop'},icons={bag:'🎒',gear:'⚔',case:'💎',trophy:'🏆',profile:'♙',shop:'⚖'};
  let saved={};try{const raw=localStorage.getItem(key);if(raw)saved=JSON.parse(raw)||{};else{const legacy=JSON.parse(localStorage.getItem('dungeon-match-floating-possessions-lab-v1')||'{}')||{};saved={mode:legacy.mode,orientation:legacy.orientation,compactIcon:legacy.compactIcon,autoHide:legacy.autoHide,hoverExpand:legacy.hoverExpand,dock:legacy.dock,positions:legacy.positions}}}catch(e){}
  const rarityColors=F.rarityColors||{Common:'#a1a1aa',Uncommon:'#6ed69c',Rare:'#72b5ff',Epic:'#c999ff',Legendary:'#f4c76e'};
@@ -94,7 +99,7 @@
   $('.compact-icon').textContent=state.visibility==='hidden'?'‹':icons[state.compactIcon];dock.dataset.panelOpen=String(mobile()&&(settingsOpen||names.some(n=>state.open[n])));
  if(!mobile()&&Number.isFinite(state.dock.x)&&Number.isFinite(state.dock.y)){dock.style.left=clamp(state.dock.x,5,innerWidth-dock.offsetWidth-5)+'px';dock.style.top=clamp(state.dock.y,5,innerHeight-dock.offsetHeight-5)+'px';dock.style.right='auto';dock.style.bottom='auto'}else{dock.style.left='';dock.style.top='';dock.style.right='';dock.style.bottom=''}
  for(const id of [...names,'prefs']){const w=wins[id].win;w.hidden=id==='prefs'?!settingsOpen:!state.open[id];all('[data-mobile-open]').forEach(b=>b.classList.toggle('active',b.dataset.mobileOpen===(settingsOpen?'prefs':names.find(n=>state.open[n]))));if(!w.hidden){if(!w.style.zIndex)w.style.zIndex=String(++z+100);position(w,id)}}persist()}
- function row(parent,d,qty,desc){if(!d)d={icon:'?',name:'Item not available in this cached version'};const r=el('div','row'),icon=el('span','ico',d.icon),body=el('div','name',d.name);if(!d.locked)F.paintIcon?.(icon,d,document,{mastery:d.mastery});if(d.rarity){const rarity=el('div','rarity',d.rarity+' '+rarityMark(d));rarity.style.setProperty('--rarity',rarityColors[d.rarity]);body.append(rarity)}if(desc)body.append(el('div','sub',desc));r.append(icon,body,el('span','',qty||''));parent.append(r);return r}
+ function row(parent,d,qty,desc){if(!d)d={icon:'?',name:'Item not available in this cached version'};const r=el('div','row'),icon=el('span','ico',d.icon),body=el('div','name',d.name);if(!d.locked)F.paintIcon?.(icon,d,document,{mastery:d.mastery});if(d.rarity){const rarity=el('div','rarity',d.rarity+' '+rarityMark(d));rarity.style.setProperty('--rarity',rarityColors[d.rarity]);body.append(rarity)}if(desc)body.append(el('div','sub',desc));if(d.kind==='equipment'&&levelLabel(d))body.append(requirement(d));r.append(icon,body,el('span','',qty||''));parent.append(r);return r}
  let potionButtons=[];
  function syncPotionButtons(){for(const {id,button,count} of potionButtons){const available=window.DungeonCampaignPotions?.availability(id);button.disabled=!count||!available?.ok;button.title=!count?'No potions remaining':available?.reason||'Open an active campaign to use';button.setAttribute('aria-label','Use '+F.catalog[id].name+' — '+button.title)}}
  function renderPotions(parent,s){
@@ -111,21 +116,21 @@
  function heading(parent,txt){parent.append(el('div','section',txt))}
  function journal(parent,tab='',label='Open Adventurer’s Journal ↗'){const a=el('a','journal',label);a.href='./player-framework-test.html'+(tab?'#'+tab:'');a.target='_blank';a.rel='noopener';parent.append(a)}
  const slotLabels={ring:'Ring',necklace:'Necklace',hat:'Hat',footwear:'Footwear',bottoms:'Bottoms',tops:'Tops'};
- function renderGear(s){const parent=wins.gear.body;parent.replaceChildren();const n=F.SLOTS.filter(slot=>s.equipped[slot]).length;parent.append(el('div','summary',n+'/6 slots equipped'),el('p','small','Combat bonuses apply from your next move. Select equipment in the Journal to equip it.'));const groups=el('div','gear-groups');parent.append(groups);heading(groups,'Offensive');heading(groups,'Defensive');for(const slot of ['ring','footwear','necklace','bottoms','hat','tops']){const x=s.equipped[slot],d=x&&F.catalog[x.id],card=el('div','gear-card'+(!d?' empty':'')),icon=el('span','ico',d?.icon||'·'),name=el('div','name');if(d){F.paintIcon?.(icon,d,document);card.style.setProperty('--rarity',rarityColors[d.rarity])}name.append(el('div','slot',slotLabels[slot]),el('div','',d?.name||'Empty'));if(d){const rarity=el('div','rarity',d.rarity+' '+rarityMark(d));rarity.style.setProperty('--rarity',rarityColors[d.rarity]);name.append(rarity,el('div','sub',F.equipmentBonusText?.(d)||''));const b=el('button','unequip','Unequip');b.type='button';b.disabled=s.backpack.length>=s.capacity;b.title=b.disabled?'Backpack full — free a slot first':'Return item to backpack';b.onclick=()=>{try{model.refresh();if(model.snapshot().equipped[slot]?.uid!==x.uid)throw Error('Equipment changed. Refresh and try again.');model.unequip(slot);renderSafe()}catch(e){renderSafe();parent.append(el('p','pending',e.message))}};card.append(icon,name,b)}else card.append(icon,name);groups.append(card)}journal(parent,'gear','Manage equipment in Journal ↗');journal(parent,'art','Browse all equipment tiers ↗')}
+ function renderGear(s){const parent=wins.gear.body;parent.replaceChildren();const n=F.SLOTS.filter(slot=>s.equipped[slot]).length;parent.append(el('div','summary',n+'/6 slots equipped · Level '+adventureLevel()),el('p','small','Eligible equipment bonuses apply from your next move. Locked worn gear stays in its slot but gives no bonus.'));const groups=el('div','gear-groups');parent.append(groups);heading(groups,'Offensive');heading(groups,'Defensive');for(const slot of ['ring','footwear','necklace','bottoms','hat','tops']){const x=s.equipped[slot],d=x&&F.catalog[x.id],card=el('div','gear-card'+(!d?' empty':'')),icon=el('span','ico',d?.icon||'·'),name=el('div','name');if(d){F.paintIcon?.(icon,d,document);card.style.setProperty('--rarity',rarityColors[d.rarity])}name.append(el('div','slot',slotLabels[slot]),el('div','',d?.name||'Empty'));if(d){const rarity=el('div','rarity',d.rarity+' '+rarityMark(d));rarity.style.setProperty('--rarity',rarityColors[d.rarity]);name.append(rarity,el('div','sub',F.equipmentBonusText?.(d)||''));if(levelLabel(d))name.append(requirement(d,true));const b=el('button','unequip','Unequip');b.type='button';b.disabled=s.backpack.length>=s.capacity;b.title=b.disabled?'Backpack full — free a slot first':'Return item to backpack';b.onclick=()=>{try{model.refresh();if(model.snapshot().equipped[slot]?.uid!==x.uid)throw Error('Equipment changed. Refresh and try again.');model.unequip(slot);renderSafe()}catch(e){renderSafe();parent.append(el('p','pending',e.message))}};card.append(icon,name,b)}else card.append(icon,name);groups.append(card)}journal(parent,'gear','Manage equipment in Journal ↗');journal(parent,'art','Browse all equipment tiers ↗')}
  let profileKey=null,profileStatsState=null,profileStatsKey=null;
  function syncProfileStats(s=profileStatsState){
   if(!s)return;profileStatsState=s;const panel=wins.profile.body.querySelector('.profile-at-a-glance');if(!panel)return;
   const a=window.DungeonCampaignStats?.snapshot?.(),equipped=F.SLOTS.map(slot=>({slot,d:F.catalog[s.equipped[slot]?.id]})),tierSum=equipped.reduce((n,x)=>n+(x.d?F.RARITIES.indexOf(x.d.rarity)+1:0),0),trophyPoints=Object.values(s.trophies).reduce((n,v)=>n+v,0),trophyMax=Object.values(F.trophies).reduce((n,d)=>n+d.max,0);
-  const discovered=F.equipmentDiscovered?.(s)||[];const key=JSON.stringify([a,equipped.map(x=>x.d?.name),s.trophies,s.collection,s.gold,s.backpack.length,s.capacity,s.pending.length,discovered]);if(profileStatsKey===key)return;profileStatsKey=key;panel.replaceChildren();
+  const discovered=F.equipmentDiscovered?.(s)||[];const key=JSON.stringify([adventureLevel(),a,equipped.map(x=>x.d?.name),s.trophies,s.collection,s.gold,s.backpack.length,s.capacity,s.pending.length,discovered]);if(profileStatsKey===key)return;profileStatsKey=key;panel.replaceChildren();
   heading(panel,'Adventure at a glance');const grid=el('div','profile-stats-grid');panel.append(grid);
   function stat(label,value){const item=el('div','profile-stat');item.append(el('span','',label),el('strong','',String(value)));grid.append(item)}
   const fmt=n=>Number.isFinite(n)?n.toLocaleString():'—';
   stat('Adventure level',a?fmt(a.level):'—');stat('Total XP',a?fmt(a.totalXP):'—');stat('Dungeon',a?fmt(a.stage):'—');stat('Dungeons cleared',a?fmt(a.dungeonsCleared):'—');
   stat('Score',a?fmt(a.score):'—');stat('Best chain',a?'×'+fmt(a.bestChain):'—');stat('Adventure turns',a?fmt(a.totalTurns):'—');stat('Gold',fmt(s.gold));
-  stat('Gear rating (rarity tiers)',tierSum+'/30');stat('Equipment worn',equipped.filter(x=>x.d).length+'/6');stat('Equipment discovered',discovered.length+'/'+(F.equipmentCatalog?.().length||30));stat('Trophies earned',Object.keys(s.trophies).length+'/'+Object.keys(F.trophies).length);stat('Trophy mastery',trophyPoints+'/'+trophyMax);
+  stat('Gear rating (rarity tiers)',tierSum+'/30');stat('Equipment worn',equipped.filter(x=>x.d).length+'/6');stat('Active equipment',equipped.filter(x=>x.d&&eligible(x.d)).length+'/6');stat('Equipment discovered',discovered.length+'/'+(F.equipmentCatalog?.().length||30));stat('Trophies earned',Object.keys(s.trophies).length+'/'+Object.keys(F.trophies).length);stat('Trophy mastery',trophyPoints+'/'+trophyMax);
   stat('Collectibles owned',fmt(Object.values(s.collection).reduce((n,v)=>n+v,0)));stat('Unique collectibles',Object.keys(s.collection).length);
   if(s.pending.length)panel.append(el('p','pending',s.pending.length+' pending reward(s)'));
-  heading(panel,'Equipped items');const list=el('div','profile-equipped');panel.append(list);for(const {slot,d} of equipped){if(d)row(list,d,'',slotLabels[slot]);else{const empty=el('div','row');empty.append(el('span','ico','·'),el('span','name',slotLabels[slot]),el('span','sub','Empty'));list.append(empty)}}
+  heading(panel,'Equipped items');const list=el('div','profile-equipped');panel.append(list);for(const {slot,d} of equipped){if(d)row(list,d,'',slotLabels[slot]+(!eligible(d)?' · Inactive':''));else{const empty=el('div','row');empty.append(el('span','ico','·'),el('span','name',slotLabels[slot]),el('span','sub','Empty'));list.append(empty)}}
  }
 
  function renderProfile(s){const p=F.profileOf?.(s)||{name:'Adventurer',motto:'',avatar:'initials'},signature=JSON.stringify(p);if(profileKey===signature){syncProfileStats(s);return}profileKey=signature;profileStatsKey=null;const parent=wins.profile.body;parent.replaceChildren();const hero=el('div','profile-hero'),avatar=el('div','profile-avatar'),name=el('div','profile-name',p.name),motto=el('div','profile-motto',p.motto||'No motto yet'),editor=el('div','profile-editor'),status=el('p','profile-status');status.setAttribute('role','status');
@@ -153,8 +158,8 @@
   const blocked=a.ok?'':a.reason;
   if(shopTab==='equipment'){
    heading(parent,'Dungeon '+a.stage+' stock');const grid=el('div','shop-stock');parent.append(grid);
-   for(const offer of F.merchantStock?.(a.stage)||[]){const d=F.catalog[offer.id],card=el('div','shop-card'),icon=el('span','ico',d.icon),rarity=el('span','rarity',d.rarity+' '+rarityMark(d));F.paintIcon?.(icon,d,document);card.style.setProperty('--rarity',rarityColors[d.rarity]);rarity.style.setProperty('--rarity',rarityColors[d.rarity]);const sold=!!s.receipts[F.merchantStockToken?.(a.battleId,offer.id)],reason=blocked||(sold?'Sold during this visit.':s.backpack.length>=s.capacity?'Backpack full.':s.gold<offer.price?'Not enough Gold.':'');card.append(icon,el('div','name',d.name),rarity,el('div','sub',F.equipmentBonusText?.(d)||''),action(sold?'Sold out':'Buy · '+offer.price+' Gold',reason,()=>transact(()=>api.buy(offer.id),()=>d.name+' purchased. Check your backpack.')));if(reason&&!sold&&a.ok)card.append(el('span','sub',reason));grid.append(card)}
-   parent.append(el('p','small','One of each offer per victory. Epic and Legendary items remain adventure discoveries.'));
+   for(const offer of F.merchantStock?.(a.stage)||[]){const d=F.catalog[offer.id],card=el('div','shop-card'),icon=el('span','ico',d.icon),rarity=el('span','rarity',d.rarity+' '+rarityMark(d));F.paintIcon?.(icon,d,document);card.style.setProperty('--rarity',rarityColors[d.rarity]);rarity.style.setProperty('--rarity',rarityColors[d.rarity]);const sold=!!s.receipts[F.merchantStockToken?.(a.battleId,offer.id)],reason=blocked||(sold?'Sold during this visit.':s.backpack.length>=s.capacity?'Backpack full.':s.gold<offer.price?'Not enough Gold.':'');card.append(icon,el('div','name',d.name),rarity,el('div','sub',F.equipmentBonusText?.(d)||''),requirement(d),action(sold?'Sold out':'Buy · '+offer.price+' Gold',reason,()=>transact(()=>api.buy(offer.id),()=>d.name+' purchased. Check your backpack.')));if(reason&&!sold&&a.ok)card.append(el('span','sub',reason));grid.append(card)}
+   parent.append(el('p','small','One of each offer per victory. You may buy gear before you meet its required level. Epic and Legendary items remain adventure discoveries.'));
   }else if(shopTab==='potions'){
    const price=F.merchantPrices?.potion||25;for(const [id,d] of Object.entries(F.catalog).filter(([,d])=>d.kind==='potion')){const count=s.potions[id]||0,r=row(parent,d,count+'/'+F.POTION_LIMIT,'Restore up to 30'),reason=blocked||(count>=F.POTION_LIMIT?'Potion pouch full.':s.gold<price?'Not enough Gold.':'');r.append(action('Buy '+price,reason,()=>transact(()=>api.buy(id),()=>d.name+' purchased.')))}
   }else if(shopTab==='sell'){
@@ -166,7 +171,7 @@
  }
  function badge(id,n){const b=$('[data-count="'+id+'"]');b.hidden=!n;b.textContent=n}
  function render(){
-  model.refresh();const s=model.snapshot(),bag=wins.bag.body,collection=wins.case.body,trophy=wins.trophy.body;
+  model.refresh();shownLevel=adventureLevel();const s=model.snapshot(),bag=wins.bag.body,collection=wins.case.body,trophy=wins.trophy.body;
   bag.replaceChildren();collection.replaceChildren();trophy.replaceChildren();
   if(model.warning)bag.append(el('p','pending',model.warning));
   const stats=el('div','summary');stats.append(el('b','','🪙 '+s.gold+' Gold'),el('b','','🎒 '+s.backpack.length+'/'+s.capacity));bag.append(stats);
@@ -192,7 +197,7 @@
  drag($('.grip'),dock,r=>state.dock={x:r.x,y:r.y});
  window.addEventListener('resize',()=>{if(mobile()){const first=names.find(n=>state.open[n]);names.forEach(n=>state.open[n]=!settingsOpen&&n===first)}sync()});
  function renderSafe(){try{render()}catch(e){console.warn('Loot panel render failed',e);profileKey=null;for(const id of names){const b=wins[id].body;b.replaceChildren(el('p','pending','Loot data could not be displayed. Reopen the integration test while online to refresh the game files.'));journal(b)}}}
- window.addEventListener('storage',e=>{if(e.key===F.STORAGE_KEY)renderSafe()});window.addEventListener('dungeon-player-framework-change',renderSafe);window.addEventListener('focus',renderSafe);
+ window.addEventListener('storage',e=>{if((e.key===F.STORAGE_KEY||e.key===F.CAMPAIGN_SAVE_KEY))renderSafe()});window.addEventListener('dungeon-player-framework-change',renderSafe);window.addEventListener('focus',renderSafe);
  window.addEventListener('dungeon-campaign-combat-change',()=>{syncPotionButtons();syncProfileStats();if(state.open.shop)renderShop(model.snapshot())});
  window.DungeonLootDock={openShop:()=>open('shop')};
  function mirrorCampaignTrophies(){
@@ -204,6 +209,6 @@
    for(const [id,tier] of Object.entries(tiers))if(Number.isInteger(tier)&&tier>0&&tier<=F.trophies[id].max&&tier>(model.snapshot().trophies[id]||0))model.grantTrophy({id,tier,source:'test',token:'campaign-trophy:'+id+':'+tier});
   }catch(e){console.warn('Test trophy mirror unavailable',e)}
  }
- window.addEventListener('dungeon-integration-campaign-saved',mirrorCampaignTrophies);
+ window.addEventListener('dungeon-integration-campaign-saved',()=>{mirrorCampaignTrophies();if(shownLevel!==adventureLevel())renderSafe()});
  sync();mirrorCampaignTrophies();renderSafe();
 })();

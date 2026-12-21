@@ -29,7 +29,7 @@ footer{text-align:center;font-size:12px;color:#c6b5ce;margin:12px 0}
 @media(max-width:350px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.stats{flex-wrap:wrap}.line{flex-wrap:wrap}.line button{flex:1}}
 [hidden]{display:none!important}
 </style>
-</head>
+<style>.level-lock{color:#f4cf90;font-size:.9em;font-weight:700;line-height:1.25}button:disabled{cursor:not-allowed}</style></head>
 <body>
 <main>
 <a href="./campaign-integration-test.html">← Campaign integration test</a>
@@ -66,12 +66,15 @@ footer{text-align:center;font-size:12px;color:#c6b5ce;margin:12px 0}
 </details>
 <footer>Test-only data · Shared test rewards · combat bonuses enabled in the campaign test · no actual shop purchases<br>Artwork by <a href="https://game-icons.net/">Lorc and Delapouite</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>) and <a href="https://github.com/jdecked/twemoji">Twemoji contributors</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · <a href="https://github.com/Puppy-Chow/dungeon-match/blob/main/ASSET-CATALOG.md">Sources and adaptations</a></footer>
 </main>
-<script src="./player-framework.js?v=2.8.0"></script>
+<script src="./player-framework.js?v=2.9.0"></script>
 <script>
 'use strict';
 const F=window.DungeonPlayerFramework;
 const $=id=>document.getElementById(id);
 const store=F.create(localStorage);
+const adventureLevel=()=>F.adventureLevel(localStorage);
+const gearRequirement=d=>F.equipmentLevelText(d,adventureLevel());
+function markRequirement(node,d,worn=false){if(d?.kind!=='equipment')return;const active=F.canEquip(d,adventureLevel());const label=make('span',active?'muted':'level-lock',gearRequirement(d)+(worn&&!active?' · Inactive':''));node.append(label)}
 let tab=['art','gear','backpack','collection','trophies'].includes(location.hash.slice(1))?location.hash.slice(1):'backpack',selected=null;
 const message=t=>{$('feedback').textContent=t};
 const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
@@ -91,14 +94,15 @@ function markRarity(node,d){
 function tile(x,where,label){
  const d=F.catalog[x?.id];const b=make(x?'button':'div','tile'+(!x?' empty':''));
  if(x){b.type='button';b.dataset.rarity=d.rarity;b.setAttribute('aria-pressed',String(selected===x.uid));b.setAttribute('aria-label',d.name+' '+d.rarity);b.onclick=()=>{selected=selected===x.uid?null:x.uid;render()}}
- b.append(artIcon(d),make('span','name',d?.name||label||'Empty'));if(d){markRarity(b,d);if(F.equipmentBonusText?.(d))b.append(make('span','muted',F.equipmentBonusText(d)))}
+ b.append(artIcon(d),make('span','name',d?.name||label||'Empty'));if(d){markRarity(b,d);if(F.equipmentBonusText?.(d))b.append(make('span','muted',F.equipmentBonusText(d)));markRequirement(b,d)}
  where.append(b);return b;
 }
 function itemActions(parent,x,pending){
  const d=F.catalog[x.id],box=group(parent,d.name+' · '+d.rarity);
  box.append(make('p','muted','Equipment slot: '+d.slot+' · Example sale: '+d.sell+' Gold'));if(F.equipmentBonusText?.(d))box.append(make('p','',F.equipmentBonusText(d)));
  const a=make('div','actions');box.append(a);
- addButton(a,'Equip',()=>attempt(()=>{store.equip(x.uid);selected=null;return d.name+' equipped.'}),'primary');
+ const eligible=F.canEquip(d,adventureLevel());box.append(make('p',eligible?'muted':'level-lock',gearRequirement(d)+' · Your level '+adventureLevel()));
+ const equip=addButton(a,eligible?'Equip':'🔒 Equip · level '+F.equipmentLevel(d),()=>attempt(()=>{store.equip(x.uid);selected=null;return d.name+' equipped.'}),'primary');equip.disabled=!eligible;
  if(pending)addButton(a,'Move to backpack',()=>attempt(()=>{store.transferPending(x.uid);selected=null;return 'Moved into backpack.'}));
  addButton(a,'Sell +'+d.sell,()=>{if(confirm('Sell '+d.name+' for '+d.sell+' test Gold?'))attempt(()=>{const v=store.dispose(x.uid,true);selected=null;return 'Sold for '+v+' Gold.'})});
  addButton(a,'Discard',()=>{if(confirm('Discard '+d.name+' permanently from this test journal?'))attempt(()=>{store.dispose(x.uid,false);selected=null;return 'Discarded.'})},'danger');
@@ -116,10 +120,10 @@ function renderBackpack(p,s){
 }
 function renderGear(p,s){
  p.append(make('h2','','Equipped gear'));p.append(make('p','muted','Worn equipment frees backpack space and grants these bonuses from your next combat move. Only equipped items count.'));
- const active=F.SLOTS.map(slot=>F.equipmentBonusText?.(s.equipped[slot]?.id)).filter(Boolean);p.append(make('p','muted',active.length?'Active bonuses: '+active.join(' · '):'No active equipment bonuses.'));
+ const active=F.SLOTS.map(slot=>s.equipped[slot]?.id).filter(id=>F.canEquip(id,adventureLevel())).map(id=>F.equipmentBonusText?.(id)).filter(Boolean);p.append(make('p','muted',active.length?'Active bonuses: '+active.join(' · '):'No active equipment bonuses.'));
  for(const [heading,slots] of [['Offensive',['ring','necklace','hat']],['Defensive',['footwear','bottoms','tops']]]){
   const g=group(p,heading),grid=make('div','slotgrid');g.append(grid);
-  for(const slot of slots){const x=s.equipped[slot],d=x?F.catalog[x.id]:null;const b=make('div','tile');if(d)b.dataset.rarity=d.rarity;b.append(make('span','slot',slot),artIcon(d),make('span','name',d?.name||'Empty'));if(d){markRarity(b,d);if(F.equipmentBonusText?.(d))b.append(make('span','muted',F.equipmentBonusText(d)))}if(x)addButton(b,'Unequip',()=>attempt(()=>{store.unequip(slot);return d.name+' returned to backpack.'}),'secondary');grid.append(b)}
+  for(const slot of slots){const x=s.equipped[slot],d=x?F.catalog[x.id]:null;const b=make('div','tile');if(d)b.dataset.rarity=d.rarity;b.append(make('span','slot',slot),artIcon(d),make('span','name',d?.name||'Empty'));if(d){markRarity(b,d);if(F.equipmentBonusText?.(d))b.append(make('span','muted',F.equipmentBonusText(d)));markRequirement(b,d,true)}if(x)addButton(b,'Unequip',()=>attempt(()=>{store.unequip(slot);return d.name+' returned to backpack.'}),'secondary');grid.append(b)}
  }
 }
 const ledgerKeys=['dungeon-match-integration-vault-campaign-ledger-v1','dungeon-match-integration-vault-practice-ledger-v1'];
@@ -160,12 +164,12 @@ function renderTrophies(p,s){
 function renderArt(p,s){
  const discovered=new Set(F.equipmentDiscovered?.(s)||[]);
  p.append(make('h2','','Loot artwork gallery'),make('p','muted','Preview every reward without granting or changing your inventory. Equipment and collectible borders show rarity; trophy mastery is separate.'));
- for(const [title,defs] of [['Dragon rarity family',F.RARITIES.map(r=>Object.values(F.catalog).find(d=>d.group==='Plushies'&&d.rarity===r&&d.name.includes('Dragon'))).filter(Boolean)],...F.SLOTS.map(slot=>[slot[0].toUpperCase()+slot.slice(1)+' · equipment',F.RARITIES.map(r=>Object.values(F.catalog).find(d=>d.kind==='equipment'&&d.slot===slot&&d.rarity===r)).filter(Boolean)]),['Other collectibles',Object.values(F.catalog).filter(d=>d.kind==='collectible'&&!d.name.includes('Dragon'))],['Potions and other rewards',Object.values(F.catalog).filter(d=>['potion','gold','zonk','empty'].includes(d.kind))],['Trophies',Object.values(F.trophies)]]){const g=group(p,title),grid=make('div','slotgrid');g.append(grid);for(const d of defs){const b=make('div','tile');b.append(artIcon(d,'?',d.quest?{mastery:3}:{}),make('span','name',d.name));markRarity(b,d);if(d.kind==='equipment'){b.append(make('span','muted',F.equipmentBonusText?.(d)||''));const id=Object.entries(F.catalog).find(([,v])=>v===d)?.[0];b.append(make('span','muted',discovered.has(id)?'Discovered':'Not yet found'))}grid.append(b)}}
+ for(const [title,defs] of [['Dragon rarity family',F.RARITIES.map(r=>Object.values(F.catalog).find(d=>d.group==='Plushies'&&d.rarity===r&&d.name.includes('Dragon'))).filter(Boolean)],...F.SLOTS.map(slot=>[slot[0].toUpperCase()+slot.slice(1)+' · equipment',F.RARITIES.map(r=>Object.values(F.catalog).find(d=>d.kind==='equipment'&&d.slot===slot&&d.rarity===r)).filter(Boolean)]),['Other collectibles',Object.values(F.catalog).filter(d=>d.kind==='collectible'&&!d.name.includes('Dragon'))],['Potions and other rewards',Object.values(F.catalog).filter(d=>['potion','gold','zonk','empty'].includes(d.kind))],['Trophies',Object.values(F.trophies)]]){const g=group(p,title),grid=make('div','slotgrid');g.append(grid);for(const d of defs){const b=make('div','tile');b.append(artIcon(d,'?',d.quest?{mastery:3}:{}),make('span','name',d.name));markRarity(b,d);if(d.kind==='equipment'){b.append(make('span','muted',F.equipmentBonusText?.(d)||''));markRequirement(b,d);const id=Object.entries(F.catalog).find(([,v])=>v===d)?.[0];b.append(make('span','muted',discovered.has(id)?'Discovered':'Not yet found'))}grid.append(b)}}
  const credit=make('p','muted','Icons made by Lorc and Delapouite (Game-Icons.net, CC BY 3.0); color creature art by Twemoji contributors (CC BY 4.0). Recolored/adapted for Dungeon Match. ');const a=make('a','','Individual sources and licenses');a.href='./ASSET-CATALOG.md';credit.append(a);p.append(credit);
 }
 function render(){
  const s=store.snapshot();$('gold').textContent=s.gold;$('capacity').textContent=s.backpack.length+' / '+s.capacity;
- const p=$('panel');p.replaceChildren();document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));
+ const p=$('panel');p.replaceChildren();p.append(make('p','muted','Adventure level '+adventureLevel()+' · Gear unlocks automatically as you gain levels.'));document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));
  ({backpack:renderBackpack,gear:renderGear,collection:renderCollection,trophies:renderTrophies,art:renderArt})[tab](p,s);
  if(store.warning)message(store.warning);
 }
@@ -179,7 +183,8 @@ $('grant-trophy').onclick=()=>attempt(()=>{const id=$('trophy-choice').value,tie
 $('export').onclick=()=>{const url=URL.createObjectURL(new Blob([store.exportData()],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='dungeon-match-player-framework-test.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);message('Test backup exported.')};
 $('import').onclick=()=>$('file').click();$('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;try{if(confirm('Replace this test journal with the selected backup?')){store.importData(await f.text());selected=null;render();message('Test backup restored.')}}catch(e){message(e.message)}finally{$('file').value=''}};
 $('reset').onclick=()=>{if(confirm('Reset this separate test journal? Campaign progress and Vault ledgers will be unaffected.'))attempt(()=>{store.reset();selected=null;return 'Test journal reset.'})};
-window.addEventListener('storage',e=>{if(e.key===F.STORAGE_KEY){store.refresh();render();message('Test journal refreshed from another tab.')}});
+window.addEventListener('storage',e=>{if(e.key===F.STORAGE_KEY||e.key===F.CAMPAIGN_SAVE_KEY){store.refresh();render();message('Test journal refreshed from another tab.')}});
+window.addEventListener('focus',()=>{store.refresh();render()});
 render();
 </script>
 </body>

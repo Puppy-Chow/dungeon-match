@@ -9,6 +9,14 @@
   const SCHEMA = 1, BASE_CAPACITY = 12, POTION_LIMIT = 3;
   const STORAGE_KEY = 'dungeon-match-player-framework-lab-v1';
   const RARITIES = Object.freeze(['Common','Uncommon','Rare','Epic','Legendary']);
+  const EQUIPMENT_LEVELS=Object.freeze({Common:1,Uncommon:10,Rare:20,Epic:40,Legendary:60});
+  const CAMPAIGN_SAVE_KEY='dungeon-match-integration-test-save-v1';
+  function adventureLevel(storage){
+    try{const saved=JSON.parse(storage.getItem(CAMPAIGN_SAVE_KEY)||'null');const n=saved?.state?.level;return saved?.format==='dungeon-match'&&Number.isSafeInteger(n)&&n>=1?n:1}catch(e){return 1}
+  }
+  function equipmentLevel(def){if(typeof def==='string')def=catalog[def];return def?.kind==='equipment'?EQUIPMENT_LEVELS[def.rarity]||1:0}
+  function canEquip(def,level=1){return equipmentLevel(def)>0&&Number.isSafeInteger(level)&&level>=equipmentLevel(def)}
+  function equipmentLevelText(def,level=1){const required=equipmentLevel(def);return required?(canEquip(def,level)?'Level '+required+' required':'🔒 Requires level '+required):''}
   const SLOTS = Object.freeze(['ring','necklace','hat','footwear','bottoms','tops']);
   const SOURCES = Object.freeze(['vault','monster','shop','test','test-ledger']);
   const assetPolicies = Object.freeze({
@@ -59,7 +67,7 @@
   });
   function equipmentBonus(def){if(typeof def==='string')def=catalog[def];const rule=equipmentRules[def?.slot],i=RARITIES.indexOf(def?.rarity);return def?.kind==='equipment'&&rule&&i>=0?{key:rule.key,label:rule.label,percent:rule.tiers[i]}:null}
   function equipmentBonusText(def){const b=equipmentBonus(def);return b?'+'+b.percent+'% '+b.label:''}
-  function equipmentBonuses(equipped={}){const out={};for(const slot of SLOTS){const rule=equipmentRules[slot],d=catalog[equipped?.[slot]?.id];out[rule.key]=d?.slot===slot?(equipmentBonus(d)?.percent||0):0}return out}
+  function equipmentBonuses(equipped={},level=1){const out={};for(const slot of SLOTS){const rule=equipmentRules[slot],d=catalog[equipped?.[slot]?.id];out[rule.key]=d?.slot===slot&&canEquip(d,level)?(equipmentBonus(d)?.percent||0):0}return out}
   function rarityMark(def){const n=RARITIES.indexOf(def?.rarity)+1;return n?'◆'.repeat(n)+'◇'.repeat(5-n):''}
   const trophies = {
     clarity:{name:'Crystal of Clarity',icon:'🃏',quest:'Hall of Hidden Relics',max:3},
@@ -208,7 +216,8 @@
     }
     function locate(s,uid){const i=s.backpack.findIndex(x=>x.uid===uid);if(i>=0)return [s.backpack,i];const j=s.pending.findIndex(x=>x.uid===uid);if(j>=0)return [s.pending,j];fail('Item no longer exists.')}
     function equip(uid){return commit(s=>{
-      const [list,i]=locate(s,uid), x=list[i], slot=item(x.id).slot, old=s.equipped[slot];
+      const [list,i]=locate(s,uid), x=list[i], def=item(x.id), slot=def.slot, old=s.equipped[slot];
+      const level=adventureLevel(storage);if(!canEquip(def,level))fail(def.name+' requires adventure level '+equipmentLevel(def)+' (current level '+level+').');
       list.splice(i,1);s.equipped[slot]=x;
       if(old){if(s.backpack.length<s.capacity)s.backpack.push(old);else s.pending.push(old)}
       return slot;
@@ -244,5 +253,5 @@
     function refresh(){if(warning)return;try{state=read()}catch(e){warning='Player data could not be reloaded: '+e.message}}
     return {snapshot,recent,setProfile,merchantBuy,merchantExpand,grant,grantTrophy,equip,unequip,transferPending,dispose,usePotion,exportData,importData,reset,refresh,get warning(){return warning}};
   }
-  return Object.freeze({SCHEMA,BASE_CAPACITY,POTION_LIMIT,STORAGE_KEY,RARITIES,SLOTS,rarityColors,rarityMark,equipmentRules,equipmentBonus,equipmentBonusText,equipmentBonuses,equipmentCatalog,equipmentDiscovered,merchantPrices,merchantStock,merchantUpgrade,merchantStockToken,lootRates,rollEquipment,monsterLoot,AVATARS,profileOf,assetPolicies,artURI,paintIcon,catalog,trophies,create,validate,fresh});
+  return Object.freeze({SCHEMA,BASE_CAPACITY,POTION_LIMIT,STORAGE_KEY,RARITIES,EQUIPMENT_LEVELS,CAMPAIGN_SAVE_KEY,adventureLevel,equipmentLevel,canEquip,equipmentLevelText,SLOTS,rarityColors,rarityMark,equipmentRules,equipmentBonus,equipmentBonusText,equipmentBonuses,equipmentCatalog,equipmentDiscovered,merchantPrices,merchantStock,merchantUpgrade,merchantStockToken,lootRates,rollEquipment,monsterLoot,AVATARS,profileOf,assetPolicies,artURI,paintIcon,catalog,trophies,create,validate,fresh});
 });
