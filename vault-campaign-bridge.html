@@ -1425,8 +1425,15 @@ function vaultAnimatePrize(nodes,onFinish){
  setTimeout(()=>{if(!stillHere())return;show();if(!full)icon.classList.add('vault-emerge')},720);
  setTimeout(()=>{if(stillHere())onFinish()},1120);
 }
+function vaultOutcome(){
+ if(vault.phase==='end')return (vault.round===5?'🏆 Vault complete — all five rounds played.':'🏦 Vault expedition ended — discoveries banked after round '+vault.round+'/5.')+' '+vault.discoveries.length+' discoveries recorded.';
+ if(vault.phase==='result'&&vault.round===5)return '🏆 Final round complete! All five rounds played. Finish to end the expedition.';
+ return '';
+}
 function vaultDraw(animateIndex=-1){
- status('🗝️ Treasure Vault · Round '+vault.round+'/5 · '+vault.discoveries.length+' discoveries');
+ const outcome=vaultOutcome();
+ const progressText='🗝️ Treasure Vault · Round '+vault.round+'/5 · '+vault.discoveries.length+' discoveries';
+ status(animateIndex<0&&outcome?outcome:progressText);
  $('game').replaceChildren();$('actions').replaceChildren();
  const frame=document.createElement('div');frame.className='vault-board';
  const header=document.createElement('div');header.className='vault-header';header.textContent='🎩 THE VAULTMASTER SAYS…';frame.append(header);
@@ -1447,7 +1454,7 @@ function vaultDraw(animateIndex=-1){
   button.append(nodes.visual,title,clue);button.disabled=vault.phase!=='choose';button.onclick=()=>vaultPick(i);chests.append(button)
  });
  frame.append(chests);
- const result=document.createElement('div');result.className='vault-result';result.setAttribute('role','status');result.setAttribute('aria-live','polite');result.textContent=pendingReveal?'🎩 The Vaultmaster is opening a chest…':vault.log;frame.append(result);$('game').append(frame);
+ const result=document.createElement('div');result.className='vault-result';result.setAttribute('role','status');result.setAttribute('aria-live','polite');result.textContent=pendingReveal?'🎩 The Vaultmaster is opening a chest…':vault.phase==='end'?outcome:vault.log+(outcome?' '+outcome:'');frame.append(result);$('game').append(frame);
  const actions=document.createElement('div');actions.className='vault-main-actions';
  const action=(label,fn,primary=false)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(primary)b.className='gold';b.onclick=fn;b.disabled=!!pendingReveal;actions.append(b)};
  if(vault.phase==='deal'){if(vault.pendingClaim)action('↻ Retry saving reward',()=>vaultClaimChest(vault.pendingClaim.switched),true);else{action('🎁 Keep '+vaultColors[vault.selected],()=>vaultClaimChest(false),true);action('🔄 Switch',()=>vaultClaimChest(true))}}
@@ -1470,7 +1477,7 @@ function vaultDraw(animateIndex=-1){
   vaultAnimatePrize(reveal,()=>{
    reveal.clue.textContent=reveal.item.name+(reveal.item.rarity?' · '+reveal.item.rarity:'');
    reveal.button.setAttribute('aria-label',reveal.name+' chest: '+reveal.item.name);
-   result.textContent=finalLog;showDiscoveries(vault.discoveries);ledgerPanel.hidden=false;
+   result.textContent=finalLog+(outcome?' '+outcome:'');if(outcome)status(outcome);showDiscoveries(vault.discoveries);ledgerPanel.hidden=false;
    Array.from(actions.children).forEach(button=>button.disabled=false);
   });
  }

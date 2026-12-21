@@ -107,7 +107,7 @@ body[data-unified-simple="true"] .guide{display:none}
 .tile .core-art{display:block;width:82%;height:82%;max-width:100%;max-height:100%;pointer-events:none;filter:drop-shadow(0 2px 1px #0009)}
 .topstats{grid-template-columns:repeat(5,minmax(0,1fr))!important}
 </style></head><body><main>
-<div class="integration-titlebar"><h1>⚔ DUNGEON MATCH <span id="version">5.6.16 · Merchant Test</span> · ELEMENTAL REALMS</h1><button id="integration-header-gear" type="button" aria-label="Open unified settings" title="Display, Board, and Game settings">⚙️</button></div>
+<div class="integration-titlebar"><h1>⚔ DUNGEON MATCH <span id="version">5.6.17 · Side Quest Feedback Test</span> · ELEMENTAL REALMS</h1><button id="integration-header-gear" type="button" aria-label="Open unified settings" title="Display, Board, and Game settings">⚙️</button></div>
 <div class="topstats"><div>Score<b id="score">0</b></div><div class="levelstat">Level<b id="level">1</b><div class="track" title="Progress to next level"><i id="xpbar"></i></div><small id="xpvalue">0%</small></div><div title="Highest chain recorded in this adventure">Best Chain<b id="combo">×0</b></div><div title="Total recorded combat turns, including retries">Total Turns<b id="turn">0</b></div><div>🪙 Gold<b id="gold-total">0</b></div></div>
 <div class="realmbar"><span id="realmname">🔥 FIRE REALM</span><span id="stage">DUNGEON 1 / 30</span></div>
 <div class="boss"><span id="monster"></span><h2 id="name"></h2><div id="ability"></div></div>
@@ -543,7 +543,7 @@ openMini=function(advance=false,practice=false){
  const params=new URLSearchParams({bridge:'campaign',mode:integrationMode,stage:String(integrationStage),tier:String(integrationTier),token:integrationToken});
  const iframe=$('campaign-bridge-frame');
  $('campaign-bridge-caption').textContent=practice?'Practice mode · no campaign rewards.':'Eligible realm visit · Tier '+integrationTier+' challenge · complete to earn the Crystal of Clarity upgrade.';
- iframe.src='./memory-campaign-bridge.html?'+params.toString();
+ iframe.src='./memory-campaign-bridge.html?v=5.6.17&'+params.toString();
  $('campaign-bridge').hidden=false;document.body.style.overflow='hidden';
 };
 function openVault(eligible=false){
@@ -555,7 +555,7 @@ function openVault(eligible=false){
  const params=new URLSearchParams({bridge:'campaign',mode:integrationMode,stage:String(integrationStage),token:integrationToken});
  $('campaign-bridge-caption').textContent=eligible?'Dungeon 25 realm transition · Save discoveries, claim the Vault Explorer trophy':'Vault practice · separate discoveries · no campaign rewards';
  document.querySelector('.campaign-bridge-header strong').textContent='🗝️ Treasure Vault · Integration Test';
- $('campaign-bridge-frame').src='./vault-campaign-bridge.html?'+params.toString();
+ $('campaign-bridge-frame').src='./vault-campaign-bridge.html?v=5.6.17&'+params.toString();
  $('campaign-bridge').hidden=false;document.body.style.overflow='hidden'
 }
 function integrateCloseVault(award=false){
@@ -575,7 +575,7 @@ function openRune(eligible=false){
  const params=new URLSearchParams({bridge:'campaign',mode:integrationMode,stage:String(integrationStage),tier:String(integrationTier),token:integrationToken});
  $('campaign-bridge-caption').textContent=eligible?'Eligible Rune transition · Shield Mastery '+['','I','II','III'][integrationTier]+' · +'+RUNE_SHIELD_BONUS[integrationTier]+'% protection':'Rune practice · independent saved progress · no campaign rewards';
  document.querySelector('.campaign-bridge-header strong').textContent='🔮 Eight Rune Trials · Integration Test';
- $('campaign-bridge-frame').src='./rune-campaign-bridge.html?'+params.toString();
+ $('campaign-bridge-frame').src='./rune-campaign-bridge.html?v=5.6.17&'+params.toString();
  $('campaign-bridge').hidden=false;document.body.style.overflow='hidden'
 }
 function integrateCloseRune(award=false){
@@ -597,7 +597,7 @@ function openDice(eligible=false){
  const params=new URLSearchParams({bridge:'campaign',mode:integrationMode,stage:String(integrationStage),token:integrationToken});
  $('campaign-bridge-caption').textContent=eligible?'Eligible D20 realm transition · earn the Wayfinder Emblem (trophy only in this test)':'D20 free practice · checkpoint and exploration progress persist · no rewards';
  document.querySelector('.campaign-bridge-header strong').textContent='🎲 Trials of the Forgotten Keep · Integration Test';
- $('campaign-bridge-frame').src='./dice-campaign-bridge.html?'+params.toString();
+ $('campaign-bridge-frame').src='./dice-campaign-bridge.html?v=5.6.17&'+params.toString();
  $('campaign-bridge').hidden=false;document.body.style.overflow='hidden'
 }
 function integrateCloseDice(award=false){
@@ -616,7 +616,7 @@ function openSigil(eligible=false){
  const params=new URLSearchParams({bridge:'campaign',mode:integrationMode,stage:String(integrationStage),tier:String(integrationTier),token:integrationToken});
  $('campaign-bridge-caption').textContent=eligible?'Eligible Frost transition · Mastery Tier '+['','I','II','III'][integrationTier]+' · saved campaign collection':'Practice expedition · separate relic collection · no campaign rewards';
  document.querySelector('.campaign-bridge-header strong').textContent='💎 Shattered Sigil · Campaign Integration Test';
- $('campaign-bridge-frame').src='./sigil-campaign-bridge.html?'+params;
+ $('campaign-bridge-frame').src='./sigil-campaign-bridge.html?v=5.6.17&'+params.toString();
  $('campaign-bridge').hidden=false;document.body.style.overflow='hidden'
 }
 function integrateCloseSigil(award=false){
