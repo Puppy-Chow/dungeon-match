@@ -29,7 +29,7 @@ footer{text-align:center;font-size:12px;color:#c6b5ce;margin:12px 0}
 @media(max-width:350px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.stats{flex-wrap:wrap}.line{flex-wrap:wrap}.line button{flex:1}}
 [hidden]{display:none!important}
 </style>
-<style>.level-lock{color:#f4cf90;font-size:.9em;font-weight:700;line-height:1.25}button:disabled{cursor:not-allowed}</style></head>
+<style>.level-lock{color:#f4cf90;font-size:.9em;font-weight:700;line-height:1.25}button:disabled{cursor:not-allowed}</style><style>.compendium-progress{padding:12px;border:1px solid #a184b3;border-radius:10px;background:#342644;color:#f4d28a;margin-bottom:12px}.compendium-progress strong{display:block;font-size:18px}.compendium-progress progress{width:100%;accent-color:#e9c477;margin-top:8px}.compendium-tile.undiscovered .icon{opacity:.48;filter:saturate(.45)}.compendium-found{color:#85e3ac;font-weight:700;font-size:.85em}.compendium-missing{color:#d0bedd;font-size:.85em}.compendium-filters{margin:8px 0}.compendium-filters button{min-height:44px}</style></head>
 <body>
 <main>
 <a href="./campaign-integration-test.html">← Campaign integration test</a>
@@ -44,7 +44,7 @@ footer{text-align:center;font-size:12px;color:#c6b5ce;margin:12px 0}
 <button type="button" data-tab="gear" aria-selected="false">🛡️<br>Equipment</button>
 <button type="button" data-tab="collection" aria-selected="false">📖<br>Collection</button>
 <button type="button" data-tab="trophies" aria-selected="false">🏆<br>Trophies</button>
-<button type="button" data-tab="art" aria-selected="false">✦<br>Art gallery</button>
+<button type="button" data-tab="art" aria-selected="false">✦<br>Compendium</button>
 </nav>
 <section id="panel" aria-label="Player journal panel"></section>
 <p id="feedback" role="status" aria-live="polite">Ready to test. Your campaign is unaffected.</p>
@@ -66,7 +66,7 @@ footer{text-align:center;font-size:12px;color:#c6b5ce;margin:12px 0}
 </details>
 <footer>Test-only data · Shared test rewards · combat bonuses enabled in the campaign test · no actual shop purchases<br>Artwork by <a href="https://game-icons.net/">Lorc and Delapouite</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>) and <a href="https://github.com/jdecked/twemoji">Twemoji contributors</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · <a href="https://github.com/Puppy-Chow/dungeon-match/blob/main/ASSET-CATALOG.md">Sources and adaptations</a></footer>
 </main>
-<script src="./player-framework.js?v=2.9.0"></script>
+<script src="./player-framework.js?v=2.10.0"></script>
 <script>
 'use strict';
 const F=window.DungeonPlayerFramework;
@@ -76,6 +76,7 @@ const adventureLevel=()=>F.adventureLevel(localStorage);
 const gearRequirement=d=>F.equipmentLevelText(d,adventureLevel());
 function markRequirement(node,d,worn=false){if(d?.kind!=='equipment')return;const active=F.canEquip(d,adventureLevel());const label=make('span',active?'muted':'level-lock',gearRequirement(d)+(worn&&!active?' · Inactive':''));node.append(label)}
 let tab=['art','gear','backpack','collection','trophies'].includes(location.hash.slice(1))?location.hash.slice(1):'backpack',selected=null;
+let compendiumFilter='all';
 const message=t=>{$('feedback').textContent=t};
 const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
 function artIcon(d,fallback='·',opts={}){const n=make('span','icon',d?.icon||fallback);if(d)F.paintIcon?.(n,d,document,opts);return n}
@@ -109,7 +110,7 @@ function itemActions(parent,x,pending){
 }
 function renderBackpack(p,s){
  const title=make('h2','','Backpack ('+s.backpack.length+'/'+s.capacity+')');p.append(title);
- if(s.pending.length){const g=group(p,'⏳ Pending rewards ('+s.pending.length+')','pending');g.append(make('p','muted','These items are held safely until you equip, sell, discard, or move them into available space.'));const grid=make('div','tiles');g.append(grid);s.pending.forEach(x=>tile(x,grid))}
+ if(s.pending.length){const pending=F.pendingStatus(s),g=group(p,'⏳ Pending rewards ('+pending.count+'/'+pending.limit+')','pending');g.append(make('p','muted',pending.blocked?'Resolve '+pending.resolve+' item(s) before the next dungeon or Vault round. Extra rewards remain safe.':'These items are held safely until you equip, sell, discard, or move them into available space.'));const grid=make('div','tiles');g.append(grid);s.pending.forEach(x=>tile(x,grid))}
  const grid=make('div','tiles');p.append(grid);for(let i=0;i<s.capacity;i++)tile(s.backpack[i],grid);
  const x=[...s.backpack,...s.pending].find(x=>x.uid===selected);if(x)itemActions(p,x,s.pending.some(y=>y.uid===x.uid));
  const g=group(p,'Potion pouch · up to 3 of each type');
@@ -162,9 +163,22 @@ function renderTrophies(p,s){
  }
 }
 function renderArt(p,s){
- const discovered=new Set(F.equipmentDiscovered?.(s)||[]);
- p.append(make('h2','','Loot artwork gallery'),make('p','muted','Preview every reward without granting or changing your inventory. Equipment and collectible borders show rarity; trophy mastery is separate.'));
- for(const [title,defs] of [['Dragon rarity family',F.RARITIES.map(r=>Object.values(F.catalog).find(d=>d.group==='Plushies'&&d.rarity===r&&d.name.includes('Dragon'))).filter(Boolean)],...F.SLOTS.map(slot=>[slot[0].toUpperCase()+slot.slice(1)+' · equipment',F.RARITIES.map(r=>Object.values(F.catalog).find(d=>d.kind==='equipment'&&d.slot===slot&&d.rarity===r)).filter(Boolean)]),['Other collectibles',Object.values(F.catalog).filter(d=>d.kind==='collectible'&&!d.name.includes('Dragon'))],['Potions and other rewards',Object.values(F.catalog).filter(d=>['potion','gold','zonk','empty'].includes(d.kind))],['Trophies',Object.values(F.trophies)]]){const g=group(p,title),grid=make('div','slotgrid');g.append(grid);for(const d of defs){const b=make('div','tile');b.append(artIcon(d,'?',d.quest?{mastery:3}:{}),make('span','name',d.name));markRarity(b,d);if(d.kind==='equipment'){b.append(make('span','muted',F.equipmentBonusText?.(d)||''));markRequirement(b,d);const id=Object.entries(F.catalog).find(([,v])=>v===d)?.[0];b.append(make('span','muted',discovered.has(id)?'Discovered':'Not yet found'))}grid.append(b)}}
+ const discovered=new Set(F.equipmentDiscovered(s)),equipment=F.equipmentCatalog();
+ p.append(make('h2','','Equipment Compendium'),make('p','muted','Discover all 30 equipment items across six slots. Discoveries are remembered even after an item is sold or discarded.'));
+ const progress=make('div','compendium-progress');progress.append(make('strong','',discovered.size+' / '+equipment.length+' equipment discovered'));
+ const meter=make('progress','');meter.max=equipment.length;meter.value=discovered.size;meter.setAttribute('aria-label','Equipment discovery progress');progress.append(meter);p.append(progress);
+ const filters=make('div','actions compendium-filters');
+ for(const [id,label] of [['all','All'],['found','Discovered'],['missing','Undiscovered']]){const b=addButton(filters,label,()=>{compendiumFilter=id;render()},compendiumFilter===id?'primary':'secondary');b.setAttribute('aria-pressed',String(compendiumFilter===id))}
+ p.append(filters);
+ for(const slot of F.SLOTS){
+  const full=equipment.filter(([,d])=>d.slot===slot),count=full.filter(([id])=>discovered.has(id)).length;
+  const g=group(p,slot[0].toUpperCase()+slot.slice(1)+' · '+count+'/'+full.length+' discovered'),grid=make('div','slotgrid');g.append(grid);
+  const show=full.filter(([id])=>compendiumFilter==='all'||(compendiumFilter==='found'?discovered.has(id):!discovered.has(id)));
+  if(!show.length)g.append(make('p','muted','No items match this filter.'));
+  for(const [id,d] of show){const found=discovered.has(id),b=make('div','tile compendium-tile'+(found?'':' undiscovered'));b.append(artIcon(d),make('span','name',d.name));markRarity(b,d);b.append(make('span','muted',F.equipmentBonusText(d)));markRequirement(b,d);b.append(make('span',found?'compendium-found':'compendium-missing',found?'✓ Discovered':'Not yet found'));grid.append(b)}
+ }
+ const rest=make('details','group');rest.append(make('summary','','Other loot artwork'));p.append(rest);
+ for(const [title,defs] of [['Collectibles',Object.values(F.catalog).filter(d=>d.kind==='collectible')],['Potions and other rewards',Object.values(F.catalog).filter(d=>['potion','gold','zonk','empty'].includes(d.kind))],['Trophies',Object.values(F.trophies)]]){const g=group(rest,title),grid=make('div','slotgrid');g.append(grid);for(const d of defs){const b=make('div','tile');b.append(artIcon(d,'?',d.quest?{mastery:3}:{}),make('span','name',d.name));markRarity(b,d);grid.append(b)}}
  const credit=make('p','muted','Icons made by Lorc and Delapouite (Game-Icons.net, CC BY 3.0); color creature art by Twemoji contributors (CC BY 4.0). Recolored/adapted for Dungeon Match. ');const a=make('a','','Individual sources and licenses');a.href='./ASSET-CATALOG.md';credit.append(a);p.append(credit);
 }
 function render(){

@@ -6,7 +6,9 @@
   else root.DungeonPlayerFramework = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
-  const SCHEMA = 1, BASE_CAPACITY = 12, POTION_LIMIT = 3;
+  const SCHEMA = 1, BASE_CAPACITY = 12, POTION_LIMIT = 3, PENDING_LIMIT=3;
+  // A progression gate, not a destructive storage cap: earned items (including legacy overflow) are never lost.
+  function pendingStatus(s){const count=Array.isArray(s?.pending)?s.pending.length:0;return {count,limit:PENDING_LIMIT,blocked:count>=PENDING_LIMIT,overflow:Math.max(0,count-PENDING_LIMIT),resolve:Math.max(0,count-PENDING_LIMIT+1)}}
   const STORAGE_KEY = 'dungeon-match-player-framework-lab-v1';
   const RARITIES = Object.freeze(['Common','Uncommon','Rare','Epic','Legendary']);
   const EQUIPMENT_LEVELS=Object.freeze({Common:1,Uncommon:10,Rare:20,Epic:40,Legendary:60});
@@ -253,5 +255,5 @@
     function refresh(){if(warning)return;try{state=read()}catch(e){warning='Player data could not be reloaded: '+e.message}}
     return {snapshot,recent,setProfile,merchantBuy,merchantExpand,grant,grantTrophy,equip,unequip,transferPending,dispose,usePotion,exportData,importData,reset,refresh,get warning(){return warning}};
   }
-  return Object.freeze({SCHEMA,BASE_CAPACITY,POTION_LIMIT,STORAGE_KEY,RARITIES,EQUIPMENT_LEVELS,CAMPAIGN_SAVE_KEY,adventureLevel,equipmentLevel,canEquip,equipmentLevelText,SLOTS,rarityColors,rarityMark,equipmentRules,equipmentBonus,equipmentBonusText,equipmentBonuses,equipmentCatalog,equipmentDiscovered,merchantPrices,merchantStock,merchantUpgrade,merchantStockToken,lootRates,rollEquipment,monsterLoot,AVATARS,profileOf,assetPolicies,artURI,paintIcon,catalog,trophies,create,validate,fresh});
+  return Object.freeze({SCHEMA,BASE_CAPACITY,POTION_LIMIT,PENDING_LIMIT,pendingStatus,STORAGE_KEY,RARITIES,EQUIPMENT_LEVELS,CAMPAIGN_SAVE_KEY,adventureLevel,equipmentLevel,canEquip,equipmentLevelText,SLOTS,rarityColors,rarityMark,equipmentRules,equipmentBonus,equipmentBonusText,equipmentBonuses,equipmentCatalog,equipmentDiscovered,merchantPrices,merchantStock,merchantUpgrade,merchantStockToken,lootRates,rollEquipment,monsterLoot,AVATARS,profileOf,assetPolicies,artURI,paintIcon,catalog,trophies,create,validate,fresh});
 });
