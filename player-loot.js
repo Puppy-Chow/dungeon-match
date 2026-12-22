@@ -19,6 +19,13 @@
  compactIcon:names.includes(saved.compactIcon)?saved.compactIcon:'bag',visibility:['compact','expanded','hidden'].includes(saved.visibility)?saved.visibility:'compact',
  autoHide:saved.autoHide!==false,hoverExpand:!!saved.hoverExpand,dock:saved.dock||{},positions:saved.positions||{},open:Object.fromEntries(names.map(n=>[n,!!saved.open?.[n]]))};
  if(state.visibility!=='expanded')names.forEach(n=>state.open[n]=false);
+ const gearKey=x=>x.uid+':'+x.id;
+ const ownedGear=s=>[...(s.backpack||[]),...(s.pending||[]),...Object.values(s.equipped||{}).filter(Boolean)];
+ // Do not label all legacy items as new on the first upgrade.
+ let seenGear=new Set(Array.isArray(saved.seenGear)?saved.seenGear:ownedGear(model.snapshot()).map(gearKey));
+ let bagSort=['newest','rarity','slot','name'].includes(saved.bagSort)?saved.bagSort:'newest';
+ let bagFilter=['all','eligible','locked',...(F.RARITIES||[]),...(F.SLOTS||[])].includes(saved.bagFilter)?saved.bagFilter:'all';
+ let selectedGear=null,bagMessage='',lastShopAvailable=null;
  let settingsOpen=false,z=45,lastSeenToken=typeof saved.lastSeenToken==='string'?saved.lastSeenToken:'',unread=0;
  const host=document.createElement('div');host.id='dm-loot-host';document.body.append(host);
  const root=host.attachShadow({mode:'open'});
@@ -42,6 +49,9 @@
  .body{overflow:auto;padding:10px;flex:1;overscroll-behavior:contain}.summary{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;border-bottom:1px solid #755a87;padding-bottom:7px;margin-bottom:7px;color:#f4d28a}
  .row{display:flex;align-items:center;gap:7px;padding:7px 0;border-bottom:1px solid #564165;min-width:0}.ico{font-size:24px;width:32px;text-align:center;flex:none}.name{min-width:0;flex:1;font-weight:650;overflow-wrap:anywhere}.sub{font-size:11px;color:#c6b5ce;margin-top:2px}.rarity{font-size:11px;color:var(--rarity,#d7c8e0)}
  .section{font-weight:700;color:#efca86;margin:12px 0 4px}.pending{background:#473923;border:1px solid #cda760;border-radius:7px;padding:8px;color:#ffe1ab}.small{font-size:12px;color:#d2bfdc;margin:6px 0}.journal{display:block;text-align:center;background:#483754;padding:9px;border-radius:8px;margin-top:10px;text-decoration:none}
+ .bag-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}.bag-controls label{display:flex;flex-direction:column;gap:3px;color:#d2bfdc;font-size:12px;min-width:0}.bag-controls select{width:100%;min-width:0;min-height:42px}
+ .bag-item.row{width:100%;text-align:left;background:#382b48;border:1px solid var(--rarity,#755a87);border-radius:9px;margin:5px 0;padding:8px;min-height:64px;color:#f6edfa}.bag-item[aria-expanded=true]{background:#49365c;outline:1px solid #f2ce84}.bag-item .ico{width:42px;font-size:32px}.bag-item .name{font-size:14px}.bag-item .sub{font-size:12px}.bag-item .pending{font-size:12px;padding:3px 5px;margin-top:4px}.bag-more{font-size:17px;color:#dec79b;flex:none}.bag-new{font-size:10px;color:#fff1be;background:#674a23;border:1px solid #e5b96b;border-radius:5px;padding:2px 5px;align-self:flex-start;white-space:nowrap}
+ .bag-detail{padding:10px;border:1px solid var(--rarity,#a68ac1);background:#241a31;border-radius:10px;margin:3px 0 9px;overflow-wrap:anywhere}.bag-detail-title{font-weight:800;color:#ffe1ab;font-size:16px;margin-bottom:4px}.bag-compare{padding:8px;background:#191321;border:1px solid #5e4873;border-radius:8px;margin:8px 0}.bag-compare-title{color:#d9c4e4;font-size:12px;margin-bottom:4px}.bag-delta{font-weight:700;padding:5px 0;font-size:13px}.bag-delta[data-direction=up]{color:#80dfaa}.bag-delta[data-direction=down]{color:#ffad9d}.bag-delta[data-direction=same]{color:#d3c4dc}.bag-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.bag-actions button{min-height:44px;flex:1 1 100px;font-size:13px}.bag-actions .bag-equip{background:#926729;color:#fff3d2;border-color:#efd28f;font-weight:800;flex-basis:100%}.bag-actions .bag-discard{color:#ffc3b6}.bag-status:not(:empty){position:sticky;top:0;z-index:2;padding:8px;border:1px solid #cda760;background:#32263e;border-radius:8px;margin:0 0 8px;color:#ffe6ac}.bag-status:empty{display:none}
  .potion-use{flex:none;min-width:54px;min-height:42px;color:#ffe1a0;font-weight:700}.potion-note{font-size:12px;color:#d2bfdc;margin:4px 0 6px}
  .prefs label{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:8px 0;font-size:13px}.prefs input{width:19px;height:19px}.prefs select{min-width:110px;max-width:55%}
  @media(max-width:620px){
@@ -71,7 +81,7 @@
  const $=s=>root.querySelector(s),all=s=>Array.from(root.querySelectorAll(s));
  const el=(tag,cl,text)=>{const n=document.createElement(tag);if(cl)n.className=cl;if(text!=null)n.textContent=text;return n};
  const dock=$('.dock'),mobile=()=>matchMedia('(max-width:620px)').matches;
- function persist(){try{localStorage.setItem(key,JSON.stringify({mode:state.mode,orientation:state.orientation,compactIcon:state.compactIcon,visibility:state.visibility,autoHide:state.autoHide,hoverExpand:state.hoverExpand,dock:state.dock,positions:state.positions,open:state.open,lastSeenToken}))}catch(e){}}
+ function persist(){try{localStorage.setItem(key,JSON.stringify({mode:state.mode,orientation:state.orientation,compactIcon:state.compactIcon,visibility:state.visibility,autoHide:state.autoHide,hoverExpand:state.hoverExpand,dock:state.dock,positions:state.positions,open:state.open,lastSeenToken,seenGear:[...seenGear],bagSort,bagFilter}))}catch(e){}}
  function clamp(n,min,max){return Math.max(min,Math.min(max,Number.isFinite(n)?n:min))}
  function position(win,id){if(mobile())return;const p=state.positions[id]||{},w=clamp(p.w||(id==='shop'?470:id==='gear'?370:320),240,innerWidth-14),h=clamp(p.h||(id==='shop'?590:id==='gear'?655:id==='profile'?510:340),175,innerHeight-14);win.style.width=w+'px';win.style.height=h+'px';win.style.left=clamp(p.x??(id==='bag'?innerWidth-w-12:id==='case'?innerWidth-w-44:12),7,innerWidth-w-7)+'px';win.style.top=clamp(p.y??72,7,innerHeight-h-7)+'px'}
  function drag(handle,target,onEnd){let d=null;handle.addEventListener('pointerdown',e=>{if(mobile()||e.button!==0||e.target.closest('button')&&handle!==$('.grip'))return;const r=target.getBoundingClientRect();d={id:e.pointerId,x:e.clientX,y:e.clientY,l:r.left,t:r.top};handle.setPointerCapture(e.pointerId);e.preventDefault()});handle.addEventListener('pointermove',e=>{if(!d||d.id!==e.pointerId)return;target.style.left=clamp(d.l+e.clientX-d.x,5,innerWidth-target.offsetWidth-5)+'px';target.style.top=clamp(d.t+e.clientY-d.y,5,innerHeight-target.offsetHeight-5)+'px';target.style.right='auto';target.style.bottom='auto'});const end=e=>{if(!d||d.id!==e.pointerId)return;d=null;onEnd(target.getBoundingClientRect());persist()};handle.addEventListener('pointerup',end);handle.addEventListener('pointercancel',end)}
@@ -99,7 +109,7 @@
   $('.compact-icon').textContent=state.visibility==='hidden'?'‹':icons[state.compactIcon];dock.dataset.panelOpen=String(mobile()&&(settingsOpen||names.some(n=>state.open[n])));
  if(!mobile()&&Number.isFinite(state.dock.x)&&Number.isFinite(state.dock.y)){dock.style.left=clamp(state.dock.x,5,innerWidth-dock.offsetWidth-5)+'px';dock.style.top=clamp(state.dock.y,5,innerHeight-dock.offsetHeight-5)+'px';dock.style.right='auto';dock.style.bottom='auto'}else{dock.style.left='';dock.style.top='';dock.style.right='';dock.style.bottom=''}
  for(const id of [...names,'prefs']){const w=wins[id].win;w.hidden=id==='prefs'?!settingsOpen:!state.open[id];all('[data-mobile-open]').forEach(b=>b.classList.toggle('active',b.dataset.mobileOpen===(settingsOpen?'prefs':names.find(n=>state.open[n]))));if(!w.hidden){if(!w.style.zIndex)w.style.zIndex=String(++z+100);position(w,id)}}persist()}
- function row(parent,d,qty,desc){if(!d)d={icon:'?',name:'Item not available in this cached version'};const r=el('div','row'),icon=el('span','ico',d.icon),body=el('div','name',d.name);if(!d.locked)F.paintIcon?.(icon,d,document,{mastery:d.mastery});if(d.rarity){const rarity=el('div','rarity',d.rarity+' '+rarityMark(d));rarity.style.setProperty('--rarity',rarityColors[d.rarity]);body.append(rarity)}if(desc)body.append(el('div','sub',desc));if(d.kind==='equipment'&&levelLabel(d))body.append(requirement(d));r.append(icon,body,el('span','',qty||''));parent.append(r);return r}
+ function row(parent,d,qty,desc,tag='div'){if(!d)d={icon:'?',name:'Item not available in this cached version'};const r=el(tag,'row'),icon=el('span','ico',d.icon),body=el('div','name',d.name);if(!d.locked)F.paintIcon?.(icon,d,document,{mastery:d.mastery});if(d.rarity){const rarity=el('div','rarity',d.rarity+' '+rarityMark(d));rarity.style.setProperty('--rarity',rarityColors[d.rarity]);body.append(rarity)}if(desc)body.append(el('div','sub',desc));if(d.kind==='equipment'&&levelLabel(d))body.append(requirement(d));r.append(icon,body,el('span','',qty||''));parent.append(r);return r}
  let potionButtons=[];
  function syncPotionButtons(){for(const {id,button,count} of potionButtons){const available=window.DungeonCampaignPotions?.availability(id);button.disabled=!count||!available?.ok;button.title=!count?'No potions remaining':available?.reason||'Open an active campaign to use';button.setAttribute('aria-label','Use '+F.catalog[id].name+' — '+button.title)}}
  function renderPotions(parent,s){
@@ -170,17 +180,78 @@
   }
  }
  function badge(id,n){const b=$('[data-count="'+id+'"]');b.hidden=!n;b.textContent=n}
- function render(){
-  model.refresh();shownLevel=adventureLevel();const s=model.snapshot(),bag=wins.bag.body,collection=wins.case.body,trophy=wins.trophy.body;
-  bag.replaceChildren();collection.replaceChildren();trophy.replaceChildren();
+ function gearOrder(a,b){
+  const da=F.catalog[a.id],db=F.catalog[b.id],tiers=F.RARITIES||['Common','Uncommon','Rare','Epic','Legendary'];
+  if(bagSort==='rarity')return tiers.indexOf(db.rarity)-tiers.indexOf(da.rarity)||b.uid-a.uid;
+  if(bagSort==='slot')return F.SLOTS.indexOf(da.slot)-F.SLOTS.indexOf(db.slot)||tiers.indexOf(db.rarity)-tiers.indexOf(da.rarity)||b.uid-a.uid;
+  if(bagSort==='name')return da.name.localeCompare(db.name)||b.uid-a.uid;
+  return b.uid-a.uid;
+ }
+ function gearMatches(x){const d=F.catalog[x.id];return bagFilter==='all'||(bagFilter==='eligible'&&eligible(d))||(bagFilter==='locked'&&!eligible(d))||d.rarity===bagFilter||d.slot===bagFilter}
+ function bagAction(panel,label,handler,reason='',cls=''){const b=el('button',cls,label);b.type='button';b.disabled=!!reason;b.title=reason||label;b.onclick=handler;panel.append(b);return b}
+ function bagItemDetails(parent,s,x,pending){
+  const d=F.catalog[x.id],old=s.equipped[d.slot],prior=old&&F.catalog[old.id],bonus=F.equipmentBonus?.(d),prevBonus=F.equipmentBonus?.(prior);
+  const ready=eligible(d),oldActive=prior&&eligible(prior),delta=(bonus?.percent||0)-(oldActive?prevBonus?.percent||0:0);
+  const detail=el('div','bag-detail');detail.style.setProperty('--rarity',rarityColors[d.rarity]);detail.setAttribute('aria-label',d.name+' item actions');
+  detail.append(el('div','bag-detail-title',d.name+' · '+(slotLabels[d.slot]||d.slot)),el('span','',F.equipmentBonusText?.(d)||''),requirement(d));
+  const compare=el('div','bag-compare');compare.append(el('div','bag-compare-title','Currently equipped'));
+  if(prior){row(compare,prior,'',F.equipmentBonusText?.(prior)||(oldActive?'':'Inactive'));if(!oldActive)compare.append(el('div','sub','Inactive at your current level'))}else compare.append(el('div','','Empty slot'));
+  if(bonus){const change=el('div','bag-delta',(delta>0?'▲ +'+delta:delta<0?'▼ '+delta:'No change · 0')+' percentage points'+(!ready?' when eligible':''));change.dataset.direction=delta>0?'up':delta<0?'down':'same';compare.append(change)}detail.append(compare);
+  if(prior)detail.append(el('div','sub',pending&&s.backpack.length>=s.capacity?'Replaced gear will be held in Pending Rewards.':'Replaced gear will return to your backpack.'));
+  if(!ready)detail.append(el('p','small','Your level: '+adventureLevel()+'. You can keep this item until eligible.'));
+  const actions=el('div','bag-actions');detail.append(actions);
+  const shop=window.DungeonCampaignShop,trade=shop?.availability?.();
+  function transact(fn,success){
+   try{model.refresh();const now=model.snapshot(),current=[...now.backpack,...now.pending].find(y=>y.uid===x.uid&&y.id===x.id);
+    if(!current)throw Error('Item no longer available. Select another item.');
+    const message=fn(now);selectedGear=null;bagMessage=message||success;
+   }catch(e){bagMessage=e.message}
+   renderSafe();
+  }
+  bagAction(actions,ready?'Equip':'🔒 Equip · level '+(F.equipmentLevel?.(d)||'?'),()=>transact(now=>{
+   if((now.equipped[d.slot]?.uid||null)!==(old?.uid||null))throw Error('Equipped item changed. Review the comparison and try again.');
+   model.equip(x.uid);return d.name+' equipped.';
+  }),ready?'':levelLabel(d),'bag-equip');
+  if(pending)bagAction(actions,'Move to bag',()=>transact(()=>{model.transferPending(x.uid);return d.name+' moved to backpack.'}),s.backpack.length>=s.capacity?'Backpack full. Free a slot first.':'','bag-transfer');
+  bagAction(actions,'Sell +'+d.sell+' Gold',()=>{if(!confirm('Sell '+d.name+' for '+d.sell+' Gold?'))return;transact(()=>{const result=shop.sell(x.uid);if(!result?.ok)throw Error(result?.reason||'Trade unavailable.');return d.name+' sold for '+result.result+' Gold.'})},trade?.ok?'':trade?.reason||'Visit the merchant after a victory.','bag-sell');
+  if(!trade?.ok)detail.append(el('p','small','Selling opens after a dungeon victory.'));
+  if(pending&&s.backpack.length>=s.capacity)detail.append(el('p','small','Backpack full — you can equip directly, or free space to move this reward.'));
+  bagAction(actions,'Discard',()=>{if(!confirm('Permanently discard '+d.name+'?'))return;transact(()=>{model.dispose(x.uid,false);return d.name+' discarded.'})},'','bag-discard');
+  bagAction(actions,'Close',()=>{selectedGear=null;bagMessage='';renderBag(model.snapshot())},'','bag-close');
+  parent.append(detail);
+ }
+ function bagGearRow(parent,s,x,pending=false){
+  const d=F.catalog[x.id];if(!d)return;
+  const key=gearKey(x),expanded=selectedGear===key,b=row(parent,d,'',F.equipmentBonusText?.(d),'button');b.type='button';b.className='row bag-item';b.dataset.gearUid=String(x.uid);b.style.setProperty('--rarity',rarityColors[d.rarity]);b.setAttribute('aria-expanded',String(expanded));b.setAttribute('aria-label',d.name+' '+d.rarity+(seenGear.has(key)?'':' · New')+' · '+(expanded?'Close details':'View actions'));
+  if(!seenGear.has(key))b.append(el('span','bag-new','NEW'));b.append(el('span','bag-more',expanded?'▴':'›'));
+  b.onclick=()=>{selectedGear=expanded?null:key;bagMessage='';seenGear.add(key);persist();renderBag(model.snapshot())};
+  if(expanded)bagItemDetails(parent,s,x,pending);
+ }
+ function renderBag(s){
+  const bag=wins.bag.body,scroll=bag.scrollTop;
+  const currentKeys=new Set(ownedGear(s).map(gearKey));seenGear=new Set([...seenGear].filter(k=>currentKeys.has(k)));
+  if(selectedGear&&!currentKeys.has(selectedGear))selectedGear=null;
+  bag.replaceChildren();
   if(model.warning)bag.append(el('p','pending',model.warning));
-  const stats=el('div','summary');stats.append(el('b','','🪙 '+s.gold+' Gold'),el('b','','🎒 '+s.backpack.length+'/'+s.capacity));bag.append(stats);
-  if(s.pending.length){bag.append(el('div','pending',s.pending.length+' pending reward(s) · manage your backpack'));for(const x of s.pending.slice(0,5))row(bag,F.catalog[x.id],'','Pending')}
+  const result=el('div','bag-status',bagMessage);result.setAttribute('role','status');bag.append(result);
+  const stats=el('div','summary');stats.append(el('b','','🪙 '+s.gold+' Gold'),el('b','','🎒 '+s.backpack.length+'/'+s.capacity),el('span','','Level '+adventureLevel()));bag.append(stats);
   renderPotions(bag,s);
+  // Pending rewards are never hidden by the backpack filters.
+  if(s.pending.length){heading(bag,'Pending rewards ('+s.pending.length+')');bag.append(el('div','pending','Equip eligible gear directly, move it into available space, or discard/sell it.'));for(const x of [...s.pending].sort(gearOrder))bagGearRow(bag,s,x,true)}
+  heading(bag,'Backpack');
+  const controls=el('div','bag-controls');
+  function select(label,values,value,onChange){const l=el('label','',label),sel=el('select');sel.setAttribute('aria-label',label);for(const [v,t] of values){const o=el('option','',t);o.value=v;sel.append(o)}sel.value=value;sel.onchange=()=>{onChange(sel.value);selectedGear=null;bagMessage='';persist();renderBag(model.snapshot())};l.append(sel);controls.append(l)}
+  select('Sort',[['newest','Newest first'],['rarity','Highest rarity'],['slot','Equipment slot'],['name','Name A–Z']],bagSort,v=>bagSort=v);
+  select('Filter',[['all','All equipment'],['eligible','Ready to equip'],['locked','Level locked'],...(F.RARITIES||[]).map(v=>[v,v]),...(F.SLOTS||[]).map(v=>[v,slotLabels[v]||v])],bagFilter,v=>bagFilter=v);
+  bag.append(controls);
+  const items=s.backpack.filter(gearMatches).sort(gearOrder);if(!items.length)bag.append(el('p','small',s.backpack.length?'No equipment matches this filter.':'Your backpack is empty.'));for(const x of items)bagGearRow(bag,s,x);
   heading(bag,'Recent finds');const recent=recentFinds(5);if(!recent.length)bag.append(el('p','small','No rewards yet.'));for(const r of recent)row(bag,F.catalog[r.id],'×'+r.qty,r.source==='vault'?'Treasure Vault':r.source==='monster'?'Monster reward':r.source==='shop'?'Merchant purchase':'Test reward');
-
-  renderGear(s);renderProfile(s);if(state.open.shop)renderShop(s);
-  heading(bag,'Backpack');for(const x of s.backpack)row(bag,F.catalog[x.id],'',F.equipmentBonusText?.(x.id));journal(bag);
+  journal(bag);bag.scrollTop=scroll||0;lastShopAvailable=!!window.DungeonCampaignShop?.availability?.()?.ok;persist();
+ }
+ function render(){
+  model.refresh();shownLevel=adventureLevel();const s=model.snapshot(),collection=wins.case.body,trophy=wins.trophy.body;
+  collection.replaceChildren();trophy.replaceChildren();
+  renderBag(s);renderGear(s);renderProfile(s);if(state.open.shop)renderShop(s);
   collection.append(el('div','summary',Object.keys(s.collection).length+' unique collectibles'));for(const [id,n] of Object.entries(s.collection))row(collection,F.catalog[id],'×'+n);if(!Object.keys(s.collection).length)collection.append(el('p','small','No collectibles yet.'));journal(collection);
   trophy.append(el('div','summary','Shared journal trophies · '+Object.keys(s.trophies).length+'/5'));for(const [id,d] of Object.entries(F.trophies))row(trophy,{...d,icon:s.trophies[id]?d.icon:'🔒',locked:!s.trophies[id],mastery:s.trophies[id]?(d.max===1?3:s.trophies[id]):0},s.trophies[id]?d.max>1?'Tier '+s.trophies[id]:'Earned':'Locked');journal(trophy);
   const last=recentFinds(5),lastSeenIndex=last.findIndex(r=>r.token===lastSeenToken);
@@ -198,7 +269,7 @@
  window.addEventListener('resize',()=>{if(mobile()){const first=names.find(n=>state.open[n]);names.forEach(n=>state.open[n]=!settingsOpen&&n===first)}sync()});
  function renderSafe(){try{render()}catch(e){console.warn('Loot panel render failed',e);profileKey=null;for(const id of names){const b=wins[id].body;b.replaceChildren(el('p','pending','Loot data could not be displayed. Reopen the integration test while online to refresh the game files.'));journal(b)}}}
  window.addEventListener('storage',e=>{if((e.key===F.STORAGE_KEY||e.key===F.CAMPAIGN_SAVE_KEY))renderSafe()});window.addEventListener('dungeon-player-framework-change',renderSafe);window.addEventListener('focus',renderSafe);
- window.addEventListener('dungeon-campaign-combat-change',()=>{syncPotionButtons();syncProfileStats();if(state.open.shop)renderShop(model.snapshot())});
+ window.addEventListener('dungeon-campaign-combat-change',()=>{syncPotionButtons();syncProfileStats();if(state.open.shop)renderShop(model.snapshot());const available=!!window.DungeonCampaignShop?.availability?.()?.ok;if(state.open.bag&&selectedGear&&available!==lastShopAvailable)renderBag(model.snapshot())});
  window.DungeonLootDock={openShop:()=>open('shop')};
  function mirrorCampaignTrophies(){
   try{
