@@ -39,6 +39,13 @@
  .dock[data-visibility=hidden] .compact{font-size:13px;min-width:25px;padding:4px}
  .dock[data-orientation=vertical][data-visibility=expanded],.dock[data-orientation=diagonal][data-visibility=expanded]{flex-direction:column;align-items:stretch}
  .dock[data-orientation=diagonal][data-visibility=expanded] .dockbtn:nth-of-type(3){margin-left:7px}.dock[data-orientation=diagonal][data-visibility=expanded] .dockbtn:nth-of-type(4){margin-left:14px}
+ .quick-loot{position:absolute;bottom:calc(100% + 7px);right:0;width:min(340px,calc(100vw - 16px));max-height:min(65dvh,420px);overflow:auto;background:#2e243b;border:1px solid #ae8ec3;border-radius:13px;padding:10px;box-shadow:0 8px 25px #000b}
+ .quick-loot h3{font-size:15px;margin:0 0 8px;color:#f4d38e}
+ .quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .quick-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;padding:5px 2px;font-size:12px;overflow-wrap:anywhere}
+ .quick-grid .quick-icon{font-size:24px;line-height:1.2}.quick-grid .quick-count{font-weight:700;color:#f4d38e}
+ .quick-links{margin-top:8px;border-top:1px solid #725b84;padding-top:8px;grid-template-columns:repeat(4,minmax(0,1fr))}
+ .quick-loot .quick-status{font-size:12px;margin:6px 0 0;color:#f4d38e}
  .dockbtn{position:relative;font-size:12px;display:flex;align-items:center;flex-direction:column;gap:1px;min-width:48px}.dockbtn b{font-size:20px;line-height:1.1}.compact{font-size:23px;min-height:44px;min-width:44px;position:relative}
  .grip{touch-action:none;cursor:grab;padding:6px 4px}.count{position:absolute;right:1px;top:0;background:#f1bf69;color:#261b2c;border-radius:10px;min-width:14px;padding:1px 3px;font-size:10px}
  .window{position:fixed;left:16px;top:70px;width:min(320px,calc(100vw - 24px));height:350px;min-width:240px;min-height:175px;max-width:calc(100vw - 14px);max-height:calc(100dvh - 14px);background:#2e233dfc;border:1px solid #ae8ec3;border-radius:13px;box-shadow:0 10px 30px #0009;display:flex;flex-direction:column;overflow:hidden;resize:both}
@@ -81,6 +88,28 @@
  const $=s=>root.querySelector(s),all=s=>Array.from(root.querySelectorAll(s));
  const el=(tag,cl,text)=>{const n=document.createElement(tag);if(cl)n.className=cl;if(text!=null)n.textContent=text;return n};
  const dock=$('.dock'),mobile=()=>matchMedia('(max-width:620px)').matches;
+ let quickOpen=false;
+ const quickMenu=el('div','quick-loot');quickMenu.hidden=true;quickMenu.id='quick-loot-menu';quickMenu.setAttribute('aria-label','Quick potions and possessions');dock.append(quickMenu);
+ $('.compact').setAttribute('aria-controls',quickMenu.id);
+ function closeQuick(){quickOpen=false;quickMenu.hidden=true;$('.compact').setAttribute('aria-expanded','false')}
+ function renderQuick(){
+  if(!quickOpen||!mobile()){closeQuick();return}
+  const s=model.snapshot(),api=window.DungeonCampaignPotions;
+  quickMenu.hidden=false;$('.compact').setAttribute('aria-expanded','true');
+  quickMenu.replaceChildren(el('h3','','Quick potions'));
+  const grid=el('div','quick-grid'),note=el('p','quick-status','');note.setAttribute('role','status');
+  for(const [id,d] of Object.entries(F.catalog).filter(([,d])=>d.kind==='potion')){
+   const count=s.potions[id]||0,available=api?.availability(id),b=el('button',''),icon=el('span','quick-icon',d.icon);
+   b.type='button';F.paintIcon?.(icon,d,document);b.append(icon,el('span','',d.name.replace(' Potion','')),el('span','quick-count',count+'/3'));
+   b.disabled=!count||!available?.ok;b.title=!count?'None remaining':available?.reason||'Open an active campaign to use';b.setAttribute('aria-label','Use '+d.name+', '+count+' remaining. '+b.title);
+   b.onclick=()=>{const result=api.use(id);if(result.ok){closeQuick();renderSafe()}else{renderQuick();const status=quickMenu.querySelector('.quick-status');if(status)status.textContent=result.reason}};grid.append(b)
+  }
+  quickMenu.append(grid,note);
+  const links=el('div','quick-grid quick-links');for(const id of [...names,'prefs']){const b=el('button','');b.type='button';b.append(el('span','quick-icon',id==='prefs'?'⚙':icons[id]),el('span','',id==='prefs'?'Settings':labels[id]));b.onclick=()=>id==='prefs'?openPrefs():open(id);links.append(b)}quickMenu.append(links)
+ }
+ document.addEventListener('pointerdown',e=>{if(quickOpen&&!e.composedPath().includes(dock))closeQuick()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&quickOpen){closeQuick();$('.compact').focus()}});
+
  function persist(){try{localStorage.setItem(key,JSON.stringify({mode:state.mode,orientation:state.orientation,compactIcon:state.compactIcon,visibility:state.visibility,autoHide:state.autoHide,hoverExpand:state.hoverExpand,dock:state.dock,positions:state.positions,open:state.open,lastSeenToken,seenGear:[...seenGear],bagSort,bagFilter}))}catch(e){}}
  function clamp(n,min,max){return Math.max(min,Math.min(max,Number.isFinite(n)?n:min))}
  function position(win,id){if(mobile())return;const p=state.positions[id]||{},w=clamp(p.w||(id==='shop'?470:id==='gear'?370:320),240,innerWidth-14),h=clamp(p.h||(id==='shop'?590:id==='gear'?655:id==='profile'?510:340),175,innerHeight-14);win.style.width=w+'px';win.style.height=h+'px';win.style.left=clamp(p.x??(id==='bag'?innerWidth-w-12:id==='case'?innerWidth-w-44:12),7,innerWidth-w-7)+'px';win.style.top=clamp(p.y??72,7,innerHeight-h-7)+'px'}
@@ -98,20 +127,20 @@
  check('Auto-hide',state.autoHide,v=>state.autoHide=v);check('Expand on hover (PC)',state.hoverExpand,v=>state.hoverExpand=v);
  const hide=el('button','','Hide dock to small tab');hide.onclick=()=>{settingsOpen=false;names.forEach(n=>state.open[n]=false);state.visibility='hidden';sync()};prefs.append(hide);
  const reset=el('button','','Reset window positions');reset.onclick=()=>{state.dock={};state.positions={};sync()};prefs.append(reset);
- function open(id){if(mobile()||state.mode==='group')names.forEach(n=>{if(n!==id)state.open[n]=false});state.open[id]=true;settingsOpen=false;state.visibility='expanded';wins[id].win.style.zIndex=String(++z+100);sync();
+ function open(id){closeQuick();if(mobile()||state.mode==='group')names.forEach(n=>{if(n!==id)state.open[n]=false});state.open[id]=true;settingsOpen=false;state.visibility='expanded';wins[id].win.style.zIndex=String(++z+100);sync();
   if(id==='bag'){try{model.refresh();lastSeenToken=recentFinds(1)[0]?.token||'';unread=0;persist()}catch(e){console.warn('Recent finds unavailable',e)}}renderSafe()
  }
- function openPrefs(){settingsOpen=true;names.forEach(n=>state.open[n]=false);state.visibility='expanded';wins.prefs.win.style.zIndex=String(++z+100);sync()}
+ function openPrefs(){closeQuick();settingsOpen=true;names.forEach(n=>state.open[n]=false);state.visibility='expanded';wins.prefs.win.style.zIndex=String(++z+100);sync()}
  function sync(){dock.dataset.orientation=state.orientation;dock.dataset.visibility=state.visibility;
   // Explicit hidden state prevents a duplicate button even if CSS or later data rendering fails.
   $('.compact').hidden=!mobile()&&state.visibility==='expanded';all('.expanded').forEach(b=>b.hidden=mobile()||state.visibility!=='expanded');
   if(mobile()||state.mode==='group'){const first=names.find(n=>state.open[n]);names.forEach(n=>state.open[n]=!settingsOpen&&n===first)}
-  $('.compact-icon').textContent=state.visibility==='hidden'?'‹':icons[state.compactIcon];dock.dataset.panelOpen=String(mobile()&&(settingsOpen||names.some(n=>state.open[n])));
+  $('.compact-icon').textContent=state.visibility==='hidden'?'‹':icons[state.compactIcon];dock.dataset.panelOpen=String(mobile()&&(settingsOpen||names.some(n=>state.open[n])));if(!mobile()||dock.dataset.panelOpen==='true')closeQuick();
  if(!mobile()&&Number.isFinite(state.dock.x)&&Number.isFinite(state.dock.y)){dock.style.left=clamp(state.dock.x,5,innerWidth-dock.offsetWidth-5)+'px';dock.style.top=clamp(state.dock.y,5,innerHeight-dock.offsetHeight-5)+'px';dock.style.right='auto';dock.style.bottom='auto'}else{dock.style.left='';dock.style.top='';dock.style.right='';dock.style.bottom=''}
  for(const id of [...names,'prefs']){const w=wins[id].win;w.hidden=id==='prefs'?!settingsOpen:!state.open[id];all('[data-mobile-open]').forEach(b=>b.classList.toggle('active',b.dataset.mobileOpen===(settingsOpen?'prefs':names.find(n=>state.open[n]))));if(!w.hidden){if(!w.style.zIndex)w.style.zIndex=String(++z+100);position(w,id)}}persist()}
  function row(parent,d,qty,desc,tag='div'){if(!d)d={icon:'?',name:'Item not available in this cached version'};const r=el(tag,'row'),icon=el('span','ico',d.icon),body=el('div','name',d.name);if(!d.locked)F.paintIcon?.(icon,d,document,{mastery:d.mastery});if(d.rarity){const rarity=el('div','rarity',d.rarity+' '+rarityMark(d));rarity.style.setProperty('--rarity',rarityColors[d.rarity]);body.append(rarity)}if(desc)body.append(el('div','sub',desc));if(d.kind==='equipment'&&levelLabel(d))body.append(requirement(d));r.append(icon,body,el('span','',qty||''));parent.append(r);return r}
  let potionButtons=[];
- function syncPotionButtons(){for(const {id,button,count} of potionButtons){const available=window.DungeonCampaignPotions?.availability(id);button.disabled=!count||!available?.ok;button.title=!count?'No potions remaining':available?.reason||'Open an active campaign to use';button.setAttribute('aria-label','Use '+F.catalog[id].name+' — '+button.title)}}
+ function syncPotionButtons(){if(quickOpen)renderQuick();for(const {id,button,count} of potionButtons){const available=window.DungeonCampaignPotions?.availability(id);button.disabled=!count||!available?.ok;button.title=!count?'No potions remaining':available?.reason||'Open an active campaign to use';button.setAttribute('aria-label','Use '+F.catalog[id].name+' — '+button.title)}}
  function renderPotions(parent,s){
   heading(parent,'Potions');
   const api=window.DungeonCampaignPotions;
@@ -262,7 +291,7 @@
   const bagBadge=$('[data-count="bag"]');badge('bag',s.pending.length||unread);
   bagBadge.style.background=rarityColors[newRarity]||'#f1bf69';badge('case',Object.keys(s.collection).length);badge('trophy',Object.keys(s.trophies).length);const compact=$('.compact-count');compact.hidden=!(s.pending.length||unread);compact.textContent=s.pending.length||unread;compact.style.background=rarityColors[newRarity]||'#f1bf69';$('.compact').setAttribute('aria-label','Expand possessions dock'+(s.pending.length?', '+s.pending.length+' pending rewards':unread?', '+unread+' recent finds':''));
  }
- $('.compact').onclick=()=>{if(mobile())open(state.compactIcon);else{state.visibility='expanded';sync()}};$('.collapse').onclick=()=>{state.visibility='compact';names.forEach(n=>state.open[n]=false);settingsOpen=false;sync()};
+ $('.compact').onclick=()=>{if(mobile()){if(quickOpen)closeQuick();else{model.refresh();quickOpen=true;renderQuick()}}else{state.visibility='expanded';sync()}};$('.collapse').onclick=()=>{state.visibility='compact';names.forEach(n=>state.open[n]=false);settingsOpen=false;sync()};
  all('[data-open]').forEach(b=>b.onclick=()=>state.open[b.dataset.open]?close(b.dataset.open):open(b.dataset.open));
  $('.prefs-btn').onclick=()=>settingsOpen?close('prefs'):openPrefs();
  dock.addEventListener('mouseenter',()=>{if(!mobile()&&state.hoverExpand&&state.visibility==='compact'){state.visibility='expanded';sync()}});
